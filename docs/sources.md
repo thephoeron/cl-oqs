@@ -2,7 +2,7 @@
 
 A pulse of a laser turns an atom, or a quantum dot, to its upper level, and it sends out a photon. Now and then it
 decays while the pulse still plays, is turned again, and sends out two. Dephasing makes the photons of two pulses differ. What
-such a source is worth is said by three numbers, and `pulse-figures` works them out from the pulse itself.
+such a source is worth is said by three numbers, and `photon-pulse-figures` works them out from the pulse itself.
 
 ```lisp
 (defparameter *lower* (lowering-operator (qubit)))
@@ -17,7 +17,7 @@ such a source is worth is said by three numbers, and `pulse-figures` works them 
                            (list (cons 1 *lower*) (cons 1/10 (number-operator (qubit))))))
 
 (defparameter *figures*
-  (multiple-value-list (pulse-figures *dot* #(1 0) *lower* 0 20 :tolerance 1d-5)))
+  (multiple-value-list (photon-pulse-figures *dot* #(1 0) *lower* 0 20 :tolerance 1d-5)))
 (format nil "~{~,3F~^ ~}" *figures*)      ; => "1.027 0.063 0.857"
 ```
 

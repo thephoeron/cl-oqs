@@ -13,7 +13,7 @@ that lose energy and coherence to their surroundings while they evolve. It puts 
 clock inside the gate. Where a circuit simulator applies noise between ideal gates,
 this library works out what the noise does while the pulse is still playing.
 
-**Status: version 0.7.0.** See the [changelog](CHANGELOG.md), and the [roadmap](ROADMAP.md) for what comes next.
+**Status: version 0.8.0.** See the [changelog](CHANGELOG.md), and the [roadmap](ROADMAP.md) for what comes next.
 
 ## What it does
 

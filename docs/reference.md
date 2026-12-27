@@ -900,10 +900,10 @@ A generator that changes in time is taken as it is at TIME.
 
 ## Pulsed photon sources
 
-### Function `pulse-figures`
+### Function `photon-pulse-figures`
 
 ```text
-pulse-figures generator state operator start end &key (rate 1) (tolerance 1.0d-6) (step-limit 1000000)
+photon-pulse-figures generator state operator start end &key (rate 1) (tolerance 1.0d-6) (step-limit 1000000)
 
 The figures of the pulse of light that a system sends out through OPERATOR, which takes a photon from it,
 between the times START and END, when it is in STATE at START and evolves under GENERATOR.  Three
@@ -928,7 +928,7 @@ the light to have ended, and nothing checks that.
 photon-source-arguments mean-photons g2 overlap &key (extra-photon :identical)
 
 The keyword arguments with which CL-PHOTONIC's MAKE-PHOTON-SOURCE makes a source with the figures that
-PULSE-FIGURES returns: a list of :MEAN-PHOTONS, :G2, :OVERLAP and :EXTRA-PHOTON and their values.
+PHOTON-PULSE-FIGURES returns: a list of :MEAN-PHOTONS, :G2, :OVERLAP and :EXTRA-PHOTON and their values.
 
 There each pulse holds a main photon and now and then an extra one.  EXTRA-PHOTON says what the extra one is
 like: :IDENTICAL, as when the emitter is excited twice, or :DISTINGUISHABLE, as light of the laser.  The

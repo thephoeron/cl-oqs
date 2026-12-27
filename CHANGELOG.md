@@ -3,6 +3,14 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
 the [stable surface](README.md#stable-surface) promises.
 
+## 0.8.0
+
+The interface is settled, and nothing is added. One name changes:
+
+| Old | New | Why |
+| --- | --- | --- |
+| `pulse-figures` | `photon-pulse-figures` | It is about a pulse of light, and the other names with `pulse` are about pulses that control a system |
+
 ## 0.7.0
 
 - `make-bloch-redfield-generator`: a system that touches baths weakly, from their spectra. It works in every solver but trajectories,

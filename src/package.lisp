@@ -306,7 +306,7 @@ nothing outside this package sees.  Internal to the library.")
            #:two-time-means
            #:emission-spectrum
            ;; pulsed photon sources
-           #:pulse-figures
+           #:photon-pulse-figures
            #:photon-source-arguments
            ;; trajectories
            #:trajectory

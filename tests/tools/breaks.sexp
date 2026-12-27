@@ -305,6 +305,8 @@
  "(combination (list -1 amplitude) (list taking steady))" "(combination (list -1 0) (list taking steady))" correlations)
 ("the spectrum has the other sign of the frequency" "src/correlations.lisp"
  "(list 1 (complex 0 frequency))" "(list 1 (complex 0 (- frequency)))" correlations)
+("an oscillator is no ladder of levels" "src/spaces.lisp"
+ "(defclass oscillator (levels)" "(defclass oscillator (hilbert-space)" stable)
 ("half of a spectrum" "src/correlations.lisp"
  "(* 2 (realpart value))" "(realpart value)" correlations)
 ("delays may be negative" "src/correlations.lisp"
@@ -324,7 +326,7 @@
 ("no light is no matter" "src/sources.lisp"
  "(unless (plusp mean)" "(when nil" sources)
 ("a rate isn't checked" "src/sources.lisp"
- "(%check-real 'pulse-figures 'rate rate :least 0)" "nil" sources)
+ "(%check-real 'photon-pulse-figures 'rate rate :least 0)" "nil" sources)
 ("extra photons count in the overlap" "src/sources.lisp"
  "(* overlap most most)" "(* overlap most)" sources)
 ("a source is cut to fit" "src/sources.lisp"

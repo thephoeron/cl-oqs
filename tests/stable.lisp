@@ -37,3 +37,32 @@
       (expect (rationalp added))
       (expect (typep bound 'double-float))
       (expect (typep leaked 'double-float)))))
+
+(defun drawn-orders ()
+  "The lines from a class up to another in the diagrams of the guides: lists of two names and the file."
+  (loop for file in (directory (merge-pathnames "*.md" (asdf:system-relative-pathname "cl-oqs" "docs/")))
+        append (with-input-from-string (in (file-text file))
+                 (loop for line = (read-line in nil)
+                       for arrow = (and line (search " --> " line))
+                       while line
+                       when arrow
+                         collect (list (string-trim " " (subseq line 0 arrow)) (string-trim " " (subseq line (+ arrow 5)))
+                                       (pathname-name file))))))
+
+(defun class-called (name)
+  "The class whose name reads NAME, or NIL when CL-OQS exports none."
+  (multiple-value-bind (symbol status) (find-symbol (string-upcase name) '#:cl-oqs)
+    (and (eq status :external) (find-class symbol nil))))
+
+(deftest diagrams-show-the-classes
+    (:suite stable :claim "Every line of a diagram in the guides goes from an exported class to one that it is a kind of, and none is left out")
+  (let ((lines (drawn-orders)) (children '()))
+    (loop for (below above file) in lines
+          do (expect (subtypep (class-called below) (or (class-called above) (find-class (intern (string-upcase above) '#:cl))))
+                     (format nil "~A in ~A" below file)))
+    (do-external-symbols (symbol '#:cl-oqs)
+      (let ((class (find-class symbol nil)))
+        (when (and class (some (lambda (other) (and (not (eq other class)) (subtypep class other)))
+                               (mapcar #'find-class '(hilbert-space generator control-goal pulse oqs-condition))))
+          (push (string-downcase symbol) children))))
+    (expect-equal '() (set-difference children (mapcar #'first lines) :test #'string-equal))))

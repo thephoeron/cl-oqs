@@ -265,7 +265,7 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
 (add-problem "source" "0.2.0" '(2)
              (lambda (size tolerance)
                (declare (ignore size))
-               (multiple-value-list (pulse-figures (excited-dot) #(1 0) (lowering-operator (qubit)) 0 20 :tolerance tolerance))))
+               (multiple-value-list (photon-pulse-figures (excited-dot) #(1 0) (lowering-operator (qubit)) 0 20 :tolerance tolerance))))
 
 ;;; ------------------------------------------------------------------
 ;;; A gate made of slices

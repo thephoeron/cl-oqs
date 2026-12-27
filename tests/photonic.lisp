@@ -26,7 +26,7 @@
   (with-factors ((dephasing (floats 0.1d0 0.5d0)) (collected (floats 0.2d0 0.9d0)))
     (let ((lower (cl-oqs:lowering-operator (cl-oqs:qubit))))
       (multiple-value-bind (photons g2 overlap)
-          (cl-oqs:pulse-figures (cl-oqs:make-lindblad-generator
+          (cl-oqs:photon-pulse-figures (cl-oqs:make-lindblad-generator
                                  (cons 'half-rabi (cl-oqs:pauli-operator :x)) (list (cons 1 lower) (cons (* 2 dephasing) #2A((0 0) (0 1)))))
                                 #(1 0) lower 0 12 :rate collected :tolerance 1d-5)
         (expect (< 0.05d0 g2 0.3d0))

@@ -76,7 +76,7 @@ by Newton's method from the usual guesses."
   "The integrals over the nodes LATER, conses (TIME . WEIGHT) after TIME, of <V*(t) V*(u) V(u) V(t)> and of
 |<V*(t) V(u)>|^2, for t = TIME and the STATE then, with V, its adjoint and NUMBER, their product."
   (flet ((integral (matrix observable measure)
-           (loop for value across (%means-after 'pulse-figures generator matrix observable time
+           (loop for value across (%means-after 'photon-pulse-figures generator matrix observable time
                                                 (loop for (node) in later collect (- node time))
                                                 :runge-kutta nil tolerance step-limit)
                  for (nil . weight) in later
@@ -89,7 +89,7 @@ by Newton's method from the usual guesses."
   (let* ((v (sparse-of operator)) (v-adjoint (adjoint v)) (number (sparse-of (product v-adjoint v)))
          (nodes (loop for (low . high) in panels collect (%nodes-between low high)))
          (states '()) (mean 0) (pairs 0) (overlap 0))
-    (%follow 'pulse-figures generator state (mapcar #'car (reduce #'append nodes))
+    (%follow 'photon-pulse-figures generator state (mapcar #'car (reduce #'append nodes))
              (lambda (number state) (declare (ignore number)) (push (copy-of state) states))
              start :runge-kutta nil tolerance step-limit)
     (setf states (nreverse states))
@@ -106,7 +106,7 @@ by Newton's method from the usual guesses."
                         (incf overlap (* 2 weight j)))))
     (values mean pairs overlap)))
 
-(defun pulse-figures (generator state operator start end &key (rate 1) (tolerance 1d-6) (step-limit 1000000))
+(defun photon-pulse-figures (generator state operator start end &key (rate 1) (tolerance 1d-6) (step-limit 1000000))
   "The figures of the pulse of light that a system sends out through OPERATOR, which takes a photon from it,
 between the times START and END, when it is in STATE at START and evolves under GENERATOR.  Three
 double-floats:
@@ -123,11 +123,11 @@ breakpoints, until doubling the panels changes no figure by more than TOLERANCE.
 as when a drive jumps at a time that isn't a breakpoint, or when a solver needs more than STEP-LIMIT steps.  END has to be late enough for
 the light to have ended, and nothing checks that."
   (without-underflow
-    (%check-generator 'pulse-figures generator)
-    (%check-real 'pulse-figures 'rate rate :least 0)
-    (%check-options 'pulse-figures :tolerance tolerance :step-limit step-limit)
-    (let ((operator (floating (%matrix 'pulse-figures 'operator operator :dimension (generator-dimension generator))))
-          (end (first (%check-times 'pulse-figures (list end) start)))
+    (%check-generator 'photon-pulse-figures generator)
+    (%check-real 'photon-pulse-figures 'rate rate :least 0)
+    (%check-options 'photon-pulse-figures :tolerance tolerance :step-limit step-limit)
+    (let ((operator (floating (%matrix 'photon-pulse-figures 'operator operator :dimension (generator-dimension generator))))
+          (end (first (%check-times 'photon-pulse-figures (list end) start)))
           (start (%double start)))
       (flet ((figures (count)
                (multiple-value-bind (mean pairs overlap)
@@ -135,13 +135,13 @@ the light to have ended, and nothing checks that."
                                      (%panels (%parts-of-time generator start end) count)
                                      (* 1d-2 tolerance) step-limit)
                  (unless (plusp mean)
-                   (%refuse 'pulse-figures 'operator (array-of operator) "an operator through which light comes out"))
+                   (%refuse 'photon-pulse-figures 'operator (array-of operator) "an operator through which light comes out"))
                  (list mean (/ pairs (* mean mean)) (/ overlap (* mean mean))))))
         (loop for count = 2 then (* 2 count)
               for last = nil then now
               for now = (figures count)
               until (and last (every (lambda (a b) (<= (abs (- a b)) tolerance)) last now))
-              do (when (>= count +most-panels+) (error 'step-limit-reached :operator 'pulse-figures :time end :steps count))
+              do (when (>= count +most-panels+) (error 'step-limit-reached :operator 'photon-pulse-figures :time end :steps count))
               finally (return (values (* rate (first now)) (second now) (third now))))))))
 
 ;;; ------------------------------------------------------------------
@@ -149,7 +149,7 @@ the light to have ended, and nothing checks that."
 
 (defun photon-source-arguments (mean-photons g2 overlap &key (extra-photon :identical))
   "The keyword arguments with which CL-PHOTONIC's MAKE-PHOTON-SOURCE makes a source with the figures that
-PULSE-FIGURES returns: a list of :MEAN-PHOTONS, :G2, :OVERLAP and :EXTRA-PHOTON and their values.
+PHOTON-PULSE-FIGURES returns: a list of :MEAN-PHOTONS, :G2, :OVERLAP and :EXTRA-PHOTON and their values.
 
 There each pulse holds a main photon and now and then an extra one.  EXTRA-PHOTON says what the extra one is
 like: :IDENTICAL, as when the emitter is excited twice, or :DISTINGUISHABLE, as light of the laser.  The

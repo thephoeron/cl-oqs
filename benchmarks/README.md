@@ -88,7 +88,7 @@ For the source, none of the three has the figures ready-made. Take the integral 
 any rule for a pulse that is 0 at both ends, and that over the delay by Gauss's rule with 8 nodes on 16 panels up to a delay of 4 and 8
 more up to 20.
 
-## Results of 0.7.0
+## Results of 0.8.0
 
 The largest difference between a number of CL-OQS and the same one of the other library, over all sizes, with relative
 tolerances of 1e-10 on both sides. For the trajectories it is in standard errors of the difference, over 20 numbers for each size
@@ -97,7 +97,7 @@ channels in this form, and QuantumOptics.jl gets a spectrum from a Fourier trans
 π/1000 over a time of 80π, and differs by 0.00145 and 0.00215 at the two sizes. The step times ⟨a†a⟩, which is what its sum has too much from giving the
 first value its whole weight, is 0.00145 and 0.00215 too.
 
-The other libraries' delays run on beyond the end of the pulse, and `pulse-figures` stops there. The light that is left then, about
+The other libraries' delays run on beyond the end of the pulse, and `photon-pulse-figures` stops there. The light that is left then, about
 e^{-18}, makes the 4e-9 in the last row.
 
 | Problem | QuTiP | QuantumOptics.jl | QuantumToolbox.jl |
@@ -121,7 +121,7 @@ e^{-18}, makes the 4e-9 in the last row.
 | `homodyne-trajectories` | 1.2 standard errors | 1.1 standard errors | 1.4 standard errors |
 | `weak-coupling` | 3e-12 | 6e-13 | 5e-13 |
 
-## Times of 0.7.0
+## Times of 0.8.0
 
 Measured on 2026-12-27 on one thread of an Intel Xeon at 2.3 GHz, a virtual machine with nothing else running: CL-OQS on
 SBCL 2.6.11, QuTiP 5.4.0, QuantumOptics.jl 1.2.10 and QuantumToolbox.jl 0.52.0. Each cell has the time at a relative tolerance of 1e-6, and
@@ -131,12 +131,12 @@ steps don't follow the tolerance.
 | Problem | Size | CL-OQS | QuTiP | QuantumOptics.jl | QuantumToolbox.jl |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `cavity` | 20 | 4.5 ms, 1e-8 | 11.8 ms, 6e-8 | 2.1 ms, 5e-9 | 2.2 ms, 5e-9 |
-| `cavity` | 40 | 28.6 ms, 1e-8 | 70.9 ms, 1e-7 | 13.7 ms, 8e-9 | 15.0 ms, 8e-9 |
+| `cavity` | 40 | 28.5 ms, 1e-8 | 70.9 ms, 1e-7 | 13.7 ms, 8e-9 | 15.0 ms, 8e-9 |
 | `cavity` | 80 | 0.20 s, 3e-8 | 0.40 s, 3e-7 | 93.5 ms, 9e-9 | 0.11 s, 9e-9 |
 | `cavity-in-time` | 20 | 29.7 ms, 8e-10 | 23.4 ms, 9e-8 | 28.9 ms, 6e-10 | 26.9 ms, 6e-10 |
 | `cavity-in-time` | 40 | 0.11 s, 1e-9 | 0.12 s, 2e-7 | 81.9 ms, 7e-10 | 93.1 ms, 7e-10 |
 | `jaynes-cummings` | 10 | 5.9 ms, 4e-7 | 8.6 ms, 2e-7 | 2.1 ms, 2e-7 | 1.9 ms, 2e-7 |
-| `jaynes-cummings` | 20 | 34.0 ms, 6e-7 | 35.6 ms, 8e-7 | 11.0 ms, 4e-7 | 10.1 ms, 4e-7 |
+| `jaynes-cummings` | 20 | 34.7 ms, 6e-7 | 35.6 ms, 8e-7 | 11.0 ms, 4e-7 | 10.1 ms, 4e-7 |
 | `jaynes-cummings` | 40 | 0.28 s, 5e-7 | 0.22 s, 9e-7 | 95.5 ms, 4e-7 | 0.13 s, 4e-7 |
 | `jaynes-cummings-steady` | 5 | 1.5 ms | 0.72 ms | 8.7 ms | 0.20 ms |
 | `jaynes-cummings-steady` | 10 | 29.7 ms | 1.1 ms | 0.18 s | 0.73 ms |
@@ -154,7 +154,7 @@ steps don't follow the tolerance.
 | `jaynes-cummings-pairs` | 20 | 62.0 ms, 1e-6 | 41.9 ms, 1e-6 | 14.2 ms, 7e-7 | 12.4 ms, 7e-7 |
 | `jaynes-cummings-spectrum` | 3 | 1.4 ms | 1.7 ms | none | 0.58 ms |
 | `jaynes-cummings-spectrum` | 8 | 89.3 ms | 60.7 ms | none | 55.8 ms |
-| `source` | 2 | 0.43 s, 2e-9 | 1.34 s, 1e-6 | 50.5 ms, 2e-7 | 0.13 s, 6e-8 |
+| `source` | 2 | 0.44 s, 2e-9 | 1.34 s, 1e-6 | 50.5 ms, 2e-7 | 0.13 s, 6e-8 |
 | `slices` | 3 | 1.3 ms, 2e-8 | 37.2 ms, 1e-6 | 1.7 ms, 3e-9 | 0.98 ms, 3e-9 |
 | `slices` | 5 | 8.7 ms, 2e-9 | 39.3 ms, 1e-6 | 2.2 ms, 6e-10 | 1.9 ms, 6e-10 |
 | `jaynes-cummings-iterated` | 5 | 0.97 ms | 1.1 ms, 6e-16 | 0.09 ms, 1e-11 | 0.08 ms, 3e-9 |
@@ -167,9 +167,9 @@ steps don't follow the tolerance.
 | `oscillator-by-kraus` | 8 | 0.19 s, 3e-7 | none | none | none |
 | `homodyne-trajectories` | 6 | 88.0 ms, 2e-2 | 0.14 s, 2e-2 | 20.0 ms, 2e-2 | 0.12 s, 2e-2 |
 | `homodyne-trajectories` | 12 | 0.27 s, 2e-2 | 0.27 s, 2e-2 | 52.4 ms, 2e-2 | 0.22 s, 2e-2 |
-| `weak-coupling` | 4 | 0.95 ms, 5e-9 | 1.7 ms, 2e-8 | 0.42 ms, 3e-9 | 0.19 ms, 3e-9 |
-| `weak-coupling` | 8 | 3.5 ms, 8e-9 | 4.3 ms, 2e-9 | 2.6 ms, 6e-9 | 1.3 ms, 6e-9 |
-| `weak-coupling` | 16 | 52.0 ms, 4e-9 | 66.5 ms, 8e-10 | 46.0 ms, 3e-9 | 14.4 ms, 4e-9 |
+| `weak-coupling` | 4 | 0.94 ms, 5e-9 | 1.7 ms, 2e-8 | 0.42 ms, 3e-9 | 0.19 ms, 3e-9 |
+| `weak-coupling` | 8 | 3.4 ms, 8e-9 | 4.3 ms, 2e-9 | 2.6 ms, 6e-9 | 1.3 ms, 6e-9 |
+| `weak-coupling` | 16 | 28.6 ms, 4e-9 | 66.5 ms, 8e-10 | 46.0 ms, 3e-9 | 14.4 ms, 4e-9 |
 
 - CL-OQS and QuantumOptics.jl keep the state as a matrix and work with products of matrices. QuTiP and QuantumToolbox.jl make one
   matrix on states. For the particle, whose momentum is a full matrix, that one is large and has few zeros.
@@ -182,7 +182,7 @@ steps don't follow the tolerance.
   which their usual solvers and that of CL-OQS do faster: it isn't stiff.
 - Watched systems: QuantumOptics.jl spends the least time on a step by far. A step of CL-OQS is a completely positive map, so its states stay
   states at any step, as those of QuTiP's `rouchon` do.
-- Version 0.7.0 computes as 0.5.0 did, and its times of the older problems are within 6 percent of it. What changed in 0.5.0 is
+- Version 0.8.0 computes as 0.5.0 did, and its times of the older problems are within 6 percent of it. What changed in 0.5.0 is
   [below](#before-and-after-050).
 
 ## Before and after 0.5.0
