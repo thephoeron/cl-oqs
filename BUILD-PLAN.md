@@ -68,6 +68,8 @@ Settled since, on 2026-12-27:
   have it. ME plans the move, and
   [the roadmap](ROADMAP.md#linear-algebra-now-and-later) says why nothing waits
   for it.
+- **D11, EigenLisp as the main Lisp** in CI and for the benchmark, once it can
+  support the move.
 
 ## Open decisions
 
@@ -86,8 +88,6 @@ each pick were taken, and change if it isn't.
 - **D5, the order of the releases after v0.1** (before M7).
 - **D10, control as a package or as a system of its own** (before M9).
 - **D8, Bloch–Redfield equations before 1.0.0** (before M16).
-- **D11, how much speed the move to EigenLisp may cost on other Lisps** (before
-  ME).
 
 ## M1. Matrices and spaces
 
@@ -489,15 +489,19 @@ after 1.0.0. If it never comes, nothing here changes.
 
 - Read the interface of EigenLisp's linear algebra, which isn't specified yet,
   and list what of the contract it covers.
-- Load it on every Lisp on which CI passes, without EigenLisp Core.
-- Run the contract's tests against it on each of them and on EigenLisp Core,
-  through a thin adapter package.
-- Run the benchmark. On Core it has to be at least as fast as the code here, and
-  on SBCL within the limit of D11. Report the times on every other Lisp.
+- Run the contract's tests against it on EigenLisp Core and on every other Lisp
+  in CI, through a thin adapter package.
+- Run the benchmark. On Core it has to be at least as fast as the code here. The
+  times on other Lisps are only reported.
 - Put the results, and any part that should stay here, to Colin before going
   on.
 
-### FE.2 The swap
+### FE.2 EigenLisp in CI
+
+- Add EigenLisp to CI as the main Lisp, which has to pass.
+- Measure the benchmark's reference figures on it.
+
+### FE.3 The swap
 
 - Rewrite the inside of `cl-oqs/matrices` to call EigenLisp's functions, and
   change no other file of the library.
@@ -505,7 +509,7 @@ after 1.0.0. If it never comes, nothing here changes.
 - Pass the contract's tests and the whole suite. Only tests of the storage
   itself may go.
 
-### FE.3 Clean-up
+### FE.4 Clean-up
 
 - Move the replaced code to the tests, as the reference.
 - Name the new dependency in the README and the CHANGELOG, with the times before
