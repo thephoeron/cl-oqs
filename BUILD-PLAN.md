@@ -13,7 +13,7 @@ Each milestone starts only after Colin approves it, and is built on a draft
 pull request opened at its start. The novelty survey is done; see
 [SURVEY.md](SURVEY.md). [ROADMAP.md](ROADMAP.md) says what each release is for,
 what it risks and when it counts as done; this plan has the work. M1 to M6 make
-up v0.1. M7 to M18 lead to 1.0.0, and are a first cut that each milestone's own
+up v0.1. M7 to M19 lead to 1.0.0, and are a first cut that each milestone's own
 plan may change.
 
 Every feature's tests use cl-falsify and follow the same evidence standard as
@@ -37,12 +37,13 @@ Floating-point results are compared by tolerance, exact ones by equality.
 | M10, CRAB | M9, whose goals and pulses it shares |
 | M11, exponentials without the matrix | M6 |
 | M12, positive steppers and iterative steady states | M11 |
-| M13, threads | M8, M10 and M12 |
-| M14, diffusive trajectories | M6 |
-| M15, records | M14, and M7 for a test |
-| M16, weak coupling | M6 |
-| M17, one interface | M13, M15 and M16 |
-| M18, full code review and 1.0.0 | M17 |
+| M13, serial speed | M8, M10 and M12 |
+| M14, threads | M13 |
+| M15, diffusive trajectories | M6 |
+| M16, records | M15, and M7 for a test |
+| M17, weak coupling | M6 |
+| M18, one interface | M14, M16 and M17 |
+| M19, full code review and 1.0.0 | M18 |
 | ME, the move to EigenLisp's linear algebra | EigenLisp's libraries; no milestone waits for ME |
 
 M6 stands for the release of 0.1.0. One pull request is open at a time, so
@@ -79,6 +80,12 @@ Settled since, on 2026-12-27:
   for it.
 - **D11, EigenLisp as the main Lisp** in CI and for the benchmark, once it can
   support the move.
+- **D12, when the code is made fast:** a first profile in M6, serial speed in M13
+  before threads, and the benchmark again at every release.
+- **D13, a comparison with QuTiP, QuantumOptics.jl and QuantumToolbox.jl** at
+  every release, in results and in times. No source code in Python, Julia or C
+  goes into this repository.
+- **D14, lparallel** for threads, wherever it loads.
 
 [The roadmap](ROADMAP.md#decisions) gives the reasons. No decision is open.
 
@@ -129,7 +136,7 @@ Settled since, on 2026-12-27:
 ### F1.6 Hermitian eigenvalues and eigenvectors
 
 - A Jacobi method for Hermitian matrices that returns both. Entropies and
-  distances between states need the values, and M16 needs the vectors too.
+  distances between states need the values, and M17 needs the vectors too.
 - Test that the vectors are orthonormal and rebuild the matrix.
 
 ### F1.7 Spaces and operators
@@ -275,15 +282,32 @@ Settled since, on 2026-12-27:
 ### F6.1 Benchmark
 
 - The cavity, Jaynes–Cummings and particle problems of QuantumOptics.jl's
-  public benchmark suite, written in Lisp from the same parameters.
-- Put that suite's published figures beside ours, with links to the originals:
-  its branch `results-v0.4`, of June 2017, with the machine they were measured
-  on. Copy no code from it, since no licence was found.
-- Do the same for the more recent figures in QuantumToolbox.jl's paper of 2025.
-  They come as plots, so say that they were read off by eye.
-- Explain in prose how to measure the other libraries from their own sources.
+  public benchmark suite, and the driven oscillator of QuantumToolbox.jl's paper,
+  written in Common Lisp from the same parameters. Copy no code from the suite,
+  since no licence was found.
+- Report the error that each run reached beside its time.
 
-### F6.2 Documentation
+### F6.2 Comparison with QuTiP and the Julia libraries
+
+- Ask Colin to allow the download sites that
+  [the roadmap](ROADMAP.md#what-it-needs) lists.
+- Describe each problem in prose, with every parameter, solver, option and call
+  that a reader needs to repeat it in each library. Link the original sources.
+- Run the problems in all three on the same machine. Use the published scripts
+  as they are where they fit, and a short driver outside this repository for the
+  rest.
+- Record results, times, versions, machine and date. Explain every difference in
+  results beyond the stated tolerance before the release.
+- Keep the other libraries' results as data, and test against them.
+- Check that the times for the oscillator stand to each other about as in the
+  paper.
+
+### F6.3 First profile
+
+- Profile the benchmark on SBCL, for time and allocation.
+- Mend only the worst spots, and publish the times before and after.
+
+### F6.4 Documentation
 
 - README with a worked example, the results on each Lisp, and an "About this
   library" section crediting Claude as author and Colin as orchestrator and
@@ -296,7 +320,7 @@ Settled since, on 2026-12-27:
   of its result.
 - CHANGELOG.
 
-### F6.3 Release readiness
+### F6.5 Release readiness
 
 - Confirm full branch coverage, or list each branch not reached with the
   reason.
@@ -304,8 +328,10 @@ Settled since, on 2026-12-27:
 - Set the release version to 0.1.0 by SemVer. Colin makes the tag.
 
 From here on, every release ends as this one does, with documentation, a
-CHANGELOG entry, branch coverage and a version by SemVer. The milestones below
-don't repeat that.
+CHANGELOG entry, branch coverage and a version by SemVer. Each also ends with the
+benchmark, run beside the release before it with any slowdown explained, and with
+the comparison of F6.2, which gains a problem for what is new. The milestones
+below don't repeat that.
 
 ## M7. Two-time averages and spectra (0.2.0)
 
@@ -404,18 +430,38 @@ don't repeat that.
 - Report the residual every time, and say that uniqueness wasn't checked.
 - Target: dimension 100, to be confirmed or changed after the trial.
 
-## M13. Threads (0.5.0)
+## M13. Serial speed (0.5.0)
 
-### F13.1 An optional system on lparallel
+### F13.1 Profiles
+
+- Profile every solver on SBCL, for time and allocation, and publish where the
+  time goes.
+- Choose what to tune from the profiles, in this milestone's plan. The solvers
+  come before the matrix code, which EigenLisp's is to replace.
+
+### F13.2 Tuning
+
+- Types, allocation and memory layout, with arguments still checked at the
+  interface.
+- Move the untuned code to the tests, and compare: exactly in rationals, and
+  within the stated tolerance in floats.
+- Publish the times before and after, on each Lisp in CI that runs the benchmark
+  in reasonable time.
+
+## M14. Threads (0.5.0)
+
+### F14.1 An optional system on lparallel
 
 - `cl-oqs/parallel` for trajectories, the columns of a channel, the frequencies
   of a spectrum and the slices of a pulse. The core starts no thread.
+- One thread, with a warning, where lparallel doesn't load: CLISP and CMUCL. Try
+  CMUCL again with the later sources of bordeaux-threads.
 - Test for the same bits with one, two and four workers.
 - Measure the gain, and publish it whatever it is.
 
-## M14. Diffusive trajectories (0.6.0)
+## M15. Diffusive trajectories (0.6.0)
 
-### F14.1 Homodyne and heterodyne detection
+### F15.1 Homodyne and heterodyne detection
 
 - A scheme that keeps states positive with detectors that miss some light, with
   that of Rouchon and Ralph as the first candidate.
@@ -423,9 +469,9 @@ don't repeat that.
 - Test the mean against the master equation, and the error against the step with
   the same noise at every step size.
 
-## M15. Records (0.6.0)
+## M16. Records (0.6.0)
 
-### F15.1 Records of a measurement
+### F16.1 Records of a measurement
 
 - What the detector showed, returned with each run, for diffusive and for
   counting detection.
@@ -433,24 +479,24 @@ don't repeat that.
 - Test that a record fed back in gives the state of its run, and that the
   spectrum of homodyne records agrees with M7.
 
-## M16. Weak coupling (0.7.0)
+## M17. Weak coupling (0.7.0)
 
-### F16.1 Bloch–Redfield generators
+### F17.1 Bloch–Redfield generators
 
 - A generator from a constant Hamiltonian, a coupling operator and the spectrum
   of the bath, as another subclass of `generator` (D2).
 - Refuse trajectories and exact channels for it, each with its own condition.
 - Test pure dephasing against its exact solution.
 
-### F16.2 The secular approximation
+### F17.2 The secular approximation
 
 - A `lindblad-generator` from the same input.
 - Test that it passes the checks of M2, and that its steady state is the thermal
   one for a bath in equilibrium.
 
-## M17. One interface (0.8.0)
+## M18. One interface (0.8.0)
 
-### F17.1 Review of the interface
+### F18.1 Review of the interface
 
 - A list of every exported name, argument, value and condition, for Colin's
   approval.
@@ -458,16 +504,16 @@ don't repeat that.
   new name in the CHANGELOG.
 - Check that no exported name shows how a matrix is stored.
 
-## M18. Full code review and 1.0.0
+## M19. Full code review and 1.0.0
 
-### F18.1 Review
+### F19.1 Review
 
 - Read all of the code, the tests and the documentation, and fix or list what
   the milestones missed.
 - Check that every guarantee in the documentation has a test that has been shown
   able to fail.
 
-### F18.2 Release
+### F19.2 Release
 
 - Go through [the gate](ROADMAP.md#100-review-and-freeze) point by point.
 - Set the version to 1.0.0. Colin makes the tag.
@@ -475,7 +521,7 @@ don't repeat that.
 ## ME. The move to EigenLisp's linear algebra (no fixed release)
 
 ME starts when EigenLisp's standard libraries have linear algebra in a released
-version. It runs between two releases, never during M17 or M18, and may come
+version. It runs between two releases, never during M18 or M19, and may come
 after 1.0.0. If it never comes, nothing here changes.
 
 ### FE.1 Entry check

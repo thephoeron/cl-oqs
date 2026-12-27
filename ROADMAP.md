@@ -14,6 +14,7 @@ own, and no code is written before Colin approves that plan.
 - [What this page corrects](#what-this-page-corrects)
 - [Decisions](#decisions)
 - [How results are checked](#how-results-are-checked)
+- [Speed, and the comparison with other libraries](#speed-and-the-comparison-with-other-libraries)
 - [Release by release](#release-by-release)
 - [Linear algebra, now and later](#linear-algebra-now-and-later)
 - [What 1.0.0 freezes](#what-100-freezes)
@@ -30,11 +31,11 @@ own, and no code is written before Colin approves that plan.
 | **0.2.0** | Two-time correlations, spectra, and the figures of a photon source | M7, M8 | 0.1.0 |
 | **0.3.0** | Pulse shaping by GRAPE and CRAB | M9, M10 | 0.1.0 |
 | **0.4.0** | Larger systems: exponentials without the matrix, positive steppers, iterative steady states | M11, M12 | 0.1.0 |
-| **0.5.0** | Threads, as an optional system | M13 | 0.2.0, 0.3.0, 0.4.0 |
-| **0.6.0** | Continuously measured systems and their records | M14, M15 | 0.2.0 |
-| **0.7.0** | Baths in weak coupling, by Bloch–Redfield equations | M16 | 0.1.0 |
-| **0.8.0** | One consistent interface, and no new feature | M17 | all of the above |
-| **1.0.0** | The full code review, and a frozen interface | M18 | 0.8.0 |
+| **0.5.0** | Speed: faster serial code first, then threads as an optional system | M13, M14 | 0.2.0, 0.3.0, 0.4.0 |
+| **0.6.0** | Continuously measured systems and their records | M15, M16 | 0.2.0 |
+| **0.7.0** | Baths in weak coupling, by Bloch–Redfield equations | M17 | 0.1.0 |
+| **0.8.0** | One consistent interface, and no new feature | M18 | all of the above |
+| **1.0.0** | The full code review, and a frozen interface | M19 | 0.8.0 |
 
 What waits for what is a partial order. This is its Hasse diagram, with later
 releases higher up:
@@ -45,7 +46,7 @@ graph BT
   r1 --> r3["0.3.0 control"]
   r1 --> r4["0.4.0 larger systems"]
   r1 --> r7["0.7.0 weak coupling"]
-  r2 --> r5["0.5.0 threads"]
+  r2 --> r5["0.5.0 speed and threads"]
   r3 --> r5
   r4 --> r5
   r2 --> r6["0.6.0 measured systems"]
@@ -63,7 +64,7 @@ D5.
 
 Four things in the pitch or the first build plan turned out wrong, incomplete
 or out of date when they were checked for this page. The fifth is a decision that
-Colin made after the pitch was approved.
+Colin made after the pitch was approved, and the sixth a gap that he found in this plan.
 
 1. **Smooth pulses had no safe route to a channel in v0.1.** The pitch uses the
    matrix exponential wherever a channel is wanted, but only for generators that
@@ -80,8 +81,10 @@ Colin made after the pitch was approved.
 3. **The benchmark's published figures exist, but they are old.** They are not
    on the suite's main branch. Its branch `results-v0.4` holds them as JSON, from
    June 2017, with the machine they were measured on. The suite's own site calls
-   its benchmarks outdated, so M6 adds the more recent figures of
-   QuantumToolbox.jl's paper of 2025, which come as plots.
+   its benchmarks outdated. The paper on QuantumToolbox.jl of 2025 has newer ones for
+   QuTiP and both Julia libraries, published as numbers with the scripts that made
+   them. [The comparison](#speed-and-the-comparison-with-other-libraries) now
+   measures the other libraries itself.
 4. **Krylov subspaces may be the wrong choice for larger systems.** The pitch names
    them for v0.3. Alvermann, Fehske and Littlewood (2012) report that Chebyshev
    expansions were more efficient and more reliable than Krylov ones for the
@@ -92,6 +95,9 @@ Colin made after the pitch was approved.
    libraries' matrix code would become one. On 2026-12-27 Colin ruled out both. The
    linear algebra is written here, and moves to EigenLisp's standard libraries once
    they provide it: see [Linear algebra, now and later](#linear-algebra-now-and-later).
+
+6. **Nothing in the plan made the code fast.** It measured speed and had no step for improving
+   it. M6 now has a first profile, and M13 is a milestone for serial speed (D12).
 
 The pitch also planned two releases after v0.1, and put six unrelated items into
 the second. They are spread over 0.4.0 to 0.7.0 here, by what each needs. All six
@@ -168,9 +174,12 @@ build plan, and the others came up in this one.
 | **D5** | 0.2.0 to 0.7.0 come in the order of [the releases](#the-releases) | M7 |
 | **D10** | Control is a package in the main system | M9 |
 | **D6** | cl-grnm is not used | M10 |
-| **D8** | Bloch–Redfield equations come before 1.0.0 | M16 |
+| **D8** | Bloch–Redfield equations come before 1.0.0 | M17 |
 | **D7** | The linear algebra is written here, and moves to EigenLisp later | M1, ME |
 | **D11** | EigenLisp becomes the main Lisp once it can support that move | ME |
+| **D12** | A first profile in 0.1.0, serial speed in 0.5.0 before threads, and the benchmark at every release | M6, M13 |
+| **D13** | Every release is compared with QuTiP, QuantumOptics.jl and QuantumToolbox.jl | M6 |
+| **D14** | Threads use lparallel wherever it loads | M14 |
 
 **D1, leakage.** open-blackfire's operations act on qubits, so the third level of
 a transmon has to go somewhere. With P the projection on the qubit, each Kraus
@@ -240,6 +249,18 @@ is for their own roadmaps.
 **D11, EigenLisp as the main Lisp.** It joins CI and the benchmark once it can support the
 move. Speed on other Lisps then doesn't hold the move back, and there is one code path.
 
+**D12, when the code is made fast.** Correctness comes first in 0.1.0, so M6 profiles the benchmark
+and mends only the worst spots. Serial speed waits for 0.5.0, when the loops of four releases exist, and
+comes before threads, which would hide slow serial code.
+
+**D13, the comparison.** Results and times are both compared, on the same problems and the same
+machine. A difference in results is explained before a release is tagged. A slower time is reported and
+blocks nothing. Python and Julia may be used to run the other libraries, but their source code stays
+out of this repository, and so does C. Colin alone decides whether an exception is ever necessary.
+
+**D14, lparallel.** It is preferred over any other way to use threads. Where it doesn't load, the same
+code runs on one thread.
+
 ## How results are checked
 
 No formula is taken on trust. Each new result is checked against at least one of
@@ -253,12 +274,85 @@ these, whichever is the strongest that exists:
 - **The order of the method.** Halving the step must shrink the error by the
   factor that theory gives.
 
+The results of other libraries come on top of these and replace none of them.
+
 The tests use cl-falsify, with recorded seeds. Every exported symbol is tested,
 branch coverage is measured on SBCL, and each test is shown able to fail by a
 deliberate break. CI runs on SBCL, CCL, ECL, ABCL, Clasp, CLISP and CMUCL; SBCL
 has to pass, and every result is listed. Tests read CR LF and LF alike.
 
 Each release also states what it does *not* guarantee, next to what it does.
+
+## Speed, and the comparison with other libraries
+
+### Where the code is made fast
+
+- **M6, a first profile.** The benchmark is profiled on SBCL for time and allocation. Only the worst
+  spots are mended, and the times are published.
+- **M13, serial speed.** Every solver there is by then is profiled, and its types, allocation and memory
+  layout are tuned. The untuned code moves to the tests, and both have to agree: exactly in rationals, and
+  within the stated tolerance in floats.
+- **Every release after 0.1.0.** The benchmark runs again, with the release before it on the same machine
+  in the same session. Any slowdown is explained before the tag. Solvers that come after M13 are
+  profiled in their own milestones.
+
+The solvers come before the matrix code, since EigenLisp's linear algebra is to replace that. It still gets
+some work, because its speed is the mark that EigenLisp's has to reach.
+
+### What is compared at each release
+
+The problems are the cavity, the atom in a cavity and the particle of QuantumOptics.jl's suite, and the
+driven nonlinear oscillator of QuantumToolbox.jl's paper. Each release adds one for what is new in it. This
+table comes from reading the three libraries' sources on 2026-12-27.
+
+| Release | Compared with | In none of the three, and what checks it instead |
+| --- | --- | --- |
+| 0.1.0 | All three: evolution, means over trajectories, steady states. QuTiP: channels, as Choi matrices, and their fidelity | Exact mode and exact channels: exact arithmetic, and the stated bound |
+| 0.2.0 | All three: two-time averages and spectra | The figures of a pulse, ready-made: closed forms, and the same integrals taken over the others' two-time averages |
+| 0.3.0 | QuTiP's package qutip-qtrl: GRAPE and CRAB. All three: the fidelity that they find for our pulse, since the best pulse isn't unique | |
+| 0.4.0 | All three: steady states by iteration | Steppers in Kraus form: only their final states are compared |
+| 0.5.0 | All three: the same results as before, on one thread and on several | |
+| 0.6.0 | All three: means over diffusive runs. QuTiP: one run from a given record | |
+| 0.7.0 | All three: Bloch–Redfield equations | |
+| 0.8.0, 1.0.0 | Everything above, again | |
+
+**Results.** Each library runs at a tight tolerance, and the results must agree within the tolerances
+stated. Means over trajectories must agree within a bound on their sampling error, since no two libraries draw
+the same runs. When two disagree, a closed form or exact arithmetic decides where one exists. The release waits
+until the difference is explained, whoever is at fault.
+
+**Times.** All run on the same machine with the same number of threads, one first. The error that each run
+reached stands beside its time, because the same tolerance doesn't give the same error in two libraries.
+Julia's compilation on the first call is left out, as its own benchmarks do.
+
+### How it is run
+
+*By hand, once for each release, and not in CI.* Timings on shared runners are noisy, and CI would need
+code in the other languages. The results that the other libraries gave are kept here as data, and the ordinary
+tests compare against them on every Lisp. So loading and testing this library never needs Python or Julia.
+
+*This repository holds* our benchmark in Common Lisp; every result and time, with the versions, the machine
+and the date; links to the original sources; and a description in prose of each problem. The description
+gives every parameter, the solver, its options and the calls to make, so that a reader can get the same numbers.
+
+*Published scripts are used as they are where they fit.* The paper's scripts time the oscillator in all
+three libraries. They compare no results, and the one for QuantumOptics.jl has 51 levels where the others have
+50. The suite's scripts for QuTiP call an options class that version 5 no longer has. For the rest a short driver
+is written for the run, from the description. It isn't part of this project, and nothing here depends on having
+it. The next release's run starts from the description again, which shows whether that is enough.
+
+*The published figures* now have one use: to show that the other libraries were run properly. For the
+oscillator, the ratios between the three should come out close to the paper's. The figures of 2017 are linked
+and not used.
+
+*If a library can't be installed* one day, its last version that can be is used, and the record says so. No
+release waits for someone else's project.
+
+### What it needs
+
+QuTiP comes from pypi.org and files.pythonhosted.org. Julia and its packages come from
+julialang-s3.julialang.org, pkg.julialang.org with its regional subdomains, and storage.julialang.net. Nothing
+is installed before M6.
 
 ## Release by release
 
@@ -282,10 +376,10 @@ release.
   judgement, and a system that relaxes very slowly looks almost like one with two
   steady states. The solve pivots over rows and columns, and reports the smallest
   pivot it kept and the largest it dropped. With rational input the answer is exact.
-- **Speed.** The published times of 2017 for a damped cavity of dimension 40 are
-  0.05 s in QuantumOptics.jl and 0.19 s in QuTiP. The pitch's trial code took 0.7 s for
-  an atom and a cavity of that size. The machine, problem and tolerance differ, so
-  this is a warning and not a comparison.
+- **Speed.** The published median times of 2025 for a driven oscillator of about 50 levels are
+  0.21 s in QuTiP, 0.045 s in QuantumOptics.jl and 0.026 s in QuantumToolbox.jl. The pitch's
+  trial code took 0.7 s for an atom and a cavity of dimension 40. The machine, problem and
+  tolerance differ, so this is a warning and not a comparison.
 - **Stiff problems.** An explicit Runge–Kutta method takes tiny steps when one rate
   is far larger than the rest. The exponentials don't, and the documentation says
   when to use which.
@@ -303,7 +397,8 @@ release.
   added in an order that doesn't depend on how they were run;
 - no file outside the matrix package touches the storage of a matrix, and that package has a
   test suite of its own;
-- the benchmark's problems run, with our times beside the published ones.
+- the benchmark is profiled, and [the comparison](#speed-and-the-comparison-with-other-libraries)
+  has been run, with every difference in results explained.
 
 The README then names a **stable surface**: the generator's constructor,
 `exact-channel` and the form of its result. SemVer promises nothing below 1.0.0, so
@@ -399,25 +494,34 @@ beat the dense method at any size that matters.
 solve would need 1.6 GB for that matrix alone. This is a target, and M12's own plan may
 change it after its trial.
 
-### 0.5.0, threads
+### 0.5.0, speed
 
-*Adds.* The optional system `cl-oqs/parallel`, on lparallel, for trajectories, the columns
-of a channel, the frequencies of a spectrum and the slices of a pulse. The core starts no
-thread.
+*Adds.* First, faster serial code in every solver there is by then. After that the optional system
+`cl-oqs/parallel`, on lparallel, for trajectories, the columns of a channel, the frequencies of a
+spectrum and the slices of a pulse. The core starts no thread.
 
-*Depends on.* 0.2.0 to 0.4.0, whose loops it runs, and lparallel. The pattern is the one
-of cl-photonic 0.6.0, where lparallel loads on five of the seven Lisps; CLISP and CMUCL
-run the same code on one thread.
+*Depends on.* 0.2.0 to 0.4.0, whose loops it tunes and runs, and lparallel. The pattern is the one
+of cl-photonic 0.6.0, where the core hands out numbered tasks and lparallel only runs them.
 
-*Milestone.* M13.
+*Where lparallel loads.* cl-photonic's tests pass with it on SBCL, CCL, ECL, ABCL and Clasp, in CI,
+and on LispWorks by hand. CLISP and CMUCL run the same code on one thread, with a warning:
 
-*Checked by.* The same bits with one, two and four workers.
+- *CLISP,* as CI installs it, is built without threads.
+- *CMUCL* can't compile bordeaux-threads 0.9.4, the version in Quicklisp, which lparallel needs. That
+  version is of June 2024, and its later sources have changes for CMUCL from July 2024. Nobody here
+  has tried them, so M14 does.
 
-*Risks.* cl-photonic met a crash on ECL and a hang on Clasp with newer versions of
-lparallel. The same workarounds are the starting point.
+*Milestones.* M13 serial speed; M14 threads.
 
-*Done when* results are the same bit for bit on every Lisp where lparallel loads, and the
-gain is measured and published, whatever it is.
+*Checked by.* The tuned code against the untuned. The same bits with one, two and four workers.
+
+*Risks.* Tuning can break a result in a rare case, which is why the plain code stays in the tests. Declared
+types and low safety can also turn a wrong argument into a crash, so arguments are checked at the
+interface. cl-photonic met a crash on ECL, and a hang on Clasp with newer versions of lparallel. The same
+workarounds are the starting point.
+
+*Done when* the tuned code agrees with the untuned, results are the same bit for bit on every Lisp where
+lparallel loads, and the times before and after each step are published, whatever they are.
 
 ### 0.6.0, measured systems
 
@@ -430,7 +534,7 @@ gain is measured and published, whatever it is.
 
 *Depends on.* 0.1.0 for the solvers, and 0.2.0 for a test.
 
-*Milestones.* M14 diffusive trajectories; M15 records.
+*Milestones.* M15 diffusive trajectories; M16 records.
 
 *Checked by.* The mean over runs against the master equation. The spectrum of a homodyne
 record against the one that 0.2.0 computes. A record fed back in gives the state of the run
@@ -450,7 +554,7 @@ bath, and the bath's spectrum. The secular approximation turns them into Lindbla
 *Depends on.* The eigenvalues and eigenvectors of Hermitian matrices from M1, since
 the equation is written in the eigenbasis of the Hamiltonian, and D2.
 
-*Milestone.* M16.
+*Milestone.* M17.
 
 *Checked by.* The secular generator passes the Lindblad check, and its steady state is the
 thermal one when the bath is in equilibrium. The full equation agrees with it when the
@@ -469,7 +573,7 @@ constant in time are covered.
 every exported name, argument and condition together, renames what doesn't fit, and takes out
 what nobody needs. It also checks that no exported name shows how a matrix is stored.
 
-*Milestone.* M17.
+*Milestone.* M18.
 
 *Risk.* This is the release that breaks code. Each change gets a line in the changelog with
 the old name and the new one.
@@ -481,7 +585,7 @@ the old name and the new one.
 *Adds nothing.* A full review of the code, the tests and the documentation, to find what the
 milestones missed, and then the freeze.
 
-*Milestone.* M18.
+*Milestone.* M19.
 
 *The gate.* All of these have to hold:
 
@@ -492,11 +596,12 @@ milestones missed, and then the freeze.
    listed with its reason.
 4. Every guarantee in the documentation has a test that has been shown able to fail.
 5. SBCL passes in CI, and EigenLisp too if ME has come first. The result on each of the other
-   Lisps is listed, and the LispWorks run under D9 is on record.
+   Lisps is listed, and the LispWorks run under D9 is on record. The comparison with the other libraries has
+   been run on this version.
 6. The optional tests pass with the versions of open-blackfire, hyperlattices and
    cl-photonic that are current then.
 
-Nothing in the gate depends on anyone outside Colin's own projects. EigenLisp's libraries are
+Nothing in the gate waits for anyone outside Colin's own projects. EigenLisp's libraries are
 not in the gate either: 1.0.0 is complete with the linear algebra written here.
 
 ## Linear algebra, now and later
@@ -531,7 +636,7 @@ CI, and is at least as fast as the code here on Core. EigenLisp then joins CI as
 benchmark's reference figures are measured on it (D11). Times on the other Lisps are measured and
 reported, and hold nothing up. A part that fails its tests stays here, and the rest can still move.
 
-ME never runs during M17 or M18, so that the review reads code that isn't about to go. After 1.0.0 it goes
+ME never runs during M18 or M19, so that the review reads code that isn't about to go. After 1.0.0 it goes
 into a 1.x release: SemVer counts a new dependency behind an unchanged interface as compatible, if D4 kept
 the storage internal. If the libraries never come, the code here stays.
 
@@ -593,13 +698,16 @@ drive can be run like any other.
 | EigenLisp's linear algebra will be portable, run on every Lisp, and cover exact rationals as well as floats | Colin's | **Verified as a plan, unverified as a fact.** EigenLisp's specification plans portable libraries with the same exact results on every Lisp. It doesn't mention rational linear algebra. No such code was found, so ME tests all of it. |
 | Native linear algebra makes cl-grnm unnecessary | Claude's reading of his decision | **Disputed in part.** cl-grnm's source is a direct search with a little linear algebra to serve it, so a replacement for the search has to be written as well. |
 | A new dependency behind the same interface needs no major version | Claude's | **Verified** in the questions and answers of SemVer 2.0.0. |
+| The plan had no place for profiling and optimisation | implied by Colin's question | **Verified.** It had measurements only: in M3, M6, M11 to M13 as then numbered, and ME. |
+| lparallel can be used here | Colin's condition on his choice | **Verified for five of the seven Lisps in CI,** by cl-photonic's tests. Not for CLISP or CMUCL. |
+| QuTiP and the Julia libraries can check every release | implied by Colin's request | **Disputed in part.** None of the three has exact mode or exact channels, and only QuTiP has channels in Choi form or pulse shaping. |
 | The later releases are independent enough to reorder | Claude's | **Partly verified.** It follows from what each milestone uses in this plan. No code exists to confirm it. |
 
 Assumptions, for Colin to correct:
 
 1. Six feature releases before 1.0.0 are wanted, and not a 1.0.0 straight after the core.
-2. Threads use lparallel, as in cl-photonic.
-3. The features and tasks of M7 to M18 and of ME are a first cut. Each milestone's own plan may
+2. The Julia libraries to compare with are the two that the pitch names.
+3. The features and tasks of M7 to M19 and of ME are a first cut. Each milestone's own plan may
    change them.
 4. Ruling out cl-grnm means writing the direct search here, and not leaving out CRAB.
 5. ME concerns this library only.
@@ -622,6 +730,11 @@ Assumptions, for Colin to correct:
   single step, not proved.
 - **Other Lisps:** no trial has run on anything but SBCL.
 - **Speed:** no figure for the library exists, and none is promised.
+- **The other libraries:** their sources were read and nothing was run. That a feature is in none of them
+  rests on searches of those sources.
+- **lparallel on CLISP and CMUCL:** taken from cl-photonic's documentation of 2026-12-26 and the sources of
+  bordeaux-threads. Nothing was run again, and the later sources weren't tried on CMUCL.
+- **The sites that Julia needs** come from its developers' forum and were not tested by an installation.
 - **0.4.0's target** of dimension 100 comes from the memory a dense solve would need and not from a
   trial.
 - **The closed forms** for the driven atom's g²(τ) and spectrum are to be taken from a source in M7's
@@ -647,7 +760,10 @@ changed: arXiv now names a journal for the paper on large open systems by A. San
 | Diffusive trajectories with imperfect detectors | P. Rouchon and J. F. Ralph, *Efficient quantum filtering for quantum feedback control* | [arXiv:1410.5345v2](https://arxiv.org/abs/1410.5345v2), Phys. Rev. A 91, 012118 (2015). Passages read; match not determined |
 | Bloch–Redfield equations and positivity | R. Hartmann and W. T. Strunz, *Accuracy assessment of perturbative master equations* | [arXiv:1906.02583v3](https://arxiv.org/abs/1906.02583v3), Phys. Rev. A 101, 012103 (2020). Abstract read; match not determined |
 | Steppers in Kraus form | Y. Cao and J. Lu, as in the pitch | Table of methods read as well |
-| Figures for the benchmark | [QuantumOptics.jl-benchmarks](https://github.com/qojulia/QuantumOptics.jl-benchmarks), branch `results-v0.4`; the source of its [site](https://github.com/qojulia/QuantumOptics.jl-website); A. Mercurio and others, as in the pitch, figure 8 | |
+| Figures for the benchmark | [QuantumOptics.jl-benchmarks](https://github.com/qojulia/QuantumOptics.jl-benchmarks), branch `results-v0.4`; the source of its [site](https://github.com/qojulia/QuantumOptics.jl-website); [the scripts and results](https://github.com/albertomercurio/QuantumToolbox.jl-Paper-Figures) at 0b4057b of A. Mercurio and others, as in the pitch | |
+| What the other libraries cover | The sources of [QuTiP](https://github.com/qutip/qutip) at 6c23714, [qutip-qtrl](https://github.com/qutip/qutip-qtrl), [QuantumOptics.jl](https://github.com/qojulia/QuantumOptics.jl) at 6e79115 and [QuantumToolbox.jl](https://github.com/qutip/QuantumToolbox.jl) at 5823126 | |
+| Where lparallel loads | cl-photonic's CI and documentation; [bordeaux-threads](https://github.com/sionescu/bordeaux-threads) at f64f99d; Quicklisp's release index | |
+| The sites that Julia needs | A post on [Julia's forum](https://discourse.julialang.org/t/changes-to-pkgservers-storage-backend/112378) about its package servers | |
 | What is in Quicklisp | The release index of the dist of 2026-12-26 | |
 | What EigenLisp's libraries are to be | [EigenLisp's design specification](https://github.com/EigenLisp/design-specification/blob/d7fe24d3573aa9847fd259d7c6abb245fb9be6cf2eb28149885ec44aab430ae5/plan/phases/4-libraries.md) at d7fe24d of 2026-12-27: phase 4, dependencies, decisions and the notes on numerical libraries | |
 | What a new dependency means for a version | [Semantic Versioning 2.0.0](https://semver.org/), the question on updating one's own dependencies | |
