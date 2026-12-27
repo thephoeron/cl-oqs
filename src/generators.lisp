@@ -245,15 +245,15 @@ Signals NOT-HERMITIAN, NEGATIVE-RATE, DIMENSION-MISMATCH or ARGUMENT-ERROR."
         do (add-product target (* scale (%coefficient-at weight time)) matrix state))
   target)
 
-(defun %add-jumps (parts time target state work)
-  "Add the sum of R L STATE L* over the jumps of PARTS at TIME to TARGET, with the matrix WORK as
-work space."
+(defun %add-jumps (parts time target scale state work)
+  "Add SCALE times the sum of R L STATE L* over the jumps of PARTS at TIME to TARGET, with the matrix
+WORK as work space."
   (loop for (rate operator adjoint) in (lindblad-parts-jumps parts)
         for value = (%rate-at rate time)
         do (unless (zerop value)
              (clear work)
              (add-product work 1 operator state)
-             (add-product target value work adjoint)))
+             (add-product target (* scale value) work adjoint)))
   target)
 
 (defmethod %action ((generator lindblad-generator) exact)
@@ -267,7 +267,7 @@ work space."
       (clear work)
       (%add-effective parts time work 1 (adjoint state))
       (add-scaled target 1 (adjoint work))
-      (%add-jumps parts time target state work))))
+      (%add-jumps parts time target 1 state work))))
 
 (defmethod %superoperator ((generator lindblad-generator) time exact)
   "By Kronecker products."

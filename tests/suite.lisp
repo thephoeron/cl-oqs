@@ -14,3 +14,5 @@
   :documentation "The storage of matrices, which only the matrix package sees.")
 (defsuite spaces :parent all :documentation "Spaces and operators.")
 (defsuite generators :parent all :documentation "Generators of the Lindblad form and others.")
+(defsuite integrators :parent all :documentation "Runge-Kutta steps.")
+(defsuite evolution :parent all :documentation "Evolution in time, and steady states.")

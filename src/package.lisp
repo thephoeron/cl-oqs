@@ -8,6 +8,7 @@
 ;;;;
 ;;;;   cl-oqs/conditions   what the library signals; CL-OQS exports all of it too
 ;;;;   cl-oqs/matrices     internal: all of the linear algebra, behind a contract
+;;;;   cl-oqs/integrators  internal: Runge-Kutta steps, which know no physics
 ;;;;   cl-oqs              spaces, generators, solvers and channels
 ;;;;
 ;;;; Each package gets its docstring from SETF DOCUMENTATION after its
@@ -40,7 +41,16 @@
            #:not-positive-weight
            #:unsupported-generator
            #:unsupported-generator-generator
-           #:unsupported-generator-reason))
+           #:unsupported-generator-reason
+           #:step-limit-reached
+           #:step-limit-reached-time
+           #:step-limit-reached-steps
+           #:several-steady-states
+           #:several-steady-states-count
+           #:several-steady-states-smallest-kept
+           #:several-steady-states-largest-dropped
+           #:no-steady-state
+           #:no-steady-state-smallest-kept))
 (setf (documentation (find-package '#:cl-oqs/conditions) t)
       "The condition hierarchy of CL-OQS, shared by its packages.")
 
@@ -98,13 +108,32 @@
            #:null-vectors
            #:ldl
            #:exponential
-           #:hermitian-eigen))
+           #:hermitian-eigen
+           ;; steps without garbage
+           #:make-numbers
+           #:combine-into
+           #:error-size))
 (setf (documentation (find-package '#:cl-oqs/matrices) t)
       "The linear algebra of CL-OQS: whole operations on matrices whose storage
 nothing outside this package sees.  Internal to the library.")
 
+(defpackage #:cl-oqs/integrators
+  (:use #:cl #:cl-oqs/conditions)
+  (:import-from #:cl-oqs/matrices
+                #:zero-like
+                #:copy-of
+                #:clear
+                #:make-numbers
+                #:combine-into
+                #:error-size)
+  (:export #:integrate))
+(setf (documentation (find-package '#:cl-oqs/integrators) t)
+      "Runge-Kutta steps with step control.  Internal to the library.")
+
 (defpackage #:cl-oqs
   (:use #:cl #:cl-oqs/conditions #:cl-oqs/matrices)
+  (:import-from #:cl-oqs/integrators
+                #:integrate)
   (:export ;; the conditions, from CL-OQS/CONDITIONS
            #:oqs-condition
            #:oqs-condition-operator
@@ -130,6 +159,15 @@ nothing outside this package sees.  Internal to the library.")
            #:unsupported-generator
            #:unsupported-generator-generator
            #:unsupported-generator-reason
+           #:step-limit-reached
+           #:step-limit-reached-time
+           #:step-limit-reached-steps
+           #:several-steady-states
+           #:several-steady-states-count
+           #:several-steady-states-smallest-kept
+           #:several-steady-states-largest-dropped
+           #:no-steady-state
+           #:no-steady-state-smallest-kept
            ;; spaces and operators
            #:hilbert-space
            #:space-dimension
@@ -174,7 +212,13 @@ nothing outside this package sees.  Internal to the library.")
            #:make-generator-from-coefficients
            #:generator-hamiltonian
            #:generator-jumps
-           #:generators-equal-p))
+           #:generators-equal-p
+           ;; evolution and steady states
+           #:evolve
+           #:evolve-means
+           #:evolution-matrix
+           #:steady-state
+           #:state-positive-p))
 (setf (documentation (find-package '#:cl-oqs) t)
       "Open quantum systems in continuous time: master equations, quantum
 trajectories, steady states, and the exact noise channel of a driven gate.")

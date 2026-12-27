@@ -24,7 +24,14 @@
      "the matrix has a negative eigenvalue: a part of it has the weight -1.")
     (unsupported-generator (:generator nil :reason "it has no jumps")
      (unsupported-generator-generator unsupported-generator-reason)
-     "NIL can't be used here: it has no jumps."))
+     "NIL can't be used here: it has no jumps.")
+    (step-limit-reached (:time 1 :steps 5) (step-limit-reached-time step-limit-reached-steps)
+     "5 steps led no further than the time 1.  The problem may be too stiff for the method, or the tolerance too small.")
+    (several-steady-states (:count 2 :smallest-kept nil :largest-dropped nil)
+     (several-steady-states-count several-steady-states-smallest-kept several-steady-states-largest-dropped)
+     "2 independent states are steady, so there is no single one.")
+    (no-steady-state (:smallest-kept nil) (no-steady-state-smallest-kept)
+     "no steady state was found."))
   "For each condition that can be signalled: its type, the arguments that make one, the readers
 that give their values back in order, and its report.")
 
@@ -66,3 +73,9 @@ that give their values back in order, and its report.")
   (do-external-symbols (symbol '#:cl-oqs/conditions)
     (multiple-value-bind (found status) (find-symbol (symbol-name symbol) '#:cl-oqs)
       (expect (and (eq found symbol) (eq status :external)) (symbol-name symbol)))))
+
+(deftest pivots-in-reports
+    (:suite conditions :claim "The reports about steady states give the pivots when there are any")
+  (expect (search "pivot kept is" (report-of 'several-steady-states '(:count 2 :smallest-kept 1d0 :largest-dropped 1d-15))))
+  (expect (search "largest taken for 0" (report-of 'several-steady-states '(:count 2 :smallest-kept 1d0 :largest-dropped 1d-15))))
+  (expect (search "smallest pivot, 1.0" (report-of 'no-steady-state '(:smallest-kept 1d0)))))

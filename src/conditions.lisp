@@ -17,6 +17,9 @@
 ;;;;       not-traceless
 ;;;;       not-positive
 ;;;;       unsupported-generator
+;;;;       step-limit-reached
+;;;;       several-steady-states
+;;;;       no-steady-state
 
 (in-package #:cl-oqs/conditions)
 
@@ -124,3 +127,43 @@ have one."))
                      (unsupported-generator-reason condition))))
   (:documentation "Signalled when an operator is given a kind of generator that it can't
 work with, such as one that isn't in Lindblad form for a trajectory."))
+
+(define-condition step-limit-reached (oqs-error)
+  ((time :initarg :time :reader step-limit-reached-time
+         :documentation "The time that was reached.")
+   (steps :initarg :steps :reader step-limit-reached-steps
+          :documentation "The number of steps taken."))
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "~D steps led no further than the time ~S.  The problem may be too stiff ~
+                             for the method, or the tolerance too small."
+                     (step-limit-reached-steps condition) (step-limit-reached-time condition))))
+  (:documentation "Signalled when a solver would need more steps than it is allowed, or steps so
+short that they don't change the time."))
+
+(define-condition several-steady-states (oqs-error)
+  ((count :initarg :count :reader several-steady-states-count
+          :documentation "The number of linearly independent ones.")
+   (smallest-kept :initarg :smallest-kept :reader several-steady-states-smallest-kept
+                  :documentation "The smallest pivot that wasn't taken for 0, or NIL.")
+   (largest-dropped :initarg :largest-dropped :reader several-steady-states-largest-dropped
+                    :documentation "The largest pivot that was, or NIL when all were exactly 0."))
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "~D independent states are steady, so there is no single one~@[ (the smallest ~
+                             pivot kept is ~,2E~]~@[ and the largest taken for 0 is ~,2E)~]."
+                     (several-steady-states-count condition)
+                     (several-steady-states-smallest-kept condition)
+                     (several-steady-states-largest-dropped condition))))
+  (:documentation "Signalled when a generator has more than one steady state."))
+
+(define-condition no-steady-state (oqs-error)
+  ((smallest-kept :initarg :smallest-kept :reader no-steady-state-smallest-kept
+                  :documentation "The smallest pivot, which wasn't taken for 0, or NIL."))
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "no steady state was found~@[: the smallest pivot, ~S, isn't small enough to ~
+                             count as 0~]."
+                     (no-steady-state-smallest-kept condition))))
+  (:documentation "Signalled when no state is steady to within the tolerance.  Every generator in
+Lindblad form has one, so then the tolerance is too small."))

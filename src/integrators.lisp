@@ -1,0 +1,227 @@
+;;;; src/integrators.lisp
+
+;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
+;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
+
+;;;; Dormand and Prince's 5(4) pair with step control and dense output.  Internal to the
+;;;; library.  It knows nothing of physics: it takes a matrix of numbers and a function that
+;;;; adds their derivative to another.
+;;;;
+;;;; Tests check the coefficients exactly: the conditions for the orders 5 and 4, and those of
+;;;; the dense output at every point of the step.
+
+(in-package #:cl-oqs/integrators)
+
+(defparameter *nodes* '(0 1/5 3/10 4/5 8/9 1 1)
+  "The times of the stages, as parts of the step.")
+
+(defparameter *rows*
+  '(()
+    (1/5)
+    (3/40 9/40)
+    (44/45 -56/15 32/9)
+    (19372/6561 -25360/2187 64448/6561 -212/729)
+    (9017/3168 -355/33 46732/5247 49/176 -5103/18656)
+    (35/384 0 500/1113 125/192 -2187/6784 11/84))
+  "The weights of the earlier stages in each stage.  The last row is also the result of order 5, so
+the last stage of a step is the first one of the next.")
+
+(defparameter *lower-order-weights*
+  '(5179/57600 0 7571/16695 393/640 -92097/339200 187/2100 1/40)
+  "The weights of the result of order 4, against which the error is estimated.")
+
+(defparameter *dense-weights*
+  '(-12715105075/11282082432 0 87487479700/32700410799 -10690763975/1880347072
+    701980252875/199316789632 -1453857185/822651844 69997945/29380423)
+  "The weights of the last term of the dense output of order 4, as in Hairer, Norsett and Wanner's
+Solving Ordinary Differential Equations I.")
+
+(defun dense-weights-at (part)
+  "The list of the weights of the seven stages in the result at PART of the step, from 0 to 1.  It
+works in rationals too."
+  (loop with rest = (- 1 part)
+        for weight in (append (seventh *rows*) '(0))
+        for last in *dense-weights*
+        for stage from 0
+        collect (+ (* part weight (+ part (* 2 part rest)))
+                   (if (= stage 0) (* part rest rest) 0)
+                   (if (= stage 6) (- (* part part rest)) 0)
+                   (* part part rest rest last))))
+
+(defstruct (stepper (:copier nil) (:predicate nil)
+                    (:constructor %make-stepper (derivative state trial error output stages)))
+  "The state of an integration and the work space of a step."
+  (derivative nil :type function :read-only t)
+  (state nil)
+  (trial nil)
+  (error nil :read-only t)
+  (output nil :read-only t)
+  (stages #() :type simple-vector :read-only t)
+  (rows (map 'simple-vector #'%as-numbers *rows*) :type simple-vector :read-only t)
+  (difference (%as-numbers (mapcar #'- (append (seventh *rows*) '(0)) *lower-order-weights*))
+   :read-only t)
+  (weights (make-numbers 7) :read-only t)
+  (clock (make-numbers 1) :read-only t)
+  (size (make-numbers 1) :read-only t)
+  (steps 0 :type fixnum)
+  (rejected 0 :type fixnum))
+
+(defun %as-numbers (list)
+  "The members of LIST in a vector of double-floats."
+  (let ((numbers (make-numbers (length list))))
+    (loop for value in list
+          for i from 0
+          do (setf (aref numbers i) (coerce value 'double-float)))
+    numbers))
+
+(defun make-stepper (derivative state)
+  "A stepper that starts at STATE, a dense float matrix, which it copies.  DERIVATIVE is a function of
+a clock, a target and a state: it adds the derivative at the time in the clock, a vector with one
+double-float, to the target."
+  (let ((stages (make-array 7)))
+    (dotimes (i 7) (setf (svref stages i) (zero-like state)))
+    (%make-stepper derivative (copy-of state) (zero-like state) (zero-like state) (zero-like state)
+                   stages)))
+
+(defun %stage (stepper number time state)
+  "Compute the stage NUMBER at TIME and STATE."
+  (declare (type double-float time) (type fixnum number))
+  (let ((stage (svref (stepper-stages stepper) number)))
+    (setf (aref (the (simple-array double-float (*)) (stepper-clock stepper)) 0) time)
+    (clear stage)
+    (funcall (stepper-derivative stepper) (stepper-clock stepper) stage state)))
+
+(defun %weigh (stepper weights step count)
+  "The first COUNT of WEIGHTS times STEP, in the work space."
+  (declare (type (simple-array double-float (*)) weights) (type double-float step)
+           (type fixnum count))
+  (let ((own (stepper-weights stepper)))
+    (declare (type (simple-array double-float (*)) own))
+    (dotimes (i count own)
+      (setf (aref own i) (* step (aref weights i))))))
+
+(declaim (inline %inside))
+(defun %inside (time low high)
+  "TIME, moved just inside the part of time from LOW to HIGH.  A function that jumps at either end is
+then taken from the right side."
+  (declare (type double-float time low high))
+  (let ((edge (* (- high low) #.(expt 2d0 -40))))
+    (max (+ low edge) (min (- high edge) time))))
+
+(defun %try-step (stepper time step low high)
+  "Compute the stages and the result of a step of STEP from TIME, and the size of its error.  The
+first stage is there already."
+  (declare (type double-float time step low high))
+  (let ((stages (stepper-stages stepper)) (trial (stepper-trial stepper)))
+    (loop for number of-type fixnum from 1 below 7
+          for node of-type double-float in '(#.(/ 1d0 5) #.(/ 3d0 10) #.(/ 4d0 5) #.(/ 8d0 9) 1d0 1d0)
+          do (combine-into trial (stepper-state stepper)
+                           (%weigh stepper (svref (stepper-rows stepper) number) step number)
+                           stages number)
+             (%stage stepper number (%inside (+ time (* step node)) low high) trial))))
+
+(defun %error-of-step (stepper step tolerances)
+  "The size of the error of the step just computed, in the work space."
+  (declare (type double-float step))
+  (clear (stepper-error stepper))
+  (combine-into (stepper-error stepper) (stepper-error stepper)
+                (%weigh stepper (stepper-difference stepper) step 7) (stepper-stages stepper) 7)
+  (error-size (stepper-size stepper) (stepper-error stepper) (stepper-state stepper)
+              (stepper-trial stepper) tolerances))
+
+(defun %accept (stepper)
+  "Make the result of the step the state, and its last stage the first one of the next."
+  (rotatef (stepper-state stepper) (stepper-trial stepper))
+  (rotatef (svref (stepper-stages stepper) 0) (svref (stepper-stages stepper) 6)))
+
+(defun %dense-output (stepper part step)
+  "The state at PART of the step just computed, whose length is STEP, before it is accepted."
+  (combine-into (stepper-output stepper) (stepper-state stepper)
+                (%weigh stepper (%as-numbers (dense-weights-at part)) step 7)
+                (stepper-stages stepper) 7))
+
+(defun %first-step (stepper low high tolerances)
+  "A first step for the part of time from LOW to HIGH, by Hairer's rule: such that the state changes
+by a hundredth of its size, or less when the derivative changes fast."
+  (flet ((size (matrix)
+           (aref (error-size (stepper-size stepper) matrix (stepper-state stepper) (stepper-state stepper)
+                             tolerances)
+                 0)))
+    (let* ((state (size (stepper-state stepper)))
+           (slope (size (svref (stepper-stages stepper) 0)))
+           (first (min (- high low)
+                       (if (or (< state 1d-5) (< slope 1d-5)) 1d-6 (/ (* 1d-2 state) slope))))
+           (weights (%as-numbers (list first))))
+      ;; an Euler step tells how fast the derivative changes
+      (combine-into (stepper-trial stepper) (stepper-state stepper) weights (stepper-stages stepper) 1)
+      (%stage stepper 1 (%inside (+ low first) low high) (stepper-trial stepper))
+      (combine-into (stepper-error stepper) (svref (stepper-stages stepper) 1) (%as-numbers '(-1))
+                    (stepper-stages stepper) 1)
+      (let* ((bend (/ (size (stepper-error stepper)) first))
+             (steepest (max slope bend)))
+        (min (- high low) (* 100 first)
+             (if (<= steepest 1d-15) (max 1d-6 (* 1d-3 first)) (expt (/ 1d-2 steepest) 1/5)))))))
+
+(defun %limit-reached (stepper time)
+  "Signal STEP-LIMIT-REACHED at TIME."
+  (error 'step-limit-reached :time time :steps (stepper-steps stepper)))
+
+(defun integrate (derivative state times report &key breakpoints (relative 1d-8) (absolute 1d-10)
+                                                  (step-limit 1000000))
+  "Follow STATE, a dense float matrix, from the first of TIMES, a list of double-floats that never
+fall, to the last.  DERIVATIVE is as in MAKE-STEPPER.  REPORT is called with the number of each time,
+from 0 on, and the state then, which it may read until it returns.  A step ends at each of
+BREAKPOINTS, a rising list, and the derivative is only asked for between them.  The estimated error
+of each step stays below 1 in the measure of ERROR-SIZE with the tolerances ABSOLUTE and RELATIVE.
+Returns the numbers of steps taken and rejected.  Signals STEP-LIMIT-REACHED when STEP-LIMIT steps
+aren't enough, or when a step would be too short to change the time."
+  (let* ((stepper (make-stepper derivative state))
+         (tolerances (%as-numbers (list absolute relative)))
+         (time (first times))
+         (end (car (last times)))
+         (number 0)
+         (step nil))
+    (flet ((report-until (limit part-of)
+             ;; every time up to LIMIT, with PART-OF giving its place in the step
+             (loop while (and times (<= (first times) limit))
+                   do (funcall report number (funcall part-of (pop times)))
+                      (incf number))))
+      (report-until time (lambda (now) (declare (ignore now)) (stepper-state stepper)))
+      (loop for (low high) on (append (list time)
+                                      (remove-if-not (lambda (point) (< time point end)) breakpoints)
+                                      (list end))
+            while (and high (< low high))
+            do (setf time low)
+               (%stage stepper 0 (%inside low low high) (stepper-state stepper))
+               (setf step (min (- high low)
+                               (or step (%first-step stepper low high tolerances))))
+               (loop with rejected = nil
+                     while (< time high)
+                     do (when (or (>= (stepper-steps stepper) step-limit)
+                                  (<= (+ time (/ step 10)) time))
+                          (%limit-reached stepper time))
+                        (incf (stepper-steps stepper))
+                        (let* ((last (>= (+ time (* 1.01d0 step)) high))
+                               (length (if last (- high time) step)))
+                          (%try-step stepper time length low high)
+                          (let* ((size (aref (%error-of-step stepper length tolerances) 0))
+                                 (factor (max 0.2d0 (min 5d0 (* 0.9d0 (expt (max size 1d-10) -0.2d0))))))
+                            (cond ((<= size 1)
+                                   (let ((next (if last high (+ time length))))
+                                     (report-until next
+                                                   (lambda (now)
+                                                     (if (= now next)
+                                                         (stepper-trial stepper)
+                                                         (%dense-output stepper (/ (- now time) length)
+                                                                        length))))
+                                     (%accept stepper)
+                                     (setf time next
+                                           step (let ((next (* length (if rejected (min 1 factor) factor))))
+                                                  ;; a step cut short at a breakpoint says little
+                                                  (if last (max step next) next))
+                                           rejected nil)))
+                                  (t (incf (stepper-rejected stepper))
+                                     (setf rejected t
+                                           step (* length (min 0.9d0 factor)))))))))
+      (values (stepper-steps stepper) (stepper-rejected stepper)))))

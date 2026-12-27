@@ -767,3 +767,53 @@ double-float, or the integer 0 when an exact MATRIX is its own adjoint."
     (if (and (exact-p difference) (every #'zerop (exact-matrix-entries difference)))
         0
         (largest-entry difference))))
+
+;;; ------------------------------------------------------------------
+;;; Steps without garbage
+;;;
+;;; An integrator calls these several times a step.  Numbers that go in and out are in
+;;; vectors of double-floats, since a double-float that is passed or returned by itself is
+;;; a fresh object on most Lisps.
+
+(defun make-numbers (count)
+  "A fresh vector of COUNT zeros, for the numbers that COMBINE-INTO and ERROR-SIZE take."
+  (%doubles count))
+
+(defun combine-into (target base weights matrices count)
+  "Give the dense float matrix TARGET the entries of BASE plus the sum of the first COUNT members of
+the simple vector MATRICES, each times its member of the vector of double-floats WEIGHTS.  All are
+dense, in floats and of one size, and TARGET may be BASE.  Returns TARGET."
+  (declare (type double-vector weights) (type simple-vector matrices) (type fixnum count))
+  (copy-into target base)
+  (let ((tr (float-matrix-re target)) (ti (float-matrix-im target)))
+    (declare (type double-vector tr ti))
+    (dotimes (k count target)
+      (let* ((weight (aref weights k))
+             (matrix (svref matrices k))
+             (mr (float-matrix-re matrix)) (mi (float-matrix-im matrix)))
+        (declare (type double-float weight) (type double-vector mr mi))
+        (unless (zerop weight)
+          (dotimes (i (length tr))
+            (incf (aref tr i) (* weight (aref mr i)))
+            (incf (aref ti i) (* weight (aref mi i)))))))))
+
+(defun error-size (result error a b tolerances)
+  "Set the first number of RESULT, a vector of double-floats, to the size of the dense float matrix
+ERROR: the root of the mean over its entries of (|E| / (ABSOLUTE + RELATIVE M))^2, where M is the
+larger absolute value of the entries of A and B in that place.  TOLERANCES holds ABSOLUTE and
+RELATIVE.  Returns RESULT."
+  (declare (type double-vector result tolerances))
+  (let ((er (float-matrix-re error)) (ei (float-matrix-im error))
+        (ar (float-matrix-re a)) (ai (float-matrix-im a))
+        (br (float-matrix-re b)) (bi (float-matrix-im b))
+        (absolute (aref tolerances 0)) (relative (aref tolerances 1))
+        (sum 0d0))
+    (declare (type double-vector er ei ar ai br bi) (type double-float absolute relative sum))
+    (dotimes (i (length er))
+      (let* ((square (max (+ (* (aref ar i) (aref ar i)) (* (aref ai i) (aref ai i)))
+                          (+ (* (aref br i) (aref br i)) (* (aref bi i) (aref bi i)))))
+             (scale (+ absolute (* relative (sqrt (the (double-float 0d0) square))))))
+        (incf sum (/ (+ (* (aref er i) (aref er i)) (* (aref ei i) (aref ei i)))
+                     (* scale scale)))))
+    (setf (aref result 0) (sqrt (the (double-float 0d0) (/ sum (length er)))))
+    result))
