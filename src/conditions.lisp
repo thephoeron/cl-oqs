@@ -13,6 +13,10 @@
 ;;;;       argument-error
 ;;;;       dimension-mismatch
 ;;;;       not-hermitian
+;;;;       negative-rate
+;;;;       not-traceless
+;;;;       not-positive
+;;;;       unsupported-generator
 
 (in-package #:cl-oqs/conditions)
 
@@ -73,3 +77,50 @@ dimensions that an operation needs."))
                      (not-hermitian-tolerance condition))))
   (:documentation "Signalled when a Hamiltonian, a state or an observable has to be its
 own adjoint and isn't."))
+
+(define-condition negative-rate (oqs-error)
+  ((rate :initarg :rate :reader negative-rate-rate
+         :documentation "The rate, a negative real.")
+   (time :initarg :time :reader negative-rate-time
+         :documentation "The time at which the rate had that value, or NIL for a constant one."))
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "the rate of a jump is ~S~@[ at the time ~S~], and can't be negative."
+                     (negative-rate-rate condition) (negative-rate-time condition))))
+  (:documentation "Signalled when the rate of a jump is negative, as it is given or, for a rate
+that depends on time, when a solver first meets it."))
+
+(define-condition not-traceless (oqs-error)
+  ((index :initarg :index :reader not-traceless-index
+          :documentation "The place of the operator in the list, from 0 on.")
+   (trace :initarg :trace :reader not-traceless-trace
+          :documentation "Its trace."))
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "the operator with the number ~D has the trace ~S, and it has to be 0."
+                     (not-traceless-index condition) (not-traceless-trace condition))))
+  (:documentation "Signalled when an operator that goes with a matrix of coefficients has a trace
+other than 0.  With such an operator the test on the matrix would refuse valid generators."))
+
+(define-condition not-positive (oqs-error)
+  ((weight :initarg :weight :reader not-positive-weight
+           :documentation "A negative weight in the matrix's sum of weighted squares."))
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "the matrix has a negative eigenvalue: a part of it has the weight ~S."
+                     (not-positive-weight condition))))
+  (:documentation "Signalled when a Hermitian matrix has a negative eigenvalue where it can't
+have one."))
+
+(define-condition unsupported-generator (oqs-error)
+  ((generator :initarg :generator :reader unsupported-generator-generator
+              :documentation "The generator.")
+   (reason :initarg :reason :reader unsupported-generator-reason
+           :documentation "A string that says what it lacks."))
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "~A can't be used here: ~A."
+                     (unsupported-generator-generator condition)
+                     (unsupported-generator-reason condition))))
+  (:documentation "Signalled when an operator is given a kind of generator that it can't
+work with, such as one that isn't in Lindblad form for a trajectory."))

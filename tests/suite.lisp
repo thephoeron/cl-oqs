@@ -13,3 +13,4 @@
 (defsuite storage :parent all
   :documentation "The storage of matrices, which only the matrix package sees.")
 (defsuite spaces :parent all :documentation "Spaces and operators.")
+(defsuite generators :parent all :documentation "Generators of the Lindblad form and others.")

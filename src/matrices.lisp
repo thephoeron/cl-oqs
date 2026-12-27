@@ -424,6 +424,10 @@ that the function PLACE gives for its own, conjugated when CONJUGATE is true."
   "The transpose of MATRIX, fresh, and sparse when MATRIX is."
   (%flipped matrix nil))
 
+(defun conjugated (matrix)
+  "MATRIX with each entry conjugated, fresh, and sparse when MATRIX is."
+  (transposed (adjoint matrix)))
+
 (defgeneric add-adjoint (target)
   (:documentation "Add to the dense square matrix TARGET its own adjoint, in place.
 Returns TARGET.")

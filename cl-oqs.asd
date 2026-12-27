@@ -21,7 +21,8 @@
                              (:file "matrices")
                              (:file "factors")
                              (:file "arguments")
-                             (:file "spaces"))))
+                             (:file "spaces")
+                             (:file "generators"))))
   :in-order-to ((asdf:test-op (asdf:test-op "cl-oqs/tests"))))
 
 ;;; cl-falsify is in the Quicklisp dist of 2026-12-26 and later.
@@ -40,6 +41,7 @@
                (:file "conditions")
                (:file "contract")
                (:file "storage")
-               (:file "spaces"))
+               (:file "spaces")
+               (:file "generators"))
   :perform (asdf:test-op (op c)
              (uiop:symbol-call '#:cl-falsify '#:test-system "CL-OQS/TESTS:ALL")))

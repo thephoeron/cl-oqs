@@ -15,7 +15,16 @@
      "expected dimensions (2 2), but got (3 3).")
     (not-hermitian (:deviation 1/2 :tolerance 0)
      (not-hermitian-deviation not-hermitian-tolerance)
-     "the matrix isn't Hermitian: it differs from its adjoint by 1/2, and at most 0 is accepted."))
+     "the matrix isn't Hermitian: it differs from its adjoint by 1/2, and at most 0 is accepted.")
+    (negative-rate (:rate -1/2 :time 3) (negative-rate-rate negative-rate-time)
+     "the rate of a jump is -1/2 at the time 3, and can't be negative.")
+    (not-traceless (:index 1 :trace 1/2) (not-traceless-index not-traceless-trace)
+     "the operator with the number 1 has the trace 1/2, and it has to be 0.")
+    (not-positive (:weight -1) (not-positive-weight)
+     "the matrix has a negative eigenvalue: a part of it has the weight -1.")
+    (unsupported-generator (:generator nil :reason "it has no jumps")
+     (unsupported-generator-generator unsupported-generator-reason)
+     "NIL can't be used here: it has no jumps."))
   "For each condition that can be signalled: its type, the arguments that make one, the readers
 that give their values back in order, and its report.")
 

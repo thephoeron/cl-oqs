@@ -155,6 +155,8 @@ otherwise."
       (dolist (make '(dense sparse))
         (expect (equalp (plain-adjoint a) (back (call 'adjoint (funcall make a)))))
         (expect (equalp turned (back (call 'transposed (funcall make a)))))
+        (expect (equalp (table (rows a) (columns a) (lambda (i j) (conjugate (aref a i j))))
+                        (back (call 'conjugated (funcall make a)))))
         (expect-equal (eq make 'sparse) (call 'sparse-p (call 'adjoint (funcall make a)))))
       (expect (eq target (call 'add-adjoint target)))
       (expect (agree-p target (plain-sum 1 square 1 (plain-adjoint square)) floats)))))

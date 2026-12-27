@@ -29,7 +29,18 @@
            #:dimension-mismatch-actual
            #:not-hermitian
            #:not-hermitian-deviation
-           #:not-hermitian-tolerance))
+           #:not-hermitian-tolerance
+           #:negative-rate
+           #:negative-rate-rate
+           #:negative-rate-time
+           #:not-traceless
+           #:not-traceless-index
+           #:not-traceless-trace
+           #:not-positive
+           #:not-positive-weight
+           #:unsupported-generator
+           #:unsupported-generator-generator
+           #:unsupported-generator-reason))
 (setf (documentation (find-package '#:cl-oqs/conditions) t)
       "The condition hierarchy of CL-OQS, shared by its packages.")
 
@@ -63,6 +74,7 @@
            #:combination
            #:adjoint
            #:transposed
+           #:conjugated
            #:kronecker
            ;; rearranging
            #:reshaped
@@ -107,6 +119,17 @@ nothing outside this package sees.  Internal to the library.")
            #:not-hermitian
            #:not-hermitian-deviation
            #:not-hermitian-tolerance
+           #:negative-rate
+           #:negative-rate-rate
+           #:negative-rate-time
+           #:not-traceless
+           #:not-traceless-index
+           #:not-traceless-trace
+           #:not-positive
+           #:not-positive-weight
+           #:unsupported-generator
+           #:unsupported-generator-generator
+           #:unsupported-generator-reason
            ;; spaces and operators
            #:hilbert-space
            #:space-dimension
@@ -137,7 +160,21 @@ nothing outside this package sees.  Internal to the library.")
            #:operator-product
            #:operator-combination
            #:operator-adjoint
-           #:expectation))
+           #:expectation
+           ;; generators
+           #:generator
+           #:generator-dimension
+           #:generator-time-dependence
+           #:generator-breakpoints
+           #:generator-action
+           #:generator-matrix
+           #:generator-exact-p
+           #:lindblad-generator
+           #:make-lindblad-generator
+           #:make-generator-from-coefficients
+           #:generator-hamiltonian
+           #:generator-jumps
+           #:generators-equal-p))
 (setf (documentation (find-package '#:cl-oqs) t)
       "Open quantum systems in continuous time: master equations, quantum
 trajectories, steady states, and the exact noise channel of a driven gate.")
