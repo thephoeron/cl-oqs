@@ -595,7 +595,7 @@ coefficients of up to SIZE, the first from the array COEFFICIENTS when that is g
 random numbers from SEED and its own number, so that a search with the same SEED finds the same pulse again.
 
 In the search, time is cut into STEPS steps of an exponential method of order 4, and into 2, 4 and up to 64 times as many when a search ends
-at a pulse for which that isn't enough: when twice the steps change its cost by more than a tenth and more than a tenth of TARGET.  When PROBLEM has bounds, with the middle M and the distance
+at a pulse for which that isn't enough: when twice the steps change its cost by more than a tenth, a tenth of TARGET, and 1e-13.  When PROBLEM has bounds, with the middle M and the distance
 2 D, an amplitude is M + D tanh((S - M) / D) for the sum S, which is close to S well inside the bounds and never beyond them.
 
 The pulse is the best that these searches found, and not the best there is."
@@ -642,7 +642,7 @@ cost found changes too much with twice the STEPS, the search goes on from there 
                                     :evaluations (max 1 (- evaluations count)) :target target)
              (let ((finer (funcall cost point (* 2 steps))))
                (incf count (1+ calls))
-               (when (or (<= (abs (- finer value)) (/ (max (abs target) (abs finer)) 10)) (>= count evaluations))
+               (when (or (<= (abs (- finer value)) (/ (max (abs target) (abs finer) 1d-12) 10)) (>= count evaluations))
                  (return (values point finer count reason)))
                (setf start point steps (* 2 steps))))
         finally (return (values start (funcall cost start steps) count :evaluations))))
