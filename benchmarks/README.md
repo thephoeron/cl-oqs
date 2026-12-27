@@ -42,6 +42,8 @@ for their parameters, and no code was copied.
 | `jaynes-cummings-spectrum` | the same | the same | | In the steady state, the integral over all s of e^{iws} ⟨a†(0) a(s)⟩, at the frequencies w = -4, -1, 0, 1, 2, 3 and 5 |
 | `source` | π / (½ √(2π)) exp(-8 (t - 2)²) (σ₋ + σ₋†) | 1, σ₋; 0.1, \|e⟩⟨e\| | g | For the light of σ₋ between the times 0 and 20: the mean number of photons m; twice the integral over t < u of ⟨σ₋†(t) σ₋†(u) σ₋(u) σ₋(t)⟩, over m²; and twice that of \|⟨σ₋†(t) σ₋(u)⟩\|², over m² |
 
+| `slices` | -0.3π a†² a² + A_k (a + a†)/2 + B_k i (a - a†)/2 in the slice k of 20 between the times 0 and 10, with A_k = 0.49 sin(π (k + ½)/20) and B_k = 0.1 sin(π (k + ½)/10) | 0.001, a | see the last column | 1 less the average fidelity with \|0⟩⟨1\| + \|1⟩⟨0\| on the lower two of [N] levels, where leaving them counts as lost; and from \|0⟩ the probabilities of the levels 1 and 2 at the end |
+
 **The particle.** The line runs from -5 to 5 with the points x_j = -5 + 10 j / N, j from 0 below N. The momenta are
 q_m = -πN/10 + 2π m / 10, m from 0 below N, and the matrix of p has the entries Σ_m q_m exp(i q_m (x_j - x_k)) / N, made
 Hermitian by its mean with its adjoint. The start has the entries √(10/N) π^{-1/4} exp(-(x_j - 0.3)²/2 - 0.2 i (x_j - 0.3)).
@@ -68,11 +70,13 @@ counted, on one thread (`OMP_NUM_THREADS=1`, `JULIA_NUM_THREADS=1` and `BLAS.set
   default solver, and `mcsolve` with `EnsembleSerial()` and `keep_runs_results`. `correlation_3op_2t`, with a `QobjEvo` for the
   source, and `spectrum` with its default solver.
 
+For the slices, solve from one slice to the next, from each of the four matrices with a single 1 on the lower two levels.
+
 For the source, none of the three has the figures ready-made. Take the integral over t as a sum with the step 0.05, which is as good as
 any rule for a pulse that is 0 at both ends, and that over the delay by Gauss's rule with 8 nodes on 16 panels up to a delay of 4 and 8
 more up to 20.
 
-## Results of 0.2.0
+## Results of 0.3.0
 
 The largest difference between a number of CL-OQS and the same one of the other library, over all sizes, with relative
 tolerances of 1e-10 on both sides. For the trajectories it is in standard errors of the difference, over 20 numbers for each size
@@ -98,8 +102,9 @@ e^{-18}, makes the 4e-9 in the last row.
 | `jaynes-cummings-pairs` | 1e-9 | 5e-11 | 5e-11 |
 | `jaynes-cummings-spectrum` | 8e-15 | none | 1e-14 |
 | `source` | 4e-9 | 4e-9 | 4e-9 |
+| `slices` | 2e-10 | 8e-13 | 8e-13 |
 
-## Times of 0.2.0
+## Times of 0.3.0
 
 Measured on 2026-12-27 on one thread of an Intel Xeon at 2.3 GHz, a virtual machine with nothing else running: CL-OQS on
 SBCL 2.6.11, QuTiP 5.4.0, QuantumOptics.jl 1.2.10 and QuantumToolbox.jl 0.52.0. Each cell has the time at a relative tolerance of 1e-6, and
@@ -132,13 +137,32 @@ the largest error that came out, against the same library at 1e-11. For the traj
 | `jaynes-cummings-spectrum` | 3 | 2.1 ms | 1.7 ms | none | 0.58 ms |
 | `jaynes-cummings-spectrum` | 8 | 0.20 s | 60.7 ms | none | 55.8 ms |
 | `source` | 2 | 0.42 s, 2e-9 | 1.34 s, 1e-6 | 50.5 ms, 2e-7 | 0.13 s, 6e-8 |
+| `slices` | 3 | 1.4 ms, 2e-8 | 37.2 ms, 1e-6 | 1.7 ms, 3e-9 | 0.98 ms, 3e-9 |
+| `slices` | 5 | 10.4 ms, 2e-9 | 39.3 ms, 1e-6 | 2.2 ms, 6e-10 | 1.9 ms, 6e-10 |
 
 - CL-OQS and QuantumOptics.jl keep the state as a matrix and work with products of matrices. QuTiP and QuantumToolbox.jl make one
   matrix on states. For the particle, whose momentum is a full matrix, that one is large and has few zeros.
 - For steady states QuTiP and QuantumToolbox.jl factorise a sparse matrix. CL-OQS eliminates a full one with complete
   pivoting, which also tells whether the steady state is the only one, and works in rationals.
-- Against 0.1.0, run problem by problem in the same session, no time changed by more than 6 percent.
+- Against 0.2.0, run problem by problem in the same session, no time changed by more than 3 percent.
 - Speed is the subject of [version 0.5.0](../ROADMAP.md#050-speed).
+
+## The search for a pulse
+
+The best pulse isn't unique, so this compares how long a search takes, and whether each library agrees on what the other found.
+[qutip-qtrl](https://github.com/qutip/qutip-qtrl) 0.2.0 is QuTiP's package for control. The problem: H = σ_z/2 + u(t) σ_x/2 is to act as the
+Hadamard gate, up to a phase, after the time 5, without noise.
+
+| Search | Goal for the infidelity | CL-OQS | qutip-qtrl |
+| --- | --- | ---: | ---: |
+| GRAPE, 10 slices, five random starts | 1e-10 | 4 to 12 ms, 7 to 10 steps | 6 to 13 ms, 6 to 8 steps |
+| GRAPE, 50 slices, five random starts | 1e-10 | 8 to 12 ms, 8 to 12 steps | 30 to 34 ms, 7 steps |
+| CRAB, 2 random harmonics | 1e-8 | 52 to 100 ms, 107 to 200 costs | 84 to 165 ms, 181 to 299 costs |
+
+Every search reached its goal. Its GRAPE is `optimize_pulse_unitary` with `init_pulse_type='RND'` and `phase_option='PSU'`, and its CRAB is
+`opt_pulse_crab_unitary` with `num_coeffs=2`. It measures 1 - |tr(W\*U)|/2 and CL-OQS 1 less the average fidelity, which is 4/3 of that
+when it is small. A pulse for which it reports 7.684e-11 has 1.024e-10 in `pulse-cost` here, which is 4/3 of that to every digit
+shown. The random starts and the harmonics aren't the same in the two libraries.
 
 ## About this page
 

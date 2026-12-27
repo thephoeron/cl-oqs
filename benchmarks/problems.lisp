@@ -266,3 +266,24 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
              (lambda (size tolerance)
                (declare (ignore size))
                (multiple-value-list (pulse-figures (excited-dot) #(1 0) (lowering-operator (qubit)) 0 20 :tolerance tolerance))))
+
+;;; ------------------------------------------------------------------
+;;; A gate made of slices
+
+(defun sliced-gate (levels)
+  "The problem of a gate that turns the lower two of LEVELS of a transmon over, which decays, and a pulse for it that is not perfect."
+  (let* ((space (make-oscillator levels)) (a (lowering-operator space)) (up (operator-adjoint a))
+         (amplitudes (make-array '(20 2))))
+    (dotimes (k 20)
+      (setf (aref amplitudes k 0) (* 0.49d0 (sin (/ (* pi (+ k 1/2)) 20)))
+            (aref amplitudes k 1) (* 0.1d0 (sin (/ (* pi (+ k 1/2)) 10)))))
+    (values (make-control-problem (operator-combination (list (* -0.3d0 pi)) (list (operator-product up up a a)))
+                                  (list (operator-combination '(1/2 1/2) (list a up)) (operator-combination '(#C(0 1/2) #C(0 -1/2)) (list a up)))
+                                  (make-gate-goal (pauli-operator :x) :levels '(0 1)) :jumps (list (cons 1/1000 a)))
+            (make-sliced-pulse 10 amplitudes))))
+
+(add-problem "slices" "0.3.0" '(3 5)
+             (lambda (size tolerance)
+               (multiple-value-bind (problem pulse) (sliced-gate size)
+                 (let ((state (first (evolve (pulse-generator problem pulse) (basis-vector (make-levels size) 0) '(10) :tolerance tolerance))))
+                   (list (pulse-cost problem pulse :tolerance tolerance) (realpart (aref state 1 1)) (realpart (aref state 2 2)))))))

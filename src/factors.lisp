@@ -387,7 +387,7 @@ WEIGHTS: with U the odd and V the even part of the numerator, (V - U)^-1 (V + U)
   "The exponential of the square MATRIX, in floats, as a fresh dense matrix, by scaling, a Pade
 approximant and squaring."
   (%check-square matrix)
-  (let* ((matrix (%dense (floating matrix)))
+  (let* ((matrix (dense-of (floating matrix)))
          (norm (one-norm matrix))
          (choice (or (find-if (lambda (entry) (<= norm (second entry))) *pade-orders*)
                      (first (last *pade-orders*))))
@@ -398,6 +398,46 @@ approximant and squaring."
                         (third choice))))
     (loop repeat halvings do (setf result (product result result)))
     result))
+
+;;; ------------------------------------------------------------------
+;;; The derivative of the exponential
+
+(defun %pade-with-derivative (matrix direction weights)
+  "What %PADE returns, and its derivative at MATRIX along DIRECTION: each product and the solution, by the rule for the derivative
+of a product."
+  (flet ((times (a b)
+           ;; conses of a matrix and its derivative
+           (cons (product (car a) (car b)) (combination '(1 1) (list (product (cdr a) (car b)) (product (car a) (cdr b))))))
+         (sum (weights pairs)
+           (cons (combination weights (mapcar #'car pairs)) (combination weights (mapcar #'cdr pairs)))))
+    (let* ((own (cons matrix direction)) (square (times own own)) (size (matrix-rows matrix))
+           (powers (loop for power = (cons (identity-matrix size) (zero-matrix size size)) then (times power square)
+                         repeat (/ (length weights) 2)
+                         collect power))
+           (u (times own (sum (loop for (nil weight) on weights by #'cddr collect weight) powers)))
+           (v (sum (loop for (weight nil) on weights by #'cddr collect weight) powers))
+           (low (sum '(1 -1) (list v u))) (high (sum '(1 1) (list v u)))
+           (factors (factorise (car low) :tolerance 0)) (value (solve factors (car high))))
+      (values value (solve factors (combination '(1 -1) (list (cdr high) (product (cdr low) value))))))))
+
+(defun exponential-derivative (matrix direction)
+  "The exponential of the square MATRIX, and as the second value its derivative there along DIRECTION, a matrix of the same
+size: the part of first order in H of the exponential of MATRIX + H DIRECTION.  Both are fresh dense matrices in floats.  It is
+the derivative of the steps of EXPONENTIAL (Al-Mohy and Higham 2009, SIAM J. Matrix Anal. Appl. 30, 1639)."
+  (%check-square matrix)
+  (%check-size direction (matrix-rows matrix) (matrix-columns matrix))
+  (let* ((matrix (dense-of (floating matrix))) (direction (dense-of (floating direction)))
+         ;; the derivative converges more slowly than the exponential, so go by a larger norm
+         (norm (* 3/2 (one-norm matrix)))
+         (choice (or (find-if (lambda (entry) (<= norm (second entry))) *pade-orders*) (first (last *pade-orders*))))
+         (halvings (loop for size = norm then (/ size 2) while (> size (second choice)) count t))
+         (scale (expt 2 (- halvings))))
+    (multiple-value-bind (result derivative)
+        (%pade-with-derivative (scaled scale matrix) (scaled scale direction) (third choice))
+      (loop repeat halvings
+            do (setf derivative (combination '(1 1) (list (product derivative result) (product result derivative)))
+                     result (product result result)))
+      (values result derivative))))
 
 ;;; ------------------------------------------------------------------
 ;;; Eigenvectors of Hermitian matrices

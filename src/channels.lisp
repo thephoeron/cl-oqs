@@ -150,17 +150,23 @@ Kraus matrices of CHANNEL."
         (let ((column (reshaped (%matrix 'process-fidelity 'target target :dimension size) (* size size) 1)))
           (/ (realpart (trace-of-product (adjoint column) (product (%choi channel) column))) (* size size))))))
 
+(defun %unitary-matrix (operator name array &optional dimension)
+  "ARRAY as a matrix, of DIMENSION when that is given, after a check that it is unitary."
+  (let ((matrix (%square-matrix operator name array)))
+    (when dimension (setf matrix (%matrix operator name array :dimension dimension)))
+    (unless (<= (largest-entry (combination '(1 -1) (list (product (adjoint matrix) matrix)
+                                                          (identity-matrix (matrix-rows matrix) t))))
+                1d-9)
+      (%refuse operator name array "a unitary array"))
+    matrix))
+
 (defun average-fidelity (channel target)
   "The mean over all pure states V of the fidelity of what CHANNEL makes of V with what the gate TARGET, a
 unitary array, makes of it: (D F + P) / (D + 1), for the dimension D, the PROCESS-FIDELITY F and the
 probability P that nothing is lost."
   (%check-channel 'average-fidelity 'channel channel)
-  (let* ((size (channel-dimension channel))
-         (gate (%matrix 'average-fidelity 'target target :dimension size)))
-    (unless (<= (largest-entry (combination '(1 -1) (list (product (adjoint gate) gate)
-                                                          (identity-matrix size t))))
-                1d-9)
-      (%refuse 'average-fidelity 'target target "a unitary array"))
+  (let ((size (channel-dimension channel)))
+    (%unitary-matrix 'average-fidelity 'target target size)
     (/ (+ (* size (process-fidelity channel target)) (%survival channel)) (1+ size))))
 
 ;;; ------------------------------------------------------------------

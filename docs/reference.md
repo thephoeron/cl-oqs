@@ -1058,3 +1058,241 @@ that bounds the sum of the absolute values of the eigenvalues of the difference 
 and CHANNEL, on LEVELS, make of any state, also of a part of a larger system; and the largest probability
 with which a state leaks out of LEVELS, or is lost by CHANNEL when LEVELS is NIL.
 ```
+
+## Control: goals and problems
+
+### Class `control-goal`
+
+```text
+What a pulse should do.  Its cost is 0 when it is reached and more otherwise.
+```
+
+### Class `state-goal`
+
+```text
+To take one state to another.
+```
+
+### Class `gate-goal`
+
+```text
+To act as a gate on some of the levels.
+```
+
+### Class `channel-goal`
+
+```text
+To act as a channel on some of the levels.
+```
+
+### Function `make-state-goal`
+
+```text
+make-state-goal from to &key levels
+
+The goal to take the state FROM to the state TO, each a vector or a density matrix.  When TO is a vector the
+cost is 1 less the probability of finding it, and when it is a matrix, half of the square of the Frobenius norm
+of the difference.  LEVELS, a list, are the levels that the system should stay on meanwhile, for a
+problem with a :LEAKAGE-PENALTY.
+```
+
+### Function `make-gate-goal`
+
+```text
+make-gate-goal gate &key levels
+
+The goal to act as the unitary array GATE on the basis vectors in the list LEVELS, or on all.  The cost is 1 less the
+AVERAGE-FIDELITY, for which a state that leaves the levels is lost.
+```
+
+### Function `make-channel-goal`
+
+```text
+make-channel-goal channel &key levels
+
+The goal to act as CHANNEL on the basis vectors in the list LEVELS, or on all.  The cost is the square of the
+Frobenius norm of the difference of the Choi matrices, over 2 D^2 for the dimension D of CHANNEL.
+```
+
+### Class `control-problem`
+
+```text
+A system, the terms of its Hamiltonian that a pulse can change, and a goal.
+```
+
+### Generic function `control-problem-goal`
+
+```text
+control-problem-goal sb-pcl::object
+
+What a pulse should do.
+```
+
+### Function `make-control-problem`
+
+```text
+make-control-problem drift controls goal &key jumps bounds (leakage-penalty 0)
+
+The problem of reaching GOAL with a system whose Hamiltonian is DRIFT and the sum of an amplitude times
+each of the arrays in the list CONTROLS.  DRIFT is a Hermitian array or NIL for none.  JUMPS are as for
+MAKE-LINDBLAD-GENERATOR, with rates that don't change in time.
+
+BOUNDS is a cons of the least and the largest amplitude, for all controls, or a list with such a cons or NIL for each.
+
+LEAKAGE-PENALTY times the part of the time that the system spends off the levels of GOAL is added to the cost in
+a search.  For a goal that starts from many states it is the mean over them.
+```
+
+## Control: pulses
+
+### Class `pulse`
+
+```text
+The amplitudes of some controls from the time 0 to a duration.
+```
+
+### Function `pulse`
+
+```text
+pulse time
+
+A smooth pulse around the time 1.
+```
+
+### Class `sliced-pulse`
+
+```text
+A pulse whose amplitudes are constant in each of a number of slices of the same length.
+```
+
+### Class `function-pulse`
+
+```text
+A pulse whose amplitudes are sums of a few functions of time, bent to stay between bounds if there are any.
+```
+
+### Function `make-sliced-pulse`
+
+```text
+make-sliced-pulse duration amplitudes
+
+The pulse from the time 0 to DURATION with AMPLITUDES, an array of reals with a row for each slice and a
+column for each control.
+```
+
+### Function `make-function-pulse`
+
+```text
+make-function-pulse duration functions coefficients
+
+The pulse from the time 0 to DURATION whose amplitudes are sums of FUNCTIONS, a list of functions of time, with
+COEFFICIENTS, an array of reals with a row for each control and a column for each function.
+```
+
+### Function `random-harmonics`
+
+```text
+random-harmonics duration count &key (seed 0) (run 0)
+
+A list of 2 COUNT functions of time that are 0 at the time 0 and at DURATION: a sine and a cosine for each K from 1 to
+COUNT, which make K + R turns in DURATION with a random R between -1/2 and 1/2, times sin(pi t / DURATION).  SEED and RUN
+give the random numbers, as for RUN-TRAJECTORY.
+```
+
+### Generic function `pulse-duration`
+
+```text
+pulse-duration sb-pcl::object
+
+How long it takes, a double-float.
+```
+
+### Function `pulse-amplitudes`
+
+```text
+pulse-amplitudes pulse
+
+The amplitudes of the sliced PULSE as a fresh array: a row for each slice, a column for each control.
+```
+
+### Generic function `pulse-functions`
+
+```text
+pulse-functions sb-pcl::object
+
+The functions of time whose sums the amplitudes are, in a list.
+```
+
+### Function `pulse-coefficients`
+
+```text
+pulse-coefficients pulse
+
+The coefficients of the functions of PULSE, made of functions, as a fresh array: a row for each control.
+```
+
+### Function `pulse-amplitude`
+
+```text
+pulse-amplitude pulse control time
+
+The amplitude that PULSE gives the control with the number CONTROL, from 0 on, at TIME.
+```
+
+### Function `pulse-generator`
+
+```text
+pulse-generator problem pulse
+
+The generator of the system of PROBLEM under PULSE, for EVOLVE, EVOLUTION-CHANNEL and the other solvers.
+```
+
+### Function `pulse-cost`
+
+```text
+pulse-cost problem pulse &key (tolerance 1.0d-10)
+
+The cost of the goal of PROBLEM under PULSE, without any penalty, from the solvers and channels that know nothing of the
+search: EVOLUTION-MATRIX to within TOLERANCE.  For a goal that is a vector or a gate, 1 less this is the fidelity.
+```
+
+## Control: searches
+
+### Function `optimise-slices`
+
+```text
+optimise-slices problem pulse &key (target 1.0d-10) (tolerance 0) (iterations 1000) (check-tolerance 1.0d-10)
+
+Improve the sliced PULSE for PROBLEM, by the gradient of the cost with every amplitude (GRAPE).  Returns the new pulse, its
+PULSE-COST, which comes from a separate evolution to within CHECK-TOLERANCE, and a property list of the search:
+
+- :SEARCH-COST, the cost at its end, with the penalty;
+- :ITERATIONS, how many steps it took, of at most ITERATIONS;
+- :ENDED-BY, :TARGET when the cost was TARGET or less, :FLAT when no amplitude had a slope of more than TOLERANCE,
+  :NO-GAIN when no step made the cost less, or :ITERATIONS.
+
+The pulse is the best that this search found from the PULSE given, and not the best there is.  Start from several.  Where
+the gradient is exactly 0, as for a pulse of zeros at times, it can't begin.
+```
+
+### Function `optimise-functions`
+
+```text
+optimise-functions problem duration functions &key coefficients (size 1) (starts 1) (seed 0) (steps 32) (target 1.0d-10) (evaluations 10000) (check-tolerance 1.0d-10)
+
+Look for a pulse of DURATION for PROBLEM whose amplitudes are sums of a few FUNCTIONS, by a direct search over their
+coefficients (CRAB).  FUNCTIONS is a list of functions of time, or a positive integer N for the RANDOM-HARMONICS with
+the count N, which are drawn anew for each start.  Returns the values of OPTIMISE-SLICES: the best pulse, its
+PULSE-COST, and a property list with :SEARCH-COST, :EVALUATIONS, :ENDED-BY, which is :TARGET, :SIZE or :EVALUATIONS, :SEED, and
+:RUN, the number of the start that led to the pulse.
+
+There are up to STARTS searches of up to EVALUATIONS costs each, and no more once the cost is TARGET or less.  Each starts from random
+coefficients of up to SIZE, the first from the array COEFFICIENTS when that is given, with a row for each control.  A start draws its
+random numbers from SEED and its own number, so that a search with the same SEED finds the same pulse again.
+
+In the search, time is cut into STEPS steps of an exponential method of order 4, and into 2, 4 and up to 64 times as many when a search ends
+at a pulse for which that isn't enough: when twice the steps change its cost by more than a tenth and more than a tenth of TARGET.  When PROBLEM has bounds, with the middle M and the distance
+2 D, an amplitude is M + D tanh((S - M) / D) for the sum S, which is close to S well inside the bounds and never beyond them.
+
+The pulse is the best that these searches found, and not the best there is.
+```

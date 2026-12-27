@@ -23,3 +23,5 @@
 (defsuite stable :parent all :documentation "What README.md promises to keep below 1.0.0.")
 (defsuite correlations :parent all :documentation "Means at two times, and spectra.")
 (defsuite sources :parent all :documentation "The figures of pulsed photon sources.")
+(defsuite optimisers :parent all :documentation "Searches for the least value of a function.")
+(defsuite control :parent all :documentation "Pulses that make a system do what is wanted.")

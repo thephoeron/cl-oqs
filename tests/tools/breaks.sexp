@@ -328,7 +328,53 @@
  "(* overlap most most)" "(* overlap most)" sources)
 ("a source is cut to fit" "src/sources.lisp"
  "(t (error 'no-such-source" "(t most) (nil (error 'no-such-source" sources)
+("a derivative of the exponential without its squarings" "src/factors.lisp"
+ "(product derivative result) (product result derivative)" "(product derivative result) (product derivative result)" control)
+("a derivative of the exponential without the last term" "src/factors.lisp"
+ "(combination '(1 -1) (list (cdr high) (product (cdr low) value)))" "(cdr high)" control)
+("bounds are ignored" "src/optimisers.lisp"
+ "(%clip (%add (copy-seq point) step direction) lower upper)" "(%add (copy-seq point) step direction)" optimisers control)
+("numbers at a bound aren't held" "src/optimisers.lisp"
+ "(setf (sbit free i) 0)" "(setf (sbit free i) 1)" optimisers)
+("steps along the gradient only" "src/optimisers.lisp"
+ "(- part (/ (%inner change direction free) curvature))" "(- (/ part 1000) (/ (%inner change direction free) curvature))" optimisers)
+("the search doesn't remember" "src/optimisers.lisp"
+ "(> (length history) memory)" "(> (length history) 0)" optimisers)
+("a target is ignored" "src/optimisers.lisp"
+ "((and target (<= value target)) (return (values point value count :target)))" "" optimisers)
+("a simplex that isn't polled" "src/optimisers.lisp"
+ "(setf simplex (%worst-last (cons best polled)))" "(progn polled)" optimisers)
+("the least size is ignored" "src/optimisers.lisp"
+ "((< size least-size) (return" "((< size (* 1/1000 1/1000 least-size)) (return" optimisers)
+("the overlap isn't squared" "src/control.lisp"
+ "(scaled (* -2 overlap) target)" "(scaled (* -1 overlap) target)" control)
+("a gate's derivative forgets the trace" "src/control.lisp"
+ "(combination (list (* -2 weight) (* -2 weight overlap)) (list part gate))" "(combination (list 0 (* -2 weight overlap)) (list part gate))" control)
+("a gate is transposed on states" "src/control.lisp"
+ "(kronecker gate (conjugated gate))" "(kronecker (transposed gate) (conjugated gate))" control)
+("the penalty has no derivative" "src/control.lisp"
+ "(push (scaled penalty derivative) off)" "(push (scaled 0 derivative) off)" control)
+("coherences count as leaked" "src/control.lisp"
+ "(loop for k below count collect (* k (1+ count)))" "(loop for k below count collect k)" control)
+("only the end counts for the penalty" "src/control.lisp"
+ "(/ (%penalty problem) count)" "(%penalty problem)" control)
+("bounds aren't checked" "src/control.lisp"
+ "(< (car value) (cdr value))" "t" control)
+("a slice too early" "src/control.lisp"
+ "(floor (* count time) (pulse-duration pulse))" "(1- (floor (* count time) (pulse-duration pulse)))" control)
+("a pulse of functions beyond its bounds" "src/control.lisp"
+ "(+ middle (* half (tanh (/ (- sum middle) half))))" "sum" control)
+("the same harmonics for each start" "src/control.lisp"
+ "(source (make-source seed run))" "(source (make-source seed 7))" control)
+("the check trusts the search" "src/control.lisp"
+ "(values (first best) (pulse-cost problem (first best) :tolerance check-tolerance) (rest best))" "(values (first best) 1 (rest best))" control)
+("steps of a wrong length" "src/control.lisp"
+ "(* length (+ step node))" "(* length (+ step (* 9/10 node)))" control)
+("levels may repeat" "src/control.lisp"
+ "(= (length levels) (length (remove-duplicates levels)))" "t" control)
 ("frequencies are a little off" "src/correlations.lisp"
  "(list 1 (complex 0 frequency))" "(list 1 (complex 0 (* 101/100 frequency)))" correlations)
 ("a line that never ends has a value" "src/correlations.lisp"
  "(unless value" "(when (null (setf value (or value 0)))" correlations)
+("the search forgets the jumps" "src/control.lisp"
+ "(make-lindblad-generator (%drift problem) (%problem-jumps problem))" "(make-lindblad-generator (%drift problem) '())" control)

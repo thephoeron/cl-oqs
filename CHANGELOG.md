@@ -3,6 +3,15 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
 the [stable surface](README.md#stable-surface) promises.
 
+## 0.3.0
+
+- The package `cl-oqs/control`, whose names `cl-oqs` exports as well.
+- Goals: a state, a gate on some of the levels, or a channel. Problems with bounds for the amplitudes and a penalty for leaving the
+  levels.
+- `optimise-slices`: pulses that are constant in slices, by the exact gradient, with and without jumps (GRAPE).
+- `optimise-functions`: pulses that are sums of a few functions, by a direct search (CRAB).
+- `pulse-generator` and `pulse-cost`: any pulse in the other solvers, and its cost from them alone.
+
 ## 0.2.0
 
 - `two-time-means`: the averages ⟨A(t) B(t+s) C(t)⟩, also under a drive that changes in time.

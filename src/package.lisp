@@ -72,6 +72,7 @@
            ;; making matrices, and leaving them
            #:matrix-of
            #:sparse-of
+           #:dense-of
            #:array-of
            #:floating
            #:zero-matrix
@@ -115,6 +116,7 @@
            #:null-vectors
            #:ldl
            #:exponential
+           #:exponential-derivative
            #:hermitian-eigen
            ;; steps without garbage
            #:make-numbers
@@ -152,6 +154,13 @@ nothing outside this package sees.  Internal to the library.")
 (setf (documentation (find-package '#:cl-oqs/integrators) t)
       "Runge-Kutta steps with step control.  Internal to the library.")
 
+(defpackage #:cl-oqs/optimisers
+  (:use #:cl)
+  (:export #:minimise-within-bounds
+           #:minimise-by-simplex))
+(setf (documentation (find-package '#:cl-oqs/optimisers) t)
+      "Searches for the least value of a function.  Internal to the library.")
+
 (defpackage #:cl-oqs
   (:use #:cl #:cl-oqs/conditions #:cl-oqs/matrices)
   (:import-from #:cl-oqs/integrators
@@ -161,6 +170,9 @@ nothing outside this package sees.  Internal to the library.")
                 #:run-number
                 #:make-source
                 #:random-part)
+  (:import-from #:cl-oqs/optimisers
+                #:minimise-within-bounds
+                #:minimise-by-simplex)
   (:export ;; the conditions, from CL-OQS/CONDITIONS
            #:oqs-condition
            #:oqs-condition-operator
@@ -282,7 +294,92 @@ nothing outside this package sees.  Internal to the library.")
            #:process-fidelity
            #:average-fidelity
            #:restrict-channel
-           #:exact-channel))
+           #:exact-channel
+           ;; control: goals and problems
+           #:control-goal
+           #:state-goal
+           #:gate-goal
+           #:channel-goal
+           #:make-state-goal
+           #:make-gate-goal
+           #:make-channel-goal
+           #:control-problem
+           #:control-problem-goal
+           #:make-control-problem
+           ;; control: pulses
+           #:pulse
+           #:sliced-pulse
+           #:function-pulse
+           #:make-sliced-pulse
+           #:make-function-pulse
+           #:random-harmonics
+           #:pulse-duration
+           #:pulse-amplitudes
+           #:pulse-functions
+           #:pulse-coefficients
+           #:pulse-amplitude
+           #:pulse-generator
+           #:pulse-cost
+           ;; control: searches
+           #:optimise-slices
+           #:optimise-functions))
 (setf (documentation (find-package '#:cl-oqs) t)
       "Open quantum systems in continuous time: master equations, quantum
 trajectories, steady states, and the exact noise channel of a driven gate.")
+
+(defpackage #:cl-oqs/control
+  (:use)
+  (:import-from #:cl-oqs
+                #:control-goal
+                #:state-goal
+                #:gate-goal
+                #:channel-goal
+                #:make-state-goal
+                #:make-gate-goal
+                #:make-channel-goal
+                #:control-problem
+                #:control-problem-goal
+                #:make-control-problem
+                #:pulse
+                #:sliced-pulse
+                #:function-pulse
+                #:make-sliced-pulse
+                #:make-function-pulse
+                #:random-harmonics
+                #:pulse-duration
+                #:pulse-amplitudes
+                #:pulse-functions
+                #:pulse-coefficients
+                #:pulse-amplitude
+                #:pulse-generator
+                #:pulse-cost
+                #:optimise-slices
+                #:optimise-functions)
+  (:export #:control-goal
+           #:state-goal
+           #:gate-goal
+           #:channel-goal
+           #:make-state-goal
+           #:make-gate-goal
+           #:make-channel-goal
+           #:control-problem
+           #:control-problem-goal
+           #:make-control-problem
+           #:pulse
+           #:sliced-pulse
+           #:function-pulse
+           #:make-sliced-pulse
+           #:make-function-pulse
+           #:random-harmonics
+           #:pulse-duration
+           #:pulse-amplitudes
+           #:pulse-functions
+           #:pulse-coefficients
+           #:pulse-amplitude
+           #:pulse-generator
+           #:pulse-cost
+           #:optimise-slices
+           #:optimise-functions))
+(setf (documentation (find-package '#:cl-oqs/control) t)
+      "The part of CL-OQS that looks for pulses: goals, problems, pulses and two searches.  Everything here is
+exported from CL-OQS as well.")

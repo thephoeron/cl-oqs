@@ -168,7 +168,7 @@ Signals ARGUMENT-ERROR for anything else, about the argument NAME of OPERATOR."
   "A fresh two-dimensional array with the entries of MATRIX: complex double-floats, or
 rationals and complex rationals."
   (let ((dimensions (list (matrix-rows matrix) (matrix-columns matrix)))
-        (dense (%dense matrix)))
+        (dense (dense-of matrix)))
     (if (exact-p dense)
         (let ((array (make-array dimensions :initial-element 0)))
           (dotimes (i (array-total-size array) array)
@@ -230,7 +230,7 @@ row-major order is kept when NONZERO-P is true of that place."
                   do (setf (svref new n) (svref entries (+ (* i columns) (aref places n))))))
           (%exact-sparse rows columns starts places new))))))
 
-(defgeneric %dense (matrix)
+(defgeneric dense-of (matrix)
   (:documentation "MATRIX as a dense matrix of the same kind of number.  It may be MATRIX
 itself, so the caller must not change it.")
   (:method ((matrix matrix))
@@ -305,7 +305,7 @@ size.  Returns TARGET."
 (defun copy-of (matrix)
   "A fresh dense matrix with the entries of MATRIX."
   (if (sparse-p matrix)
-      (%dense matrix)
+      (dense-of matrix)
       (copy-into (zero-like matrix) matrix)))
 
 (defun clear (target)
@@ -412,7 +412,7 @@ that the function PLACE gives for its own, conjugated when CONJUGATE is true."
   "The transpose of MATRIX, conjugated when CONJUGATE is true, sparse when MATRIX is."
   (let* ((rows (matrix-rows matrix))
          (columns (matrix-columns matrix))
-         (result (%mapped (%dense matrix) columns rows
+         (result (%mapped (dense-of matrix) columns rows
                           (lambda (i)
                             (multiple-value-bind (row column) (floor i columns)
                               (+ (* column rows) row)))
@@ -568,7 +568,7 @@ number, and SCALE is a rational number when they are exact."
 
 (defmethod %add-product ((target float-matrix) scale (a float-sparse) (b float-sparse))
   "Sparse by sparse, in floats."
-  (%add-product target scale a (%dense b)))
+  (%add-product target scale a (dense-of b)))
 
 (defun product (a &rest more)
   "The product of the matrix A and MORE, from left to right, as a fresh dense matrix.  It
@@ -631,7 +631,7 @@ order."
   (unless (= (* rows columns) (* (matrix-rows matrix) (matrix-columns matrix)))
     (error 'dimension-mismatch :expected (list rows columns)
                                :actual (list (matrix-rows matrix) (matrix-columns matrix))))
-  (%mapped (%dense matrix) rows columns #'identity nil))
+  (%mapped (dense-of matrix) rows columns #'identity nil))
 
 (defun realigned (matrix k l i j)
   "The matrix with the entry of MATRIX in row (A, B) and column (C, D) in row (A, C) and
@@ -639,7 +639,7 @@ column (B, D), fresh and dense.  A is below K, B below L, C below I and D below 
 second of each pair counts fastest.  With the sizes K, I, L and J it undoes itself.  It takes
 the matrix of a map on states to its Choi matrix, and back."
   (%check-size matrix (* k l) (* i j))
-  (%mapped (%dense matrix) (* k i) (* l j)
+  (%mapped (dense-of matrix) (* k i) (* l j)
            (lambda (place)
              (multiple-value-bind (rest d) (floor place j)
                (multiple-value-bind (rest c) (floor rest i)
@@ -650,7 +650,7 @@ the matrix of a map on states to its Choi matrix, and back."
 (defun submatrix (matrix rows columns)
   "The entries of MATRIX in the lists ROWS and COLUMNS of row and column numbers, as a fresh
 dense matrix in their order."
-  (let ((dense (%dense matrix))
+  (let ((dense (dense-of matrix))
         (result (zero-matrix (length rows) (length columns) (exact-p matrix)))
         (to 0))
     (dolist (row rows result)
@@ -681,7 +681,7 @@ BEFORE, SIZE and AFTER, as a fresh dense matrix."
   "The trace of the product of A, which may be sparse, and the dense matrix B."
   (multiple-value-bind (a b) (%same-kind a b)
     (%check-size b (matrix-columns a) (matrix-rows a))
-    (let ((a (sparse-of a)) (columns (matrix-columns b)) (b (%dense b)))
+    (let ((a (sparse-of a)) (columns (matrix-columns b)) (b (dense-of b)))
       (if (exact-p a)
           (loop for i below (matrix-rows a)
                 sum (loop for n from (aref (sparse-matrix-starts a) i)

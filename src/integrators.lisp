@@ -148,7 +148,7 @@ first stage is there already."
   (error-size (stepper-size stepper) (stepper-error stepper) (stepper-state stepper)
               (stepper-trial stepper) (stepper-tolerances stepper)))
 
-(defun %dense-output (stepper part step)
+(defun dense-of-output (stepper part step)
   "The state at PART of the step just computed, whose length is STEP, before it is accepted."
   (declare (type double-float part step))
   (let ((weights (stepper-weights stepper)) (coefficients (stepper-dense stepper)))
@@ -197,7 +197,7 @@ for it."
 
 (defun %part-of-step (stepper time length)
   "The state at TIME, inside the step of LENGTH just computed."
-  (%dense-output stepper (/ (- time (stepper-time stepper)) length) length))
+  (dense-of-output stepper (/ (- time (stepper-time stepper)) length) length))
 
 (defun %time-of-crossing (stepper length)
   "The part of the step of LENGTH just computed at which the crossing function falls to 0.  It is
@@ -206,7 +206,7 @@ positive at the beginning of the step, and not at its end."
     ;; halving finds the place to the last digits that matter, however the function bends
     (loop repeat 40
           for middle = (/ (+ low high) 2)
-          do (if (plusp (funcall (stepper-crossing stepper) (%dense-output stepper middle length)))
+          do (if (plusp (funcall (stepper-crossing stepper) (dense-of-output stepper middle length)))
                  (setf low middle)
                  (setf high middle)))
     high))
@@ -217,7 +217,7 @@ there."
   (let* ((part (%time-of-crossing stepper length))
          (then (min high (+ (stepper-time stepper) (* part length)))))
     (%report-until stepper then (lambda (time) (%part-of-step stepper time length)))
-    (copy-into (stepper-state stepper) (%dense-output stepper part length))
+    (copy-into (stepper-state stepper) (dense-of-output stepper part length))
     (funcall (stepper-change stepper) then (stepper-state stepper))
     (setf (stepper-time stepper) then)
     (%stage stepper 0 (%inside then low high) (stepper-state stepper))))

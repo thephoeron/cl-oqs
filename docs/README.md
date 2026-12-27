@@ -14,6 +14,7 @@ evolution does to any state.
 | [Averages at two times, and spectra](correlations.md) | How light at one moment goes with that at another, and the spectrum of what a system sends out |
 | [Photon sources](sources.md) | The mean number, g2 and overlap of the photons of a pulse, and sources for cl-photonic |
 | [Channels](channels.md) | The noise of a whole gate, fidelities, and exact rational channels for open-blackfire |
+| [Control](control.md) | Pulses that reach a state, a gate or a channel, by the gradient or by a few functions |
 | [Conditions](conditions.md) | What is signalled, and when |
 | [Reference](reference.md) | Every exported symbol, made from the docstrings |
 | [The matrix package](matrices.md) | Internal: the contract of the linear algebra |

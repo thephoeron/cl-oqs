@@ -77,6 +77,15 @@ sparse-of matrix
 MATRIX as a sparse matrix of the same kind of number.
 ```
 
+### Generic function `dense-of`
+
+```text
+dense-of matrix
+
+MATRIX as a dense matrix of the same kind of number.  It may be MATRIX
+itself, so the caller must not change it.
+```
+
 ### Function `array-of`
 
 ```text
@@ -423,6 +432,16 @@ exponential matrix
 
 The exponential of the square MATRIX, in floats, as a fresh dense matrix, by scaling, a Pade
 approximant and squaring.
+```
+
+### Function `exponential-derivative`
+
+```text
+exponential-derivative matrix direction
+
+The exponential of the square MATRIX, and as the second value its derivative there along DIRECTION, a matrix of the same
+size: the part of first order in H of the exponential of MATRIX + H DIRECTION.  Both are fresh dense matrices in floats.  It is
+the derivative of the steps of EXPONENTIAL (Al-Mohy and Higham 2009, SIAM J. Matrix Anal. Appl. 30, 1639).
 ```
 
 ### Function `hermitian-eigen`
