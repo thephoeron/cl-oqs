@@ -36,3 +36,9 @@ gives a sequence of its own, the same on every Lisp."
   "A random double-float above 0 and below 1, one of 2^52 equally spaced and equally likely ones."
   (let ((bits (logior (ash (ash (rand32 source) -6) 26) (ash (rand32 source) -6))))
     (* (+ bits 0.5d0) #.(expt 2d0 -52))))
+
+(defun normal-deviate (source)
+  "A random double-float with the mean 0 and the variance 1, from a normal distribution (Box and Muller 1958, Ann. Math. Stat. 29,
+610).  The second number of each pair isn't used, so that no source has more state than its generator."
+  (let ((radius (random-part source)))
+    (* (sqrt (* -2 (log radius))) (cos (* 2 (coerce pi 'double-float) (random-part source))))))

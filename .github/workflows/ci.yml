@@ -48,7 +48,7 @@ jobs:
     needs: choose
     runs-on: ubuntu-24.04
     continue-on-error: ${{ matrix.lisp != 'sbcl' }}
-    timeout-minutes: 75
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       matrix:
@@ -80,7 +80,7 @@ jobs:
           grep -qx 'QUICKLISP-INSTALLED' quicklisp.log
 
       - name: Run the tests
-        timeout-minutes: 45
+        timeout-minutes: 70
         run: |
           run-lisp .github/ci/run-tests.lisp 2>&1 | tee test.log
           grep -qx 'CL-OQS-TESTS-PASSED' test.log

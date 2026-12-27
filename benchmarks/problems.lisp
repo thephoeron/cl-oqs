@@ -309,3 +309,17 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
   "What the problem \"oscillator\" asks for, by METHOD."
   (multiple-value-bind (generator state n) (driven-oscillator size)
     (entries (evolve-means generator state (loop for k from 0 below 100 by 11 collect (nth k (paper-times))) (list n) :method method :tolerance tolerance))))
+
+;;; ------------------------------------------------------------------
+;;; Systems that detectors watch, and systems in a bath
+
+(add-problem "homodyne-trajectories" "0.6.0" '(6 12)
+             (lambda (size tolerance)
+               (declare (ignore tolerance))
+               (let* ((space (make-oscillator size)) (a (lowering-operator space)) (n (number-operator space)))
+                 (multiple-value-bind (means errors)
+                     (measurement-means (make-lindblad-generator (operator-combination '(1/10 1/2 1/2) (list n a (raising-operator space)))
+                                                                 (list (cons 1 a)))
+                                        (basis-vector space 1) '(0 1/2 1 3/2 2) (list n)
+                                        (list (make-detector :homodyne 0 :efficiency 3/4)) :runs 100 :step 1/100)
+                   (append (entries means) (entries errors))))))

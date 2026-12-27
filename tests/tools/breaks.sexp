@@ -449,3 +449,27 @@
  "(setf best square next-row i next-column (- place row))" "(setf next-row i next-column (- place row))" contract)
 ("the largest entry by its square alone" "src/matrices.lisp"
  "(if (< 1d-140 (max (largest-part re) (largest-part im)) 1d140)" "(if (< 0 (max (largest-part re) (largest-part im)) 1d140)" contract)
+("deviates that are too wide" "src/random.lisp"
+ "(* -2 (log radius))" "(* -2.2 (log radius))" measurements)
+("deviates of one sign" "src/random.lisp"
+ "(cos (* 2 (coerce pi 'double-float) (random-part source)))" "(abs (cos (* 2 (coerce pi 'double-float) (random-part source))))" measurements)
+("a detector that misses nothing" "src/measurements.lisp"
+ "for part = (if detector (- 1 (%double (detector-efficiency detector))) 1)" "for part = (if detector 0 1)" measurements)
+("a homodyne detector shows half of the mean" "src/measurements.lisp"
+ "(* 2 length root (realpart" "(* length root (realpart" measurements)
+("the square of the noise is left out" "src/measurements.lisp"
+ "(add-product matrix 1/2 seen seen)" "" measurements)
+("the variance of the noise isn't taken off" "src/measurements.lisp"
+ "(add-product squares (* -1/2 length root root) operator operator)" "" measurements)
+("the state follows the last click" "src/measurements.lisp"
+ "(unless click (setf click after))" "(setf click after)" measurements)
+("a click leaves the state alone" "src/measurements.lisp"
+ "(unless click (setf click after))" "(unless click (setf click state))" measurements)
+("both parts of a heterodyne detector have one phase" "src/measurements.lisp"
+ "(+ phase more)" "phase" measurements)
+("a record is replayed one step late" "src/measurements.lisp"
+ "(aref numbers step place)))))" "(aref numbers (max 0 (1- step)) place)))))" measurements)
+("steps are twice as long as asked for" "src/measurements.lisp"
+ "(- (- high low) (* 1d-9 step))" "(- (/ (- high low) 2) (* 1d-9 step))" measurements)
+("a step takes the generator at its end" "src/measurements.lisp"
+ "(funcall steps (/ (+ low high) 2) length state" "(funcall steps (+ high 0.2d0) length state" measurements)

@@ -6,7 +6,7 @@
 
 (asdf:defsystem "cl-oqs"
   :description "Open quantum systems in continuous time: master equations, quantum trajectories, steady states and exact noise channels."
-  :version "0.5.0"
+  :version "0.6.0"
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT"
@@ -32,6 +32,7 @@
                              (:file "evolution")
                              (:file "trajectories")
                              (:file "large-steps")
+                             (:file "measurements")
                              (:file "correlations")
                              (:file "sources")
                              (:file "states")
@@ -41,7 +42,7 @@
 
 (asdf:defsystem "cl-oqs/benchmark"
   :description "The problems on which CL-OQS is timed and compared with other libraries."
-  :version "0.5.0"
+  :version "0.6.0"
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT"
@@ -53,7 +54,7 @@
 ;;; cl-falsify is in the Quicklisp dist of 2026-12-26 and later.
 (asdf:defsystem "cl-oqs/tests"
   :description "The cl-falsify test suite of CL-OQS."
-  :version "0.5.0"
+  :version "0.6.0"
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT"
@@ -75,6 +76,7 @@
                (:file "evolution")
                (:file "trajectories")
                (:file "large-steps")
+               (:file "measurements")
                (:file "correlations")
                (:file "sources")
                (:file "states")
@@ -90,7 +92,7 @@
 ;;; and a CLISP, ECL or SBCL built without threads), the system loads without it and runs on one thread.
 (asdf:defsystem "cl-oqs/parallel"
   :description "The long loops of CL-OQS on several threads, by lparallel, with the same results to the last bit."
-  :version "0.5.0"
+  :version "0.6.0"
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT"
@@ -109,7 +111,7 @@
 
 (asdf:defsystem "cl-oqs/parallel-tests"
   :description "The cl-falsify test suite of cl-oqs/parallel."
-  :version "0.5.0"
+  :version "0.6.0"
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT"
@@ -127,7 +129,7 @@
 ;;; https://github.com/thephoeron/open-blackfire into ~/quicklisp/local-projects/ first.
 (asdf:defsystem "cl-oqs/blackfire-tests"
   :description "Tests of what CL-OQS hands to OPEN-BLACKFIRE and HYPERLATTICES."
-  :version "0.5.0"
+  :version "0.6.0"
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT"
@@ -141,7 +143,7 @@
 ;;; https://github.com/thephoeron/cl-photonic into ~/quicklisp/local-projects/ first.
 (asdf:defsystem "cl-oqs/photonic-tests"
   :description "Tests of what CL-OQS hands to CL-PHOTONIC."
-  :version "0.5.0"
+  :version "0.6.0"
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT"

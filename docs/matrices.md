@@ -38,7 +38,7 @@ A matrix of any kind.
 ### Function `matrix-rows`
 
 ```text
-matrix-rows cl-oqs/reference::object
+matrix-rows object
 
 The number of rows of a matrix.
 ```
@@ -46,7 +46,7 @@ The number of rows of a matrix.
 ### Function `matrix-columns`
 
 ```text
-matrix-columns cl-oqs/reference::object
+matrix-columns object
 
 The number of columns of a matrix.
 ```
@@ -384,7 +384,7 @@ was.  In rationals only a pivot of 0 stops it, and both are NIL.
 ### Function `factorisation-rank`
 
 ```text
-factorisation-rank cl-oqs/reference::object
+factorisation-rank object
 
 The number of pivots that count as different from 0.
 ```
@@ -392,7 +392,7 @@ The number of pivots that count as different from 0.
 ### Function `factorisation-smallest-kept`
 
 ```text
-factorisation-smallest-kept cl-oqs/reference::object
+factorisation-smallest-kept object
 
 The absolute value of the smallest pivot that counts as different from 0, or NIL in rationals.
 ```
@@ -400,7 +400,7 @@ The absolute value of the smallest pivot that counts as different from 0, or NIL
 ### Function `factorisation-largest-dropped`
 
 ```text
-factorisation-largest-dropped cl-oqs/reference::object
+factorisation-largest-dropped object
 
 The absolute value of the largest pivot that counts as 0, or NIL in rationals.  It is 0 when none does.
 ```

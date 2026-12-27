@@ -358,17 +358,6 @@ the third is a list with the derivatives by the weights of each exponent but the
   "Refuse PULSE when it isn't one."
   (unless (typep pulse 'pulse) (%refuse operator 'pulse pulse "a pulse")))
 
-(defun %copied-doubles (operator name array &optional columns rows)
-  "A copy of the two-dimensional ARRAY of finite reals, with double-floats in it, of ROWS and COLUMNS if given."
-  (unless (and (arrayp array) (= 2 (array-rank array)) (plusp (array-total-size array))
-               (loop for i below (array-total-size array) always (%finite-real-p (row-major-aref array i))))
-    (%refuse operator name array "a two-dimensional array of finite reals"))
-  (loop for (wanted axis) in (list (list rows 0) (list columns 1))
-        do (when (and wanted (/= wanted (array-dimension array axis)))
-             (error 'dimension-mismatch :operator operator :expected wanted :actual (array-dimension array axis))))
-  (let ((copy (make-array (array-dimensions array) :element-type 'double-float)))
-    (dotimes (i (array-total-size array) copy) (setf (row-major-aref copy i) (%double (row-major-aref array i))))))
-
 (defun make-sliced-pulse (duration amplitudes)
   "The pulse from the time 0 to DURATION with AMPLITUDES, an array of reals with a row for each slice and a
 column for each control."
@@ -564,11 +553,6 @@ give the random numbers, as for RUN-TRAJECTORY."
   (%check-count 'random-harmonics 'count count)
   (%check-seed 'random-harmonics seed run)
   (%harmonics duration count (make-source seed run)))
-
-(defun %check-seed (operator seed run)
-  "Check SEED and the number RUN."
-  (unless (typep seed 'seed) (%refuse operator 'seed seed "an integer from 0 below 2 to the 8128"))
-  (unless (typep run 'run-number) (%refuse operator 'run run "an integer from 0 below 2 to the 64")))
 
 (defun %harmonics (duration count source)
   "The functions that RANDOM-HARMONICS returns, with random numbers from SOURCE."

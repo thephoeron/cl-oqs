@@ -57,7 +57,7 @@ title and symbols."
   (let ((*print-case* :downcase) (*package* (symbol-package symbol)) (*print-pretty* nil))
     (format nil "~{~S~^ ~}" (mapcar (lambda (item) (if (and (consp item) (null (cdr item))) (first item) item))
                                     (mapcar (lambda (item) (if (and (consp item) (cddr item)) (subseq item 0 2) item))
-                                            (substitute 'object 'sb-kernel:instance (sb-introspect:function-lambda-list symbol)))))))
+                                            (substitute (intern "OBJECT" *package*) 'sb-kernel:instance (sb-introspect:function-lambda-list symbol)))))))
 
 (defun reader-documentation (symbol)
   "The documentation of the slot that SYMBOL reads, when it is the reader of a class or a condition."

@@ -10,6 +10,16 @@ arrays, so you can also write them by hand.
 | `(make-spin J)` | the z component J - N |
 | `(make-product-space A B …)` | a basis vector of each factor, the last one fastest |
 
+The order of the classes, with a line from each class up to the one that it is a kind of:
+
+```mermaid
+graph BT
+  levels --> hilbert-space
+  spin --> hilbert-space
+  product-space --> hilbert-space
+  oscillator --> levels
+```
+
 ```lisp
 (make-spin 1)                         ; => #<SPIN of dimension 3>
 (lowering-operator (qubit))           ; => #2A((0 1) (0 0))

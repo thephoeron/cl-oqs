@@ -41,6 +41,17 @@ The second value is the cost, here 1 less the average fidelity. It doesn't come 
 | `(make-gate-goal gate :levels list)` | 1 less the [average fidelity](channels.md) of the gate on those levels. What leaves them is lost |
 | `(make-channel-goal channel :levels list)` | The squared distance of the Choi matrices, over 2 D² |
 
+The order of the classes of goals and of pulses, with a line from each class up to the one that it is a kind of:
+
+```mermaid
+graph BT
+  state-goal --> control-goal
+  gate-goal --> control-goal
+  channel-goal --> control-goal
+  sliced-pulse --> pulse
+  function-pulse --> pulse
+```
+
 `:leakage-penalty` of `make-control-problem` adds the part of the time that the system spends off the levels, times that weight, to the
 cost in a search. The reported cost is always without it.
 

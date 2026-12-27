@@ -106,8 +106,7 @@ jump."
 double-floats."
   (%check-lindblad operator generator)
   (%check-options operator :tolerance tolerance :step-limit step-limit)
-  (unless (typep seed 'seed) (%refuse operator 'seed seed "an integer from 0 below 2^8128"))
-  (unless (typep run 'run-number) (%refuse operator 'run run "an integer from 0 below 2^64"))
+  (%check-seed operator seed run)
   (let* ((column (%vector-column operator 'vector vector :kind :float))
          (size (generator-dimension generator))
          (norm (sqrt (%square-norm column))))
@@ -164,6 +163,11 @@ and STEP-LIMIT are as in EVOLVE.  Without jumps this solves Schrodinger's equati
     (add (sums-jumps sums) (sums-jumps others))
     sums))
 
+(defun %count-value (sums row place value)
+  "Add the VALUE of one run in ROW and PLACE to SUMS."
+  (incf (aref (sums-values sums) row place) value)
+  (incf (aref (sums-squares sums) row place) (expt (abs value) 2)))
+
 (defun %sums-of-group (generator column start times observables seed first count tolerance step-limit)
   "The sums over COUNT runs from the number FIRST on."
   (let ((sums (make-sums (length times) (length observables) (length (%jumps generator)))))
@@ -174,8 +178,7 @@ and STEP-LIMIT are as in EVOLVE.  Without jumps this solves Schrodinger's equati
                            for place from 0
                            for mean = (/ (inner-product state (product matrix state)) square)
                            for value = (if real (realpart mean) mean)
-                           do (incf (aref (sums-values sums) row place) value)
-                              (incf (aref (sums-squares sums) row place) (expt (abs value) 2))))
+                           do (%count-value sums row place value)))
                    (lambda (time number) (declare (ignore time)) (incf (aref (sums-jumps sums) number)))
                    tolerance step-limit))
     sums))
@@ -185,6 +188,14 @@ and STEP-LIMIT are as in EVOLVE.  Without jumps this solves Schrodinger's equati
 for complex ones, the root of the sum of the variances of both parts over RUNS."
   (sqrt (/ (max 0d0 (- squares (/ (expt (abs sum) 2) runs)))
            (* runs (1- runs)))))
+
+(defun %means-and-errors (sums runs)
+  "The means over RUNS runs with SUMS, and their standard errors, as two fresh arrays."
+  (let ((means (make-array (array-dimensions (sums-values sums)))) (errors (make-array (array-dimensions (sums-values sums)))))
+    (dotimes (i (array-total-size means) (values means errors))
+      (let ((sum (row-major-aref (sums-values sums) i)))
+        (setf (row-major-aref means i) (/ sum runs)
+              (row-major-aref errors i) (%standard-error sum (row-major-aref (sums-squares sums) i) runs))))))
 
 (defun trajectory-means (generator vector times observables
                          &key (runs 512) (start 0) (seed 0) (tolerance 1d-6) (step-limit 1000000))
@@ -211,10 +222,5 @@ of the runs have jumped."
                                            ;; a run takes hundreds of applications of the generator at least
                                            (* +group-size+ 1000 (generator-dimension generator)))
                 do (%add-sums total sums))
-          (let ((means (make-array (list (length times) (length observables))))
-                (errors (make-array (list (length times) (length observables)))))
-            (dotimes (i (array-total-size means))
-              (let ((sum (row-major-aref (sums-values total) i)))
-                (setf (row-major-aref means i) (/ sum runs)
-                      (row-major-aref errors i) (%standard-error sum (row-major-aref (sums-squares total) i) runs))))
+          (multiple-value-bind (means errors) (%means-and-errors total runs)
             (values means errors (map 'vector (lambda (count) (/ count runs)) (sums-jumps total)))))))))

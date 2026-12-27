@@ -160,7 +160,8 @@ nothing outside this package sees.  Internal to the library.")
   (:export #:seed
            #:run-number
            #:make-source
-           #:random-part))
+           #:random-part
+           #:normal-deviate))
 (setf (documentation (find-package '#:cl-oqs/random) t)
       "Random numbers from CL-ISAAC, a source for each run.  Internal to the library.")
 
@@ -193,7 +194,8 @@ nothing outside this package sees.  Internal to the library.")
                 #:seed
                 #:run-number
                 #:make-source
-                #:random-part)
+                #:random-part
+                #:normal-deviate)
   (:import-from #:cl-oqs/optimisers
                 #:minimise-within-bounds
                 #:minimise-by-simplex)
@@ -309,6 +311,25 @@ nothing outside this package sees.  Internal to the library.")
            #:trajectory-jumps
            #:run-trajectory
            #:trajectory-means
+           ;; detectors, and what they show
+           #:detector
+           #:make-detector
+           #:detector-kind
+           #:detector-jump
+           #:detector-efficiency
+           #:detector-phase
+           #:run-measurement
+           #:measured-run
+           #:measured-run-times
+           #:measured-run-states
+           #:measured-run-record
+           #:measurement-record
+           #:make-measurement-record
+           #:measurement-record-detectors
+           #:measurement-record-times
+           #:measurement-record-numbers
+           #:states-of-record
+           #:measurement-means
            ;; entropy and distances
            #:state-entropy
            #:trace-distance

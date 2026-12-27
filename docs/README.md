@@ -11,6 +11,7 @@ evolution does to any state.
 | [Generators](generators.md) | Hamiltonians and jumps, coefficients that change in time, exact arithmetic, generators of your own |
 | [Evolution and steady states](evolution.md) | The solvers, which one to take, and what each guarantees |
 | [Trajectories](trajectories.md) | Single runs with quantum jumps, and means over many |
+| [Measurements](measurements.md) | Runs that detectors watch, what these show, and the states that belong to a record |
 | [Averages at two times, and spectra](correlations.md) | How light at one moment goes with that at another, and the spectrum of what a system sends out |
 | [Photon sources](sources.md) | The mean number, g2 and overlap of the photons of a pulse, and sources for cl-photonic |
 | [Channels](channels.md) | The noise of a whole gate, fidelities, and exact rational channels for open-blackfire |

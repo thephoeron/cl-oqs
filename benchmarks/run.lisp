@@ -40,7 +40,7 @@ the tolerance 1d-11.  For a problem with trajectories the error is the largest s
 
 (defun figures (&optional (file "other-libraries"))
   "The results of other libraries that are kept in benchmarks/figures/FILE.sexp, a list of property lists."
-  (with-open-file (in (asdf:system-relative-pathname "cl-oqs" (format nil "benchmarks/figures/~A.sexp" file)))
+  (with-open-file (in (asdf:system-relative-pathname "cl-oqs" (format nil "benchmarks/figures/~A.sexp" file)) :element-type 'character)
     (let ((*read-eval* nil) (*package* (find-package '#:cl-oqs/benchmark)))
       (loop for form = (read in nil) while form collect form))))
 

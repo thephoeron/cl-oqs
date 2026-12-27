@@ -44,6 +44,7 @@ for their parameters, and no code was copied.
 | `slices` | -0.3π a†² a² + A_k (a + a†)/2 + B_k i (a - a†)/2 in the slice k of 20 between the times 0 and 10, with A_k = 0.49 sin(π (k + ½)/20) and B_k = 0.1 sin(π (k + ½)/10) | 0.001, a | see the last column | 1 less the average fidelity with \|0⟩⟨1\| + \|1⟩⟨0\| on the lower two of [N] levels, where leaving them counts as lost; and from \|0⟩ the probabilities of the levels 1 and 2 at the end |
 | `jaynes-cummings-iterated` | the same as `jaynes-cummings` | the same | | In the steady state, found by iteration, ⟨n⟩ and the probability of no photon |
 | `oscillator-by-actions`, `oscillator-by-kraus` | the same as `oscillator` | the same | the same | The same, by exponentials applied to the state, and by steps in Kraus form at a tolerance that is [N] times smaller. The other libraries solve the problem in their usual way |
+| `homodyne-trajectories` | 0.1 n + 0.5 (a + a†) | 1, a, watched by a homodyne detector that catches 3/4 of the light | one quantum | The means of ⟨n⟩ over 100 runs at the times 0, ½, 1, 1½ and 2, and then their standard errors |
 
 **The particle.** The line runs from -5 to 5 with the points x_j = -5 + 10 j / N, j from 0 below N. The momenta are
 q_m = -πN/10 + 2π m / 10, m from 0 below N, and the matrix of p has the entries Σ_m q_m exp(i q_m (x_j - x_k)) / N, made
@@ -73,6 +74,10 @@ counted, on one thread (`OMP_NUM_THREADS=1`, `JULIA_NUM_THREADS=1` and `BLAS.set
 - **Steady states by iteration.** QuTiP: `steadystate(H, c_ops, method='iterative-gmres', use_precond=True, drop_tol=1e-4, fill_factor=20)`
   with `rtol` as the tolerance and `atol` a thousandth of it. QuantumOptics.jl: `steadystate.iterative(H, J)`, scaled to the trace 1.
   QuantumToolbox.jl: `steadystate(H, c_ops; solver=SteadyStateLinearSolver())` with `reltol` as the tolerance and `abstol` a hundredth of it.
+- **Homodyne detection.** QuTiP: `smesolve` with `c_ops=[0.5 a]`, `sc_ops=[√0.75 a]` and the options `method='rouchon'`, `dt=0.01` and
+  `map='serial'`. QuantumToolbox.jl: `smesolve` with the same operators, at its own step. QuantumOptics.jl: `stochastic.master` with `dt=0.01`, whose
+  jumps have to include the watched one, so they are `[a]`, and its stochastic operators `[√0.75 a]`. The kept results are means over 2000
+  runs of the first two and 1000 of the last.
 
 For the slices, solve from one slice to the next, from each of the four matrices with a single 1 on the lower two levels.
 
@@ -80,7 +85,7 @@ For the source, none of the three has the figures ready-made. Take the integral 
 any rule for a pulse that is 0 at both ends, and that over the delay by Gauss's rule with 8 nodes on 16 panels up to a delay of 4 and 8
 more up to 20.
 
-## Results of 0.5.0
+## Results of 0.6.0
 
 The largest difference between a number of CL-OQS and the same one of the other library, over all sizes, with relative
 tolerances of 1e-10 on both sides. For the trajectories it is in standard errors of the difference, over 20 numbers for each size
@@ -110,12 +115,14 @@ e^{-18}, makes the 4e-9 in the last row.
 | `jaynes-cummings-iterated` | 3e-11 | 3e-11 | 3e-11 |
 | `oscillator-by-actions` | 4e-11 | 6e-11 | 6e-11 |
 | `oscillator-by-kraus` | 4e-11 | 6e-11 | 6e-11 |
+| `homodyne-trajectories` | 1.2 standard errors | 1.1 standard errors | 1.4 standard errors |
 
-## Times of 0.5.0
+## Times of 0.6.0
 
 Measured on 2026-12-27 on one thread of an Intel Xeon at 2.3 GHz, a virtual machine with nothing else running: CL-OQS on
 SBCL 2.6.11, QuTiP 5.4.0, QuantumOptics.jl 1.2.10 and QuantumToolbox.jl 0.52.0. Each cell has the time at a relative tolerance of 1e-6, and
-the largest error that came out, against the same library at 1e-11. For the trajectories it is the largest standard error of 100 runs.
+the largest error that came out, against the same library at 1e-11. For the trajectories it is the largest standard error of 100 runs, whose
+steps don't follow the tolerance.
 
 | Problem | Size | CL-OQS | QuTiP | QuantumOptics.jl | QuantumToolbox.jl |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -154,6 +161,8 @@ the largest error that came out, against the same library at 1e-11. For the traj
 | `oscillator-by-actions` | 20 | 34.7 ms, 4e-8 | 20.6 ms, 3e-10 | 3.6 ms, 1e-8 | 3.4 ms, 1e-8 |
 | `oscillator-by-actions` | 50 | 0.40 s, 7e-9 | 0.24 s, 9e-10 | 49.5 ms, 3e-9 | 41.9 ms, 3e-9 |
 | `oscillator-by-kraus` | 8 | 0.19 s, 3e-7 | none | none | none |
+| `homodyne-trajectories` | 6 | 88.0 ms, 2e-2 | 0.14 s, 2e-2 | 20.0 ms, 2e-2 | 0.12 s, 2e-2 |
+| `homodyne-trajectories` | 12 | 0.27 s, 2e-2 | 0.27 s, 2e-2 | 52.4 ms, 2e-2 | 0.22 s, 2e-2 |
 
 - CL-OQS and QuantumOptics.jl keep the state as a matrix and work with products of matrices. QuTiP and QuantumToolbox.jl make one
   matrix on states. For the particle, whose momentum is a full matrix, that one is large and has few zeros.
@@ -164,7 +173,10 @@ the largest error that came out, against the same library at 1e-11. For the traj
   takes many times as long here, and memory that grows with the square of the dimension only.
 - `oscillator-by-actions` and `oscillator-by-kraus` are there for their results. The other libraries' times beside them are those of `oscillator`,
   which their usual solvers and that of CL-OQS do faster: it isn't stiff.
-- What changed against 0.4.0 is [below](#before-and-after-050).
+- Watched systems: QuantumOptics.jl spends the least time on a step by far. A step of CL-OQS is a completely positive map, so its states stay
+  states at any step, as those of QuTiP's `rouchon` do.
+- Version 0.6.0 computes as 0.5.0 did, and its times of the older problems are within 6 percent of it. What changed in 0.5.0 is
+  [below](#before-and-after-050).
 
 ## Before and after 0.5.0
 

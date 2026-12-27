@@ -965,6 +965,165 @@ up to the last time.  The errors are estimated from the same runs, so they are t
 of the runs have jumped.
 ```
 
+## Detectors
+
+### Class `detector`
+
+```text
+A detector of what one jump of a generator sends out.
+```
+
+### Function `make-detector`
+
+```text
+make-detector kind jump &key (efficiency 1) (phase 0)
+
+A detector of the jump with the number JUMP, from 0 on, in the list of a generator.  KIND is
+
+- :HOMODYNE, which shows the part of the light in phase with a laser of the phase PHASE, in radians;
+- :HETERODYNE, which shows that part and the one a quarter of a turn on, with half of the light each;
+- :COUNTER, which clicks for single photons.
+
+It catches the part EFFICIENCY of the light, from 0 to 1.
+```
+
+### Generic function `detector-kind`
+
+```text
+detector-kind sb-pcl::object
+
+:HOMODYNE, :HETERODYNE or :COUNTER.
+```
+
+### Generic function `detector-jump`
+
+```text
+detector-jump sb-pcl::object
+
+The place of the jump in the generator's list.
+```
+
+### Generic function `detector-efficiency`
+
+```text
+detector-efficiency sb-pcl::object
+
+The part of the light that it catches.
+```
+
+### Generic function `detector-phase`
+
+```text
+detector-phase sb-pcl::object
+
+The phase of its laser.
+```
+
+### Function `run-measurement`
+
+```text
+run-measurement generator state times detectors &key (start 0) (step 1/100) (seed 0) (run 0)
+
+One run of a system under GENERATOR, in Lindblad form, from STATE at the time START, while DETECTORS, a list, watch some of its
+jumps: a MEASURED-RUN with the states at TIMES, a list that never falls, and the record of what the detectors showed.  A jump that nobody
+watches acts as in the master equation, and so does the light that a detector misses.
+
+Time is cut into steps of at most STEP, which has to be short beside every rate and frequency.  The error of the states goes as
+STEP.  When several counters click in one step, the state follows the first of them in DETECTORS.  SEED and RUN are as for RUN-TRAJECTORY.
+```
+
+### Class `measured-run`
+
+```text
+One run of a system that detectors watch.
+```
+
+### Function `measured-run-times`
+
+```text
+measured-run-times run
+
+The times at which RUN has a state, in a fresh list.
+```
+
+### Function `measured-run-states`
+
+```text
+measured-run-states run
+
+The states of RUN at its times, a fresh list of density matrices.
+```
+
+### Generic function `measured-run-record`
+
+```text
+measured-run-record sb-pcl::object
+
+What the detectors showed.
+```
+
+### Class `measurement-record`
+
+```text
+What detectors showed in each of a sequence of short steps in time.
+```
+
+### Function `make-measurement-record`
+
+```text
+make-measurement-record detectors times numbers
+
+The record in which DETECTORS showed NUMBERS, an array as MEASUREMENT-RECORD-NUMBERS returns it, in the steps between TIMES, a list that
+rises.  STATES-OF-RECORD turns it into states, for instance one that comes from an experiment.
+```
+
+### Generic function `measurement-record-detectors`
+
+```text
+measurement-record-detectors sb-pcl::object
+
+The detectors, in a list.
+```
+
+### Function `measurement-record-times`
+
+```text
+measurement-record-times record
+
+The ends of the steps of RECORD, the start first: a fresh list.
+```
+
+### Function `measurement-record-numbers`
+
+```text
+measurement-record-numbers record
+
+What the detectors showed, as a fresh array: a row for each step, and a column for each homodyne detector or counter and two for a
+heterodyne one, in the order of the detectors.  A homodyne detector shows in a step of the length D the number
+E^1/2 <X> D + W, where E is its efficiency, X the operator L e^(-i P) + L* e^(i P) with L the root of the rate times that of
+the jump, and W a normal deviate of the variance D.  A counter shows 0 or 1.
+```
+
+### Function `states-of-record`
+
+```text
+states-of-record generator state record &key (times (last (%record-times (%check-record (quote states-of-record) record))))
+
+The states at TIMES, a list, that a system under GENERATOR had when its detectors showed RECORD, from STATE at the time when RECORD
+starts.  They are those of the run that made the record, to the last bit.  TIMES has to be some of the MEASUREMENT-RECORD-TIMES, and is the last one
+when it isn't given.
+```
+
+### Function `measurement-means`
+
+```text
+measurement-means generator state times observables detectors &key (runs 512) (start 0) (step 1/100) (seed 0)
+
+The means of the arrays in the list OBSERVABLES at TIMES over RUNS runs, at least 2, of RUN-MEASUREMENT with SEED and the run numbers
+from 0 on.  They estimate what EVOLVE-MEANS gives, whatever the DETECTORS.  Returns two fresh arrays, with a row for each time and a
+column for each observable: the means and their standard errors.
+```
+
 ## Entropy and distances
 
 ### Function `state-entropy`

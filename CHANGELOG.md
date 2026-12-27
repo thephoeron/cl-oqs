@@ -3,6 +3,14 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
 the [stable surface](README.md#stable-surface) promises.
 
+## 0.6.0
+
+- `make-detector`, `run-measurement` and `measurement-means`: systems that homodyne and heterodyne detectors and photon counters watch,
+  which may miss a part of the light.
+- `measurement-record`: what the detectors showed in each step, and `states-of-record`, the states that belong to it, bit for bit those
+  of the run that made it, or those of a record from elsewhere.
+- Normal deviates from CL-ISAAC's numbers.
+
 ## 0.5.0
 
 - The solvers do the same work in less time, with the same results. [The times](benchmarks/README.md#before-and-after-050) say by how much.
