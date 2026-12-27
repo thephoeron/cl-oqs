@@ -11,8 +11,10 @@ hierarchy three levels deep:
 
 Each milestone starts only after Colin approves it, and is built on a draft
 pull request opened at its start. The novelty survey is done; see
-[SURVEY.md](SURVEY.md). This plan covers v0.1. "After v0.1" lists what comes
-later, and a full code review follows the last of those releases.
+[SURVEY.md](SURVEY.md). [ROADMAP.md](ROADMAP.md) says what each release is for,
+what it risks and when it counts as done; this plan has the work. M1 to M6 make
+up v0.1. M7 to M18 lead to 1.0.0, and are a first cut that each milestone's own
+plan may change.
 
 Every feature's tests use cl-falsify and follow the same evidence standard as
 Colin's other public libraries: every exported symbol tested, branch coverage
@@ -29,6 +31,21 @@ Floating-point results are compared by tolerance, exact ones by equality.
 | M4, trajectories | M3, which its results are tested against |
 | M5, channels | M3 |
 | M6, benchmark, documentation and first release | M4 and M5 |
+| M7, two-time averages and spectra | M6 |
+| M8, pulsed sources | M7 |
+| M9, GRAPE | M6 |
+| M10, CRAB | M9, whose goals and pulses it shares |
+| M11, exponentials without the matrix | M6 |
+| M12, positive steppers and iterative steady states | M11 |
+| M13, threads | M8, M10 and M12 |
+| M14, diffusive trajectories | M6 |
+| M15, records | M14, and M7 for a test |
+| M16, weak coupling | M6 |
+| M17, one interface | M13, M15 and M16 |
+| M18, full code review and 1.0.0 | M17 |
+
+M6 stands for the release of 0.1.0. One pull request is open at a time, so
+milestones that could run side by side still go one after another.
 
 ## Settled at the approval
 
@@ -36,7 +53,7 @@ Floating-point results are compared by tolerance, exact ones by equality.
   CLOQS, and no package nickname is planned.
 - **It is its own library,** and depends on none of Colin's quantum libraries.
 - **v0.1** holds solvers, trajectories, steady states and channels.
-  Correlations and control wait for v0.2.
+  Correlations and control come after it.
 - **Matrix code** stays here, in a package of its own, with cl-dmrg's storage
   of real and imaginary parts in separate vectors. Whether it is shared with
   cl-dmrg and cl-photonic is decided after the first releases of this library
@@ -44,13 +61,24 @@ Floating-point results are compared by tolerance, exact ones by equality.
 - **Exact mode** is in v0.1.
 - **Open chains** get a line on cl-dmrg's roadmap, and nothing here.
 
-## Open decision
+## Open decisions
 
+These are Colin's to make. [The roadmap](ROADMAP.md#decisions) gives the
+choices, a pick for each and the reason. The features below are written as if
+each pick were taken, and change if it isn't.
+
+- **D4, ordinary arrays at the interface** (before M1).
+- **D2, room for generators that aren't of Lindblad form** (before M2).
+- **D3, commutator-free exponentials for smooth pulses in v0.1** (before M3).
 - **D1, leakage out of a qubit** (before M5): open-blackfire's operations act
-  on qubits, so a third level has to be folded into them. Its operations may
-  add up to less than 1. Either the lost weight counts as a failed run, or
-  `exact-channel` returns it to the qubit's levels by a stated rule. This is
-  Colin's to make, and the approval of the pitch didn't answer it.
+  on qubits, so a third level has to be folded into them. Either the leaked
+  weight counts as a failed run, or it is returned to a stated level. The
+  approval of the pitch didn't answer it.
+- **D9, when to run on LispWorks** (before M6).
+- **D5, the order of the releases after v0.1** (before M7).
+- **D6, a dependency on cl-grnm for the control system** (before M10).
+- **D8, Bloch–Redfield equations before 1.0.0** (before M16).
+- **D7, one library for the matrix code** (before M17).
 
 ## M1. Matrices and spaces
 
@@ -76,14 +104,17 @@ Floating-point results are compared by tolerance, exact ones by equality.
 
 - Complex matrices as two double-float vectors, and rational ones as vectors
   of rationals and complex rationals.
+- Take and return ordinary two-dimensional arrays at the interface, and keep
+  this storage internal (D4).
 - Sparse operators, and the product of a sparse operator with a dense matrix
   from either side.
 - Dense products, adjoints and traces.
 
 ### F1.4 Linear solve and LDL\*
 
-- A linear solve with pivoting, for double-floats and for rationals, that
-  reports the rank it finds.
+- A linear solve that pivots over rows and columns, for double-floats and for
+  rationals. It reports the rank it finds, and in floats the smallest pivot it
+  kept and the largest it dropped.
 - LDL\* with pivots for Hermitian matrices, in both kinds of number.
 - Test that the factors rebuild the matrix: to a tolerance in floats, exactly
   in rationals.
@@ -107,9 +138,11 @@ Floating-point results are compared by tolerance, exact ones by equality.
 
 ## M2. Generators and exact mode
 
-### F2.1 The generator class
+### F2.1 The generator classes
 
-- A Hamiltonian, constant or with coefficients that depend on time, and a
+- A class `generator` for anything that acts on states linearly, and under it
+  `lindblad-generator` (D2).
+- For the second, a Hamiltonian, constant or with coefficients that depend on time, and a
   list of jumps, each a rate and an operator.
 - Refuse a Hamiltonian that isn't Hermitian and a negative rate, each with its
   own condition.
@@ -151,6 +184,13 @@ Floating-point results are compared by tolerance, exact ones by equality.
 
 - Evolution by the exponential for constant and piecewise constant
   generators.
+- Evolution under a smooth drive by commutator-free exponentials of order 4,
+  with two and with three factors (D3).
+- Check the combined rates of every step, and take the midpoint exponential
+  where one would be negative.
+- Test that the error falls with order 4, and that no channel has a negative
+  Choi eigenvalue beyond rounding, with constant rates and with rates that
+  change.
 - A check on request that a state has no negative eigenvalue.
 
 ### F3.3 Steady states
@@ -176,7 +216,9 @@ Floating-point results are compared by tolerance, exact ones by equality.
 
 ### F4.2 Averages
 
-- Means of observables over many trajectories, each with its standard error.
+- Means of observables over many trajectories, each with its standard error,
+  added up in fixed groups in a fixed order, so that threads can change nothing
+  later.
 - Test the means against the master equation by bounds on the sampling error,
   and the count of jumps against its expected value.
 
@@ -185,7 +227,8 @@ Floating-point results are compared by tolerance, exact ones by equality.
 ### F5.1 Forms of a channel
 
 - The channel of an evolution as a matrix on states, a Choi matrix and Kraus
-  matrices, the last through LDL\*.
+  matrices, the last through LDL\*. It always comes from exponentials, never
+  from Runge–Kutta steps, which can leave the set of channels.
 - Composition, and average and process fidelity against a target.
 
 ### F5.2 Exact channels
@@ -194,6 +237,9 @@ Floating-point results are compared by tolerance, exact ones by equality.
   the weights by a known amount, and repair the sum so that it is exactly 1.
 - Report the weight that the repair added, and a bound on the distance from
   the floating-point channel.
+- For a channel on some of a system's levels, signal an error that names the
+  leaked weight, unless the caller says that it is lost or names the level that
+  it returns to (D1).
 - Test on drawn generators that the sum is exactly 1 and the error stays
   under the reported bound.
 
@@ -209,8 +255,11 @@ Floating-point results are compared by tolerance, exact ones by equality.
 
 - The cavity, Jaynes–Cummings and particle problems of QuantumOptics.jl's
   public benchmark suite, written in Lisp from the same parameters.
-- Collect that suite's published figures and put them beside ours, with links
-  to the originals. Copy nothing from it, since no licence was found.
+- Put that suite's published figures beside ours, with links to the originals:
+  its branch `results-v0.4`, of June 2017, with the machine they were measured
+  on. Copy no code from it, since no licence was found.
+- Do the same for the more recent figures in QuantumToolbox.jl's paper of 2025.
+  They come as plots, so say that they were read off by eye.
 - Explain in prose how to measure the other libraries from their own sources.
 
 ### F6.2 Documentation
@@ -222,22 +271,170 @@ Floating-point results are compared by tolerance, exact ones by equality.
 - What each solver guarantees and what it doesn't: that Runge–Kutta steps can
   make a state slightly negative, and that an exact channel is only close to
   the physical one.
+- The stable surface: the generator's constructor, `exact-channel` and the form
+  of its result.
 - CHANGELOG.
 
 ### F6.3 Release readiness
 
 - Confirm full branch coverage, or list each branch not reached with the
   reason.
+- Record a run on LispWorks, made by Colin with one command (D9).
 - Set the release version to 0.1.0 by SemVer. Colin makes the tag.
 
-## After v0.1
+From here on, every release ends as this one does, with documentation, a
+CHANGELOG entry, branch coverage and a version by SemVer. The milestones below
+don't repeat that.
 
-Each of these gets its own plan for approval.
+## M7. Two-time averages and spectra (0.2.0)
 
-- **v0.2:** two-time correlations by the quantum regression theorem, then
-  pulse shaping by GRAPE and CRAB. The GRAPE documentation says that it finds
-  a stationary point and not always the best pulse.
-- **v0.3:** steppers in Kraus form that keep states positive, exponentials by
-  Krylov subspaces, Bloch–Redfield equations, diffusive trajectories for
-  homodyne detection, iterative steady states for larger dimensions, and
-  optional threads as a separate system.
+### F7.1 Two-time averages
+
+- Averages of the form ⟨A(t) B(t + τ) C(t)⟩ by the quantum regression theorem,
+  for generators that are constant and that change in time.
+- Test the driven atom's g²(τ) against its closed form.
+
+### F7.2 Spectra
+
+- The spectrum of a steady state by one linear solve for each frequency, with
+  the elastic line returned apart. In rationals when the input is rational.
+- Test the Mollow triplet against its closed form, and the solve against the
+  transform of the correlation.
+
+## M8. Pulsed sources (0.2.0)
+
+### F8.1 The figures of a source
+
+- Write down first what overlap means for an emitter that can give extra
+  photons, and derive the figures from that.
+- The mean photon number, the g² of a pulse as a double integral over both
+  times, and the overlap of photons from two pulses.
+- Test the overlap of an emitter with dephasing against Γ/(Γ + 2γ\*).
+
+### F8.2 Check against cl-photonic
+
+- An optional test that builds a source from the figures, and compares its
+  Hong–Ou–Mandel visibility with the one computed from the emitter.
+- Say so, and clip nothing, when a g² is above the 1/2 that cl-photonic takes.
+
+## M9. GRAPE (0.3.0)
+
+### F9.1 Goals and pulses
+
+- The system `cl-oqs/control`.
+- Goals: reach a state, a unitary on some of the levels, or a channel.
+- Pulses in slices, with bounds on the amplitudes and a penalty on leakage.
+
+### F9.2 The gradient and the search
+
+- The exact derivative of each slice, for closed and open systems.
+- A quasi-Newton step within the bounds.
+- Test the gradient against finite differences, and the X gate of the pitch's
+  trial.
+- Run every result again through the solvers of v0.1, and report the fidelity
+  found there.
+
+## M10. CRAB (0.3.0)
+
+### F10.1 Search over a few functions
+
+- Pulses as sums of a few smooth functions, with Nelder–Mead from cl-grnm over
+  their coefficients (D6).
+- The seed of every start, returned with the result.
+- Documentation of both methods that says a result is the best found and not
+  the best there is.
+
+## M11. Exponentials without the matrix (0.4.0)
+
+### F11.1 Trial
+
+- Chebyshev expansions, Krylov subspaces and scaled Taylor sums on the same
+  problems. The trial decides which are built.
+
+### F11.2 The action of an exponential
+
+- The action on a state, with an estimate of its error, for constant and for
+  driven generators.
+- Test against the dense exponential wherever both fit in memory.
+
+## M12. Positive steppers and iterative steady states (0.4.0)
+
+### F12.1 Steppers in Kraus form
+
+- The schemes of Cao and Lu, which keep a state positive and its trace 1.
+- Test both on drawn states after many steps, and the order of each scheme.
+
+### F12.2 Iterative steady states
+
+- A trial of iterative solvers with preconditioners. Leave the feature out,
+  with a note, if none beats the dense solve at any size that matters.
+- Report the residual every time, and say that uniqueness wasn't checked.
+- Target: dimension 100, to be confirmed or changed after the trial.
+
+## M13. Threads (0.5.0)
+
+### F13.1 An optional system on lparallel
+
+- `cl-oqs/parallel` for trajectories, the columns of a channel, the frequencies
+  of a spectrum and the slices of a pulse. The core starts no thread.
+- Test for the same bits with one, two and four workers.
+- Measure the gain, and publish it whatever it is.
+
+## M14. Diffusive trajectories (0.6.0)
+
+### F14.1 Homodyne and heterodyne detection
+
+- A scheme that keeps states positive with detectors that miss some light, with
+  that of Rouchon and Ralph as the first candidate.
+- Normal deviates from CL-ISAAC.
+- Test the mean against the master equation, and the error against the step with
+  the same noise at every step size.
+
+## M15. Records (0.6.0)
+
+### F15.1 Records of a measurement
+
+- What the detector showed, returned with each run, for diffusive and for
+  counting detection.
+- The state that belongs to a given record.
+- Test that a record fed back in gives the state of its run, and that the
+  spectrum of homodyne records agrees with M7.
+
+## M16. Weak coupling (0.7.0)
+
+### F16.1 Bloch–Redfield generators
+
+- A generator from a constant Hamiltonian, a coupling operator and the spectrum
+  of the bath, as another subclass of `generator` (D2).
+- Refuse trajectories and exact channels for it, each with its own condition.
+- Test pure dephasing against its exact solution.
+
+### F16.2 The secular approximation
+
+- A `lindblad-generator` from the same input.
+- Test that it passes the checks of M2, and that its steady state is the thermal
+  one for a bath in equilibrium.
+
+## M17. One interface (0.8.0)
+
+### F17.1 Review of the interface
+
+- A list of every exported name, argument, value and condition, for Colin's
+  approval.
+- Rename what doesn't fit and take out what nobody needs, with the old and the
+  new name in the CHANGELOG.
+- Settle D7.
+
+## M18. Full code review and 1.0.0
+
+### F18.1 Review
+
+- Read all of the code, the tests and the documentation, and fix or list what
+  the milestones missed.
+- Check that every guarantee in the documentation has a test that has been shown
+  able to fail.
+
+### F18.2 Release
+
+- Go through [the gate](ROADMAP.md#100-review-and-freeze) point by point.
+- Set the version to 1.0.0. Colin makes the tag.
