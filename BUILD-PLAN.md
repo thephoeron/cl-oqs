@@ -11,8 +11,10 @@ hierarchy three levels deep:
 
 Each milestone starts only after Colin approves it, and is built on a draft
 pull request opened at its start. The novelty survey is done; see
-[SURVEY.md](SURVEY.md). This plan covers v0.1. "After v0.1" lists what comes
-later, and a full code review follows the last of those releases.
+[SURVEY.md](SURVEY.md). [ROADMAP.md](ROADMAP.md) says what each release is for,
+what it risks and when it counts as done; this plan has the work. M1 to M6 make
+up v0.1. M7 to M19 lead to 1.0.0, and are a first cut that each milestone's own
+plan may change.
 
 Every feature's tests use cl-falsify and follow the same evidence standard as
 Colin's other public libraries: every exported symbol tested, branch coverage
@@ -29,6 +31,23 @@ Floating-point results are compared by tolerance, exact ones by equality.
 | M4, trajectories | M3, which its results are tested against |
 | M5, channels | M3 |
 | M6, benchmark, documentation and first release | M4 and M5 |
+| M7, two-time averages and spectra | M6 |
+| M8, pulsed sources | M7 |
+| M9, GRAPE | M6 |
+| M10, CRAB | M9, whose goals and pulses it shares |
+| M11, exponentials without the matrix | M6 |
+| M12, positive steppers and iterative steady states | M11 |
+| M13, serial speed | M8, M10 and M12 |
+| M14, threads | M13 |
+| M15, diffusive trajectories | M6 |
+| M16, records | M15, and M7 for a test |
+| M17, weak coupling | M6 |
+| M18, one interface | M14, M16 and M17 |
+| M19, full code review and 1.0.0 | M18 |
+| ME, the move to EigenLisp's linear algebra | EigenLisp's libraries; no milestone waits for ME |
+
+M6 stands for the release of 0.1.0. One pull request is open at a time, so
+milestones that could run side by side still go one after another.
 
 ## Settled at the approval
 
@@ -36,21 +55,40 @@ Floating-point results are compared by tolerance, exact ones by equality.
   CLOQS, and no package nickname is planned.
 - **It is its own library,** and depends on none of Colin's quantum libraries.
 - **v0.1** holds solvers, trajectories, steady states and channels.
-  Correlations and control wait for v0.2.
+  Correlations and control come after it.
 - **Matrix code** stays here, in a package of its own, with cl-dmrg's storage
-  of real and imaginary parts in separate vectors. Whether it is shared with
-  cl-dmrg and cl-photonic is decided after the first releases of this library
-  and cl-dmrg.
+  of real and imaginary parts in separate vectors.
 - **Exact mode** is in v0.1.
 - **Open chains** get a line on cl-dmrg's roadmap, and nothing here.
 
-## Open decision
+Settled since, on 2026-12-27:
 
-- **D1, leakage out of a qubit** (before M5): open-blackfire's operations act
-  on qubits, so a third level has to be folded into them. Its operations may
-  add up to less than 1. Either the lost weight counts as a failed run, or
-  `exact-channel` returns it to the qubit's levels by a stated rule. This is
-  Colin's to make, and the approval of the pitch didn't answer it.
+- **D4, ordinary arrays** at the interface, with the storage internal.
+- **D2, a general class of generators,** with the Lindblad ones under it.
+- **D3, commutator-free exponentials** for smooth pulses in v0.1.
+- **D1, leakage out of a qubit:** an error, until the caller says that the
+  weight is lost or names the level that it returns to.
+- **D9, LispWorks at the end:** one stop for the run and its fixes, in M19. Until
+  then every release says that it is untested there.
+- **D5, the order of the releases** after v0.1, as in the table above.
+- **D10, control as a package** in the main system.
+- **D8, Bloch–Redfield equations** before 1.0.0.
+- **D6, no cl-grnm.** The direct search for CRAB is written here.
+- **D7, no matrix library shared with cl-dmrg and cl-photonic.** The linear
+  algebra is written here, and moves to EigenLisp's standard libraries once they
+  have it. ME plans the move, and
+  [the roadmap](ROADMAP.md#linear-algebra-now-and-later) says why nothing waits
+  for it.
+- **D11, EigenLisp as the main Lisp** in CI and for the benchmark, once it can
+  support the move.
+- **D12, when the code is made fast:** a first profile in M6, serial speed in M13
+  before threads, and the benchmark again at every release.
+- **D13, a comparison with QuTiP, QuantumOptics.jl and QuantumToolbox.jl** at
+  every release, in results and in times. No source code in Python, Julia or C
+  goes into this repository.
+- **D14, lparallel** for threads, wherever it loads.
+
+[The roadmap](ROADMAP.md#decisions) gives the reasons. No decision is open.
 
 ## M1. Matrices and spaces
 
@@ -58,8 +96,8 @@ Floating-point results are compared by tolerance, exact ones by equality.
 
 - Add `cl-oqs.asd`, with Claude as `:author`, Colin as `:maintainer`, the MIT
   licence and a SemVer version.
-- Define the main package, the package for matrix code, and the condition
-  hierarchy.
+- Define the main package, the internal package `cl-oqs/matrices` for all
+  linear algebra, and the condition hierarchy.
 
 ### F1.2 Test harness and continuous integration
 
@@ -68,22 +106,24 @@ Floating-point results are compared by tolerance, exact ones by equality.
 - Add a GitHub Actions workflow on Linux for the seven Lisps Colin's other
   libraries use (SBCL, CCL, ECL, ABCL, Clasp, CLISP, CMUCL), with only SBCL
   required to pass and every result visible.
-- Write a script that runs the tests on LispWorks, for Colin to run, since CI
-  has no LispWorks.
-- List each implementation, version and result in the README.
+- List each implementation, version and result in the README, with LispWorks as
+  untested (D9).
 
 ### F1.3 Storage and products
 
 - Complex matrices as two double-float vectors, and rational ones as vectors
   of rationals and complex rationals.
+- Take and return ordinary two-dimensional arrays at the interface, and keep
+  this storage internal (D4).
 - Sparse operators, and the product of a sparse operator with a dense matrix
   from either side.
 - Dense products, adjoints and traces.
 
 ### F1.4 Linear solve and LDL\*
 
-- A linear solve with pivoting, for double-floats and for rationals, that
-  reports the rank it finds.
+- A linear solve that pivots over rows and columns, for double-floats and for
+  rationals. It reports the rank it finds, and in floats the smallest pivot it
+  kept and the largest it dropped.
 - LDL\* with pivots for Hermitian matrices, in both kinds of number.
 - Test that the factors rebuild the matrix: to a tolerance in floats, exactly
   in rationals.
@@ -93,10 +133,11 @@ Floating-point results are compared by tolerance, exact ones by equality.
 - Scaling and squaring with a Padé approximant.
 - Test against closed forms, and that e^A e^(−A) = 1.
 
-### F1.6 Hermitian eigenvalues
+### F1.6 Hermitian eigenvalues and eigenvectors
 
-- A Jacobi method for Hermitian matrices, for entropies and distances between
-  states.
+- A Jacobi method for Hermitian matrices that returns both. Entropies and
+  distances between states need the values, and M17 needs the vectors too.
+- Test that the vectors are orthonormal and rebuild the matrix.
 
 ### F1.7 Spaces and operators
 
@@ -105,11 +146,24 @@ Floating-point results are compared by tolerance, exact ones by equality.
 - Tensor products and partial traces.
 - Ladder, number, spin and Pauli operators.
 
+### F1.8 The contract of the matrix package
+
+- Write down, for each function that the rest of the library may call, its
+  arguments, result, errors and guarantee. Whole operations only, never access
+  to an entry, with a target to write into where a step must not allocate.
+- A test suite for the contract that takes the package under test as given. It
+  compares results where the answer is unique, and tests properties where it
+  isn't, as with pivots and eigenvectors.
+- Test that no other file names the storage or an internal symbol of the
+  package.
+
 ## M2. Generators and exact mode
 
-### F2.1 The generator class
+### F2.1 The generator classes
 
-- A Hamiltonian, constant or with coefficients that depend on time, and a
+- A class `generator` for anything that acts on states linearly, and under it
+  `lindblad-generator` (D2).
+- For the second, a Hamiltonian, constant or with coefficients that depend on time, and a
   list of jumps, each a rate and an operator.
 - Refuse a Hamiltonian that isn't Hermitian and a negative rate, each with its
   own condition.
@@ -145,12 +199,26 @@ Floating-point results are compared by tolerance, exact ones by equality.
   unboxed vectors, with no allocation per step on SBCL.
 - Read Dormand and Prince's 1980 paper, or a source that reprints the
   coefficients, and compare them with those used in the trials.
+- Keep the stepper apart from the physics: it takes vectors and a function. It
+  may be able to move to EigenLisp's solvers one day.
 - Test that the error falls with the order the method predicts.
 
 ### F3.2 Exponential propagation
 
 - Evolution by the exponential for constant and piecewise constant
   generators.
+- Evolution under a smooth drive by commutator-free exponentials of order 4,
+  with two and with three factors (D3).
+- Check the combined rates of every step, and take the midpoint exponential
+  where one would be negative.
+- Weigh, in this milestone's plan, testing the finished channel instead, which
+  would keep order 4 where a rate vanishes.
+- Let the caller name the times at which a rate or the drive has a kink or a
+  jump, and end a step there.
+- Test that the error falls with order 4 when no step takes the midpoint, and
+  with order 3 when some do.
+- Test that no channel has a negative Choi eigenvalue beyond rounding, with
+  constant rates and with rates that change.
 - A check on request that a state has no negative eigenvalue.
 
 ### F3.3 Steady states
@@ -176,7 +244,9 @@ Floating-point results are compared by tolerance, exact ones by equality.
 
 ### F4.2 Averages
 
-- Means of observables over many trajectories, each with its standard error.
+- Means of observables over many trajectories, each with its standard error,
+  added up in fixed groups in a fixed order, so that threads can change nothing
+  later.
 - Test the means against the master equation by bounds on the sampling error,
   and the count of jumps against its expected value.
 
@@ -185,7 +255,8 @@ Floating-point results are compared by tolerance, exact ones by equality.
 ### F5.1 Forms of a channel
 
 - The channel of an evolution as a matrix on states, a Choi matrix and Kraus
-  matrices, the last through LDL\*.
+  matrices, the last through LDL\*. It always comes from exponentials, never
+  from Runge–Kutta steps, which can leave the set of channels.
 - Composition, and average and process fidelity against a target.
 
 ### F5.2 Exact channels
@@ -194,6 +265,9 @@ Floating-point results are compared by tolerance, exact ones by equality.
   the weights by a known amount, and repair the sum so that it is exactly 1.
 - Report the weight that the repair added, and a bound on the distance from
   the floating-point channel.
+- For a channel on some of a system's levels, signal an error that names the
+  leaked weight, unless the caller says that it is lost or names the level that
+  it returns to (D1).
 - Test on drawn generators that the sum is exactly 1 and the error stays
   under the reported bound.
 
@@ -208,12 +282,32 @@ Floating-point results are compared by tolerance, exact ones by equality.
 ### F6.1 Benchmark
 
 - The cavity, Jaynes–Cummings and particle problems of QuantumOptics.jl's
-  public benchmark suite, written in Lisp from the same parameters.
-- Collect that suite's published figures and put them beside ours, with links
-  to the originals. Copy nothing from it, since no licence was found.
-- Explain in prose how to measure the other libraries from their own sources.
+  public benchmark suite, and the driven oscillator of QuantumToolbox.jl's paper,
+  written in Common Lisp from the same parameters. Copy no code from the suite,
+  since no licence was found.
+- Report the error that each run reached beside its time.
 
-### F6.2 Documentation
+### F6.2 Comparison with QuTiP and the Julia libraries
+
+- Ask Colin to allow the download sites that
+  [the roadmap](ROADMAP.md#what-it-needs) lists.
+- Describe each problem in prose, with every parameter, solver, option and call
+  that a reader needs to repeat it in each library. Link the original sources.
+- Run the problems in all three on the same machine. Use the published scripts
+  as they are where they fit, and a short driver outside this repository for the
+  rest.
+- Record results, times, versions, machine and date. Explain every difference in
+  results beyond the stated tolerance before the release.
+- Keep the other libraries' results as data, and test against them.
+- Check that the times for the oscillator stand to each other about as in the
+  paper.
+
+### F6.3 First profile
+
+- Profile the benchmark on SBCL, for time and allocation.
+- Mend only the worst spots, and publish the times before and after.
+
+### F6.4 Documentation
 
 - README with a worked example, the results on each Lisp, and an "About this
   library" section crediting Claude as author and Colin as orchestrator and
@@ -222,22 +316,250 @@ Floating-point results are compared by tolerance, exact ones by equality.
 - What each solver guarantees and what it doesn't: that Runge–Kutta steps can
   make a state slightly negative, and that an exact channel is only close to
   the physical one.
+- The stable surface: the generator's constructor, `exact-channel` and the form
+  of its result.
 - CHANGELOG.
 
-### F6.3 Release readiness
+### F6.5 Release readiness
 
 - Confirm full branch coverage, or list each branch not reached with the
   reason.
 - Set the release version to 0.1.0 by SemVer. Colin makes the tag.
 
-## After v0.1
+From here on, every release ends as this one does, with documentation, a
+CHANGELOG entry, branch coverage and a version by SemVer. Each also ends with the
+benchmark, run beside the release before it with any slowdown explained, and with
+the comparison of F6.2, which gains a problem for what is new. The milestones
+below don't repeat that.
 
-Each of these gets its own plan for approval.
+## M7. Two-time averages and spectra (0.2.0)
 
-- **v0.2:** two-time correlations by the quantum regression theorem, then
-  pulse shaping by GRAPE and CRAB. The GRAPE documentation says that it finds
-  a stationary point and not always the best pulse.
-- **v0.3:** steppers in Kraus form that keep states positive, exponentials by
-  Krylov subspaces, Bloch–Redfield equations, diffusive trajectories for
-  homodyne detection, iterative steady states for larger dimensions, and
-  optional threads as a separate system.
+### F7.1 Two-time averages
+
+- Averages of the form ⟨A(t) B(t + τ) C(t)⟩ by the quantum regression theorem,
+  for generators that are constant and that change in time.
+- Test the driven atom's g²(τ) against its closed form.
+
+### F7.2 Spectra
+
+- The spectrum of a steady state by one linear solve for each frequency, with
+  the elastic line returned apart. In rationals when the input is rational.
+- Test the Mollow triplet against its closed form, and the solve against the
+  transform of the correlation.
+
+## M8. Pulsed sources (0.2.0)
+
+### F8.1 The figures of a source
+
+- Write down first what overlap means for an emitter that can give extra
+  photons, and derive the figures from that.
+- The mean photon number, the g² of a pulse as a double integral over both
+  times, and the overlap of photons from two pulses.
+- Test the overlap of an emitter with dephasing against Γ/(Γ + 2γ\*).
+
+### F8.2 Check against cl-photonic
+
+- An optional test that builds a source from the figures, and compares its
+  Hong–Ou–Mandel visibility with the one computed from the emitter.
+- Say so, and clip nothing, when a g² is above the 1/2 that cl-photonic takes.
+
+## M9. GRAPE (0.3.0)
+
+### F9.1 Goals and pulses
+
+- The package `cl-oqs/control`, in the main system, with its names also exported
+  from `cl-oqs` (D10).
+- Goals: reach a state, a unitary on some of the levels, or a channel.
+- Pulses in slices, with bounds on the amplitudes and a penalty on leakage.
+
+### F9.2 The gradient and the search
+
+- The exact derivative of each slice, for closed and open systems.
+- A quasi-Newton step within the bounds, in an internal package for optimisers
+  apart from the matrices.
+- Test the gradient against finite differences, and the X gate of the pitch's
+  trial.
+- Run every result again through the solvers of v0.1, and report the fidelity
+  found there.
+
+## M10. CRAB (0.3.0)
+
+### F10.1 A direct search
+
+- Read the papers on Nelder–Mead and on its variants that are proved to
+  converge, and choose one in this milestone's plan.
+- Write it from the published method, beside the quasi-Newton step.
+- Test it on published functions whose minima are known, and on one where the
+  original method is known to fail.
+
+### F10.2 Search over a few functions
+
+- Pulses as sums of a few smooth functions, with the direct search over their
+  coefficients.
+- The seed of every start, returned with the result.
+- Documentation of both methods that says a result is the best found and not
+  the best there is.
+
+## M11. Exponentials without the matrix (0.4.0)
+
+### F11.1 Trial
+
+- Chebyshev expansions, Krylov subspaces and scaled Taylor sums on the same
+  problems. The trial decides which are built.
+
+### F11.2 The action of an exponential
+
+- The action on a state, with an estimate of its error, for constant and for
+  driven generators.
+- Test against the dense exponential wherever both fit in memory.
+- Put it in the matrix package, and add it to the contract and its tests.
+
+## M12. Positive steppers and iterative steady states (0.4.0)
+
+### F12.1 Steppers in Kraus form
+
+- The schemes of Cao and Lu, which keep a state positive and its trace 1.
+- Test both on drawn states after many steps, and the order of each scheme.
+
+### F12.2 Iterative steady states
+
+- A trial of iterative solvers with preconditioners, all written in the matrix
+  package and added to the contract. Leave the feature out,
+  with a note, if none beats the dense solve at any size that matters.
+- Report the residual every time, and say that uniqueness wasn't checked.
+- Target: dimension 100, to be confirmed or changed after the trial.
+
+## M13. Serial speed (0.5.0)
+
+### F13.1 Profiles
+
+- Profile every solver on SBCL, for time and allocation, and publish where the
+  time goes.
+- Choose what to tune from the profiles, in this milestone's plan. The solvers
+  come before the matrix code, which EigenLisp's is to replace.
+
+### F13.2 Tuning
+
+- Types, allocation and memory layout, with arguments still checked at the
+  interface.
+- Move the untuned code to the tests, and compare: exactly in rationals, and
+  within the stated tolerance in floats.
+- Publish the times before and after, on each Lisp in CI that runs the benchmark
+  in reasonable time.
+
+## M14. Threads (0.5.0)
+
+### F14.1 An optional system on lparallel
+
+- `cl-oqs/parallel` for trajectories, the columns of a channel, the frequencies
+  of a spectrum and the slices of a pulse. The core starts no thread.
+- One thread, with a warning, where lparallel doesn't load: CLISP and CMUCL. Try
+  CMUCL again with the later sources of bordeaux-threads.
+- Test for the same bits with one, two and four workers.
+- Measure the gain, and publish it whatever it is.
+
+## M15. Diffusive trajectories (0.6.0)
+
+### F15.1 Homodyne and heterodyne detection
+
+- A scheme that keeps states positive with detectors that miss some light, with
+  that of Rouchon and Ralph as the first candidate.
+- Normal deviates from CL-ISAAC.
+- Test the mean against the master equation, and the error against the step with
+  the same noise at every step size.
+
+## M16. Records (0.6.0)
+
+### F16.1 Records of a measurement
+
+- What the detector showed, returned with each run, for diffusive and for
+  counting detection.
+- The state that belongs to a given record.
+- Test that a record fed back in gives the state of its run, and that the
+  spectrum of homodyne records agrees with M7.
+
+## M17. Weak coupling (0.7.0)
+
+### F17.1 Bloch–Redfield generators
+
+- A generator from a constant Hamiltonian, a coupling operator and the spectrum
+  of the bath, as another subclass of `generator` (D2).
+- Refuse trajectories and exact channels for it, each with its own condition.
+- Test pure dephasing against its exact solution.
+
+### F17.2 The secular approximation
+
+- A `lindblad-generator` from the same input.
+- Test that it passes the checks of M2, and that its steady state is the thermal
+  one for a bath in equilibrium.
+
+## M18. One interface (0.8.0)
+
+### F18.1 Review of the interface
+
+- A list of every exported name, argument, value and condition, for Colin's
+  approval.
+- Rename what doesn't fit and take out what nobody needs, with the old and the
+  new name in the CHANGELOG.
+- Check that no exported name shows how a matrix is stored.
+
+## M19. Full code review and 1.0.0
+
+### F19.1 Review
+
+- Read all of the code, the tests and the documentation, and fix or list what
+  the milestones missed.
+- Check that every guarantee in the documentation has a test that has been shown
+  able to fail.
+
+### F19.2 LispWorks
+
+- Write a script that runs the tests on LispWorks with one command, for Colin to
+  run, since CI has no LispWorks.
+- Fix what fails there, with a test for each fault that the suite had missed.
+  Run it again until everything passes, and run all of CI again as well.
+- Release a 0.9.0 first if a fix breaks the interface of 0.8.0.
+- Test `cl-oqs/parallel` there too.
+- List LispWorks in the README with its version and result.
+
+### F19.3 Release
+
+- Go through [the gate](ROADMAP.md#100-review-and-freeze) point by point.
+- Set the version to 1.0.0. Colin makes the tag.
+
+## ME. The move to EigenLisp's linear algebra (no fixed release)
+
+ME starts when EigenLisp's standard libraries have linear algebra in a released
+version. It runs between two releases, never during M18 or M19, and may come
+after 1.0.0. If it never comes, nothing here changes.
+
+### FE.1 Entry check
+
+- Read the interface of EigenLisp's linear algebra, which isn't specified yet,
+  and list what of the contract it covers.
+- Run the contract's tests against it on EigenLisp Core and on every other Lisp
+  in CI, through a thin adapter package.
+- Run the benchmark. On Core it has to be at least as fast as the code here. The
+  times on other Lisps are only reported.
+- Put the results, and any part that should stay here, to Colin before going
+  on.
+
+### FE.2 EigenLisp in CI
+
+- Add EigenLisp to CI as the main Lisp, which has to pass.
+- Measure the benchmark's reference figures on it.
+
+### FE.3 The swap
+
+- Rewrite the inside of `cl-oqs/matrices` to call EigenLisp's functions, and
+  change no other file of the library.
+- Turn its errors into this library's conditions.
+- Pass the contract's tests and the whole suite. Only tests of the storage
+  itself may go.
+
+### FE.4 Clean-up
+
+- Move the replaced code to the tests, as the reference.
+- Name the new dependency in the README and the CHANGELOG, with the times before
+  and after.
+- A version by SemVer: the interface stays as it is, so no major version.
