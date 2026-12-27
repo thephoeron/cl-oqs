@@ -38,8 +38,8 @@
  "(copy-into (zero-like matrix) matrix)" "matrix" contract)
 ("the imaginary part of a factor is dropped" "src/matrices.lisp"
  "(coerce (imagpart scale) 'double-float)" "0d0" contract)
-("a dense product has a wrong sign" "src/matrices.lisp"
- "                  (incf (aref ti (+ row j)) (+ (* x v) (* y u))))))))))))" "                  (incf (aref ti (+ row j)) (- (* x v) (* y u))))))))))))" contract)
+("a dense product leaves out its last terms" "src/matrices.lisp"
+ "(min inner (+ first +inner-block+))" "(min (1- inner) (+ first +inner-block+))" contract)
 ("a Kronecker product has its factors the other way round" "src/matrices.lisp"
  "(+ (* (+ (* i (matrix-rows b)) k) columns)" "(+ (* (+ (* k (matrix-rows a)) i) columns)" contract)
 ("the adjoint isn't conjugated" "src/matrices.lisp"
@@ -65,7 +65,7 @@
 ("sizes aren't checked" "src/matrices.lisp"
  "(unless (and (= rows (matrix-rows matrix)) (= columns (matrix-columns matrix)))" "(when nil" contract)
 ("the pivot is the first entry" "src/factors.lisp"
- "(when (> square best)" "(when (and (zerop best) (plusp square))" contract)
+ "(setf best square next-row i next-column (- place row))" "(when (zerop best) (setf best square next-row i next-column (- place row)))" contract)
 ("elimination skips the last row" "src/factors.lisp"
  "(loop for i from (1+ step) below size
             for row = (* i size)" "(loop for i from (1+ step) below (1- size)
@@ -248,7 +248,7 @@
 ("a vector isn't scaled for the means" "src/trajectories.lisp"
  "(/ (inner-product state (product matrix state)) square)" "(/ (inner-product state (product matrix state)) 1)" trajectories comparison)
 ("a group of runs is left out" "src/trajectories.lisp"
- "(loop for first from 0 below runs by +group-size+" "(loop for first from +group-size+ below runs by +group-size+" trajectories)
+ "(* group +group-size+)" "(* (1+ group) +group-size+)" trajectories)
 ("the standard error is that of one run" "src/trajectories.lisp"
  "(* runs (1- runs))" "(1- runs)" trajectories)
 ("a pure state loses norm without jumps" "src/generators.lisp"
@@ -306,7 +306,7 @@
 ("the spectrum has the other sign of the frequency" "src/correlations.lisp"
  "(list 1 (complex 0 frequency))" "(list 1 (complex 0 (- frequency)))" correlations)
 ("half of a spectrum" "src/correlations.lisp"
- "collect (* 2 (realpart value))" "collect (realpart value)" correlations)
+ "(* 2 (realpart value))" "(realpart value)" correlations)
 ("delays may be negative" "src/correlations.lisp"
  "(argument-error () (%refuse operator 'delays delays \"a list of times that never falls, from 0 on\"))" "(argument-error () (list 0d0))" correlations)
 ("a rule for a panel with wrong weights" "src/sources.lisp"
@@ -423,3 +423,29 @@
  "(unless (<= rate goal)" "(when (null rate)" large-steps)
 ("a rate that isn't the one that is left" "src/large-steps.lisp"
  "(values (array-of state) rate count)" "(values (array-of state) (* 2 rate) count)" large-steps)
+("a runner's tasks are too large for it" "src/tasks.lisp"
+ "(>= (* count work) *least-work*)" "(> (* count work) *least-work*)" tasks)
+("the results of tasks come back in another order" "src/tasks.lisp"
+ "(run-tasks *runner* function count)" "(reverse (run-tasks *runner* function count))" tasks)
+("generators of other kinds act twice" "src/large-steps.lisp"
+ "(add-scaled target weight (funcall action time (zero-like state) state))" "(add-scaled target (* 2 weight) (funcall action time (zero-like state) state))" large-steps)
+("a single task goes to the runner" "src/tasks.lisp"
+ "(> count 1)" "(> count 0)" tasks)
+("groups of runs in the wrong order" "src/trajectories.lisp"
+ "(let ((first (* group +group-size+)))" "(let ((first (* (- 1 group) +group-size+)))" trajectories)
+("the last block of rows is left out" "src/matrices.lisp"
+ "(dotimes (number (ceiling rows +row-block+)) (block-of-rows number))" "(dotimes (number (floor rows +row-block+)) (block-of-rows number))" contract)
+("blocks of rows share a row" "src/matrices.lisp"
+ "(min rows (+ low +row-block+))" "(min rows (+ low +row-block+ 1))" contract)
+("a row one short" "src/rows.lisp"
+ "(dotimes (j count)" "(dotimes (j (1- count))" contract)
+("scattered numbers one place off" "src/rows.lisp"
+ "(loop for n of-type index from low below high
+        do (let ((u (aref br n))" "(loop for n of-type index from low below high
+        do (let ((u (aref br low))" contract)
+("the last pivot is as good as the largest" "src/rows.lisp"
+ "(when (> square best) (setf best square place i))" "(when (>= square best) (setf best square place i))" contract)
+("the next pivot is sought in one row" "src/factors.lisp"
+ "(setf best square next-row i next-column (- place row))" "(setf next-row i next-column (- place row))" contract)
+("the largest entry by its square alone" "src/matrices.lisp"
+ "(if (< 1d-140 (max (largest-part re) (largest-part im)) 1d140)" "(if (< 0 (max (largest-part re) (largest-part im)) 1d140)" contract)

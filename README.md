@@ -13,7 +13,7 @@ that lose energy and coherence to their surroundings while they evolve. It puts 
 clock inside the gate. Where a circuit simulator applies noise between ideal gates,
 this library works out what the noise does while the pulse is still playing.
 
-**Status: version 0.4.0.** See the [changelog](CHANGELOG.md), and the [roadmap](ROADMAP.md) for what comes next.
+**Status: version 0.5.0.** See the [changelog](CHANGELOG.md), and the [roadmap](ROADMAP.md) for what comes next.
 
 ## What it does
 
@@ -28,6 +28,7 @@ this library works out what the noise does while the pulse is still playing.
 - **[Pulses](docs/control.md)** that make a system reach a state, a gate or a channel, by the gradient (GRAPE) or by a direct search (CRAB).
 - **[Noise channels](docs/channels.md)** of a driven gate, also as exact rational weights and matrices, the form
   that [open-blackfire](https://github.com/thephoeron/open-blackfire) takes.
+- **[Threads](docs/parallel.md)**, if you want them, for the long loops, with the same results to the last bit.
 
 It is for systems of up to about a hundred levels. Long chains that are too large to keep whole belong in
 [cl-dmrg](https://github.com/thephoeron/cl-dmrg).
@@ -69,7 +70,8 @@ git clone https://github.com/thephoeron/cl-oqs.git ~/quicklisp/local-projects/cl
 ```
 
 The package `cl-oqs` exports everything. `(asdf:test-system "cl-oqs")` runs the tests, which need
-[cl-falsify](https://github.com/thephoeron/cl-falsify) from the Quicklisp dist of 2026-12-26 or later.
+[cl-falsify](https://github.com/thephoeron/cl-falsify) from the Quicklisp dist of 2026-12-26 or later. The optional system
+`cl-oqs/parallel` needs [lparallel](https://lparallel.org/), from Quicklisp too, and has tests of its own.
 
 ## Stable surface
 

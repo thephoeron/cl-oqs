@@ -203,9 +203,14 @@ of the runs have jumped."
       (multiple-value-bind (column times)
           (%check-run 'trajectory-means generator vector times start seed 0 tolerance step-limit)
         (let ((total (make-sums (length times) (length observables) (length (%jumps generator)))))
-          (loop for first from 0 below runs by +group-size+
-                do (%add-sums total (%sums-of-group generator column start times observables seed first
-                                                    (min +group-size+ (- runs first)) tolerance step-limit)))
+          (loop for sums across (map-tasks (lambda (group)
+                                             (let ((first (* group +group-size+)))
+                                               (%sums-of-group generator column start times observables seed first
+                                                               (min +group-size+ (- runs first)) tolerance step-limit)))
+                                           (ceiling runs +group-size+)
+                                           ;; a run takes hundreds of applications of the generator at least
+                                           (* +group-size+ 1000 (generator-dimension generator)))
+                do (%add-sums total sums))
           (let ((means (make-array (list (length times) (length observables))))
                 (errors (make-array (list (length times) (length observables)))))
             (dotimes (i (array-total-size means))

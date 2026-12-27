@@ -27,7 +27,7 @@ and of forms that undo it, which are read in the package CL-OQS."
 
 (defun breaks ()
   "The breaks of breaks.sexp."
-  (with-open-file (in (merge-pathnames "tests/tools/breaks.sexp" (uiop:getcwd)) :external-format :utf-8)
+  (with-open-file (in (merge-pathnames "tests/tools/breaks.sexp" (uiop:getcwd)) :element-type 'character :external-format :utf-8)
     (let ((*package* (find-package '#:cl-oqs/tests)))
       (loop for (description file old new . suites) = (read in nil)
             while description
@@ -57,6 +57,14 @@ and of forms that undo it, which are read in the package CL-OQS."
       (with-input-from-string (in text)
         (loop for form = (read in nil in) until (eq form in) do (eval form))))))
 
+(defun redefine (text package file)
+  "Evaluate TEXT, a definition of FILE.  The functions of src/rows.lisp are inline, so what calls them is made again too."
+  (evaluate text package)
+  (when (string= file "src/rows.lisp")
+    (handler-bind ((warning #'muffle-warning))
+      (dolist (caller '("src/matrices.lisp" "src/factors.lisp"))
+        (load (merge-pathnames caller (uiop:getcwd)))))))
+
 (defun fails-p (test)
   "True when the test called TEST fails or doesn't end within 20 seconds.  It runs on a thread of its own, since cl-falsify would
 take a timeout for one failed trial and go on with the next."
@@ -85,11 +93,11 @@ take a timeout for one failed trial and go on with the next."
         (let ((at (search (break-in-old break) text)))
           (unwind-protect
                (progn
-                 (evaluate (concatenate 'string (subseq text 0 at) (break-in-new break)
+                 (redefine (concatenate '(simple-array character (*)) (subseq text 0 at) (break-in-new break)
                                         (subseq text (+ at (length (break-in-old break)))))
-                           package)
+                           package (break-in-file break))
                  (falsified-in (break-in-suites break)))
-            (evaluate text package))))))
+            (redefine text package (break-in-file break)))))))
 
 (defun every-test ()
   "The names of the tests of the library."

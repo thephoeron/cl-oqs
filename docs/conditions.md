@@ -29,6 +29,9 @@ graph BT
   leaked-weight --> oqs-error
   no-such-source --> oqs-error
   not-converged --> oqs-error
+  oqs-warning --> oqs-condition
+  oqs-warning --> warning
+  no-threads --> oqs-warning
 ```
 
 | Condition | What to do about it |
@@ -44,3 +47,4 @@ graph BT
 | `leaked-weight` | Say what becomes of [what leaks](channels.md#leakage) |
 | `no-such-source` | The light has more in it than a main photon and one extra. Use the [figures](sources.md) themselves |
 | `not-converged` | Give a larger `:dimension` or `:limit`, or a larger tolerance |
+| `no-threads` | A warning. This Lisp has no [threads](parallel.md) for the library, and the results are the same |

@@ -3,6 +3,13 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
 the [stable surface](README.md#stable-surface) promises.
 
+## 0.5.0
+
+- The solvers do the same work in less time, with the same results. [The times](benchmarks/README.md#before-and-after-050) say by how much.
+- The optional system `cl-oqs/parallel`: `with-workers` runs trajectories, the frequencies of a spectrum, the slices of a pulse and the
+  products of large matrices on several threads, by lparallel. The results have the same bits with any number of threads.
+- The warning `no-threads`, on a Lisp where lparallel doesn't load, and `oqs-warning`, the root of warnings.
+
 ## 0.4.0
 
 - `:method :exponential-action`: exponentials applied to a state in a Krylov space, for stiff systems that are too large for the

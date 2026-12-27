@@ -7,6 +7,7 @@
 ;;;; The packages of CL-OQS.
 ;;;;
 ;;;;   cl-oqs/conditions   what the library signals; CL-OQS exports all of it too
+;;;;   cl-oqs/tasks        internal: loops whose steps may be computed in any order
 ;;;;   cl-oqs/matrices     internal: all of the linear algebra, behind a contract
 ;;;;   cl-oqs/random       internal: random numbers, a source for each run
 ;;;;   cl-oqs/integrators  internal: Runge-Kutta steps, which know no physics
@@ -61,12 +62,26 @@
            #:not-converged
            #:not-converged-residual
            #:not-converged-tolerance
-           #:not-converged-steps))
+           #:not-converged-steps
+           #:oqs-warning
+           #:no-threads
+           #:no-threads-requested))
 (setf (documentation (find-package '#:cl-oqs/conditions) t)
       "The condition hierarchy of CL-OQS, shared by its packages.")
 
+(defpackage #:cl-oqs/tasks
+  (:use #:cl)
+  (:export #:*runner*
+           #:*least-work*
+           #:runner-workers
+           #:run-tasks
+           #:map-tasks
+           #:mapcar-tasks))
+(setf (documentation (find-package '#:cl-oqs/tasks) t)
+      "Internal: loops whose steps may be computed in any order.")
+
 (defpackage #:cl-oqs/matrices
-  (:use #:cl #:cl-oqs/conditions)
+  (:use #:cl #:cl-oqs/conditions #:cl-oqs/tasks)
   (:export ;; numbers that are too small
            #:without-underflow
            ;; the kinds of matrix
@@ -171,7 +186,7 @@ nothing outside this package sees.  Internal to the library.")
       "Searches for the least value of a function.  Internal to the library.")
 
 (defpackage #:cl-oqs
-  (:use #:cl #:cl-oqs/conditions #:cl-oqs/matrices)
+  (:use #:cl #:cl-oqs/conditions #:cl-oqs/tasks #:cl-oqs/matrices)
   (:import-from #:cl-oqs/integrators
                 #:integrate)
   (:import-from #:cl-oqs/random
@@ -226,6 +241,9 @@ nothing outside this package sees.  Internal to the library.")
            #:not-converged-residual
            #:not-converged-tolerance
            #:not-converged-steps
+           #:oqs-warning
+           #:no-threads
+           #:no-threads-requested
            ;; spaces and operators
            #:hilbert-space
            #:space-dimension

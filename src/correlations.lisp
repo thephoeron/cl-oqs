@@ -117,11 +117,12 @@ A generator that changes in time is taken as it is at TIME."
            (amplitude (matrix-trace taking))
            (right (reshaped (combination (list -1 amplitude) (list taking steady)) (* size size) 1))
            (matrix (%without-steady-part (%superoperator generator (or time 0) exact) steady))
-           (values (loop for frequency in frequencies
-                         for value = (%resolvent-trace matrix frequency right observable)
-                         do (unless value
-                              (%refuse 'emission-spectrum 'frequencies frequency
-                                       "a frequency at which the system doesn't swing for ever"))
-                         collect (* 2 (realpart value)))))
+           (values (mapcar-tasks (lambda (frequency)
+                                   (let ((value (%resolvent-trace matrix frequency right observable)))
+                                     (unless value
+                                       (%refuse 'emission-spectrum 'frequencies frequency
+                                                "a frequency at which the system doesn't swing for ever"))
+                                     (* 2 (realpart value))))
+                                 frequencies (expt size 6))))
       (values (coerce values 'vector)
               (realpart (* amplitude (conjugate amplitude)))))))

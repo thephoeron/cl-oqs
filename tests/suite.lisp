@@ -26,3 +26,4 @@
 (defsuite optimisers :parent all :documentation "Searches for the least value of a function.")
 (defsuite control :parent all :documentation "Pulses that make a system do what is wanted.")
 (defsuite large-steps :parent all :documentation "Methods for larger systems.")
+(defsuite tasks :parent all :documentation "Loops whose steps may be done in any order.")

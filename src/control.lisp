@@ -300,7 +300,8 @@ sum of the cost of the goal and the penalty.  The second value is the first of t
 the third is a list with the derivatives by the weights of each exponent but the first of them, that of the drift."
   (let* ((goal (control-problem-goal problem)) (count (length weights)) (penalty (/ (%penalty problem) count))
          (exponents (loop for list in weights collect (%exponent problem list)))
-         (factors (mapcar #'exponential exponents)) (before '()) (off '()) (x (%start problem)) (total 0))
+         (work (* 10 (expt (matrix-rows (first exponents)) 3)))
+         (factors (mapcar-tasks #'exponential exponents work)) (before '()) (off '()) (x (%start problem)) (total 0))
     (dolist (factor factors)
       (push x before)
       (setf x (product factor x))
@@ -311,18 +312,20 @@ the third is a list with the derivatives by the weights of each exponent but the
     (multiple-value-bind (cost derivative) (%judge goal problem x)
       (values (+ cost total) cost
               (when gradient
-                (loop with result = '()
+                (loop with jobs = '()
                       with back = (dense-of (floating derivative))
                       for exponent in (reverse exponents)
                       for factor in (reverse factors)
                       for x in before
                       do (when off (setf back (combination '(1 1) (list back (pop off)))))
-                         (let ((change (nth-value 1 (exponential-derivative exponent (product x (adjoint back))))))
-                           (push (loop for part in (rest (%exponent-parts problem))
-                                       collect (realpart (trace-of-product change part)))
-                                 result))
+                         (push (list exponent x back) jobs)
                          (setf back (product (adjoint factor) back))
-                      finally (return result)))))))
+                      finally (return (mapcar-tasks (lambda (job)
+                                                      (destructuring-bind (exponent x back) job
+                                                        (let ((change (nth-value 1 (exponential-derivative exponent (product x (adjoint back))))))
+                                                          (loop for part in (rest (%exponent-parts problem))
+                                                                collect (realpart (trace-of-product change part))))))
+                                                    jobs (* 3 work)))))))))
 
 ;;; ------------------------------------------------------------------
 ;;; Pulses

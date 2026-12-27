@@ -21,7 +21,7 @@
 
 (defun file-lines (name)
   "The lines of the file NAME, without the CR of a CR LF."
-  (with-open-file (in (merge-pathnames name (uiop:getcwd)) :external-format :utf-8)
+  (with-open-file (in (merge-pathnames name (uiop:getcwd)) :element-type 'character :external-format :utf-8)
     (loop for line = (read-line in nil) while line collect (string-right-trim '(#\Return) line))))
 
 (defun groups (package)
@@ -138,7 +138,7 @@ page is made from the docstrings by [reference.lisp](../tests/tools/reference.li
 
 (defun page-text (package introduction)
   "The page for PACKAGE after INTRODUCTION, a string."
-  (with-output-to-string (out) (write-page out package introduction)))
+  (with-output-to-string (out nil :element-type 'character) (write-page out package introduction)))
 
 (let ((exported (loop for symbol being the external-symbols of '#:cl-oqs collect symbol)))
   (loop for (package file introduction) in *pages*
@@ -149,7 +149,7 @@ page is made from the docstrings by [reference.lisp](../tests/tools/reference.li
            (if (uiop:getenvp "CHECK")
                (unless (equal (file-lines file) (uiop:split-string (string-right-trim '(#\Newline) page) :separator '(#\Newline)))
                  (complain "~A isn't what the docstrings say.  Run this file without CHECK." file))
-               (with-open-file (out (merge-pathnames file (uiop:getcwd)) :direction :output :if-exists :supersede
+               (with-open-file (out (merge-pathnames file (uiop:getcwd)) :direction :output :element-type 'character :if-exists :supersede
                                                                          :external-format :utf-8)
                  (write-string page out))))
   (let ((difference (set-exclusive-or (stable-names) (mapcar #'string-downcase cl-oqs/tests::*stable-symbols*)

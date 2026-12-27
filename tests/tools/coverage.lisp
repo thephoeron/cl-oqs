@@ -20,7 +20,7 @@
 
 (defun page-lines (page)
   "The lines of the file PAGE."
-  (with-open-file (in page :external-format :latin-1)
+  (with-open-file (in page :element-type 'character :external-format :latin-1)
     (loop for line = (read-line in nil) while line collect line)))
 
 (defun missed-lines (lines)

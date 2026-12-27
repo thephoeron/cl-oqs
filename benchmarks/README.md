@@ -80,7 +80,7 @@ For the source, none of the three has the figures ready-made. Take the integral 
 any rule for a pulse that is 0 at both ends, and that over the delay by Gauss's rule with 8 nodes on 16 panels up to a delay of 4 and 8
 more up to 20.
 
-## Results of 0.4.0
+## Results of 0.5.0
 
 The largest difference between a number of CL-OQS and the same one of the other library, over all sizes, with relative
 tolerances of 1e-10 on both sides. For the trajectories it is in standard errors of the difference, over 20 numbers for each size
@@ -111,7 +111,7 @@ e^{-18}, makes the 4e-9 in the last row.
 | `oscillator-by-actions` | 4e-11 | 6e-11 | 6e-11 |
 | `oscillator-by-kraus` | 4e-11 | 6e-11 | 6e-11 |
 
-## Times of 0.4.0
+## Times of 0.5.0
 
 Measured on 2026-12-27 on one thread of an Intel Xeon at 2.3 GHz, a virtual machine with nothing else running: CL-OQS on
 SBCL 2.6.11, QuTiP 5.4.0, QuantumOptics.jl 1.2.10 and QuantumToolbox.jl 0.52.0. Each cell has the time at a relative tolerance of 1e-6, and
@@ -119,41 +119,41 @@ the largest error that came out, against the same library at 1e-11. For the traj
 
 | Problem | Size | CL-OQS | QuTiP | QuantumOptics.jl | QuantumToolbox.jl |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `cavity` | 20 | 5.7 ms, 1e-8 | 11.8 ms, 6e-8 | 2.1 ms, 5e-9 | 2.2 ms, 5e-9 |
-| `cavity` | 40 | 34.7 ms, 1e-8 | 70.9 ms, 1e-7 | 13.7 ms, 8e-9 | 15.0 ms, 8e-9 |
-| `cavity` | 80 | 0.25 s, 3e-8 | 0.40 s, 3e-7 | 93.5 ms, 9e-9 | 0.11 s, 9e-9 |
-| `cavity-in-time` | 20 | 38.7 ms, 8e-10 | 23.4 ms, 9e-8 | 28.9 ms, 6e-10 | 26.9 ms, 6e-10 |
-| `cavity-in-time` | 40 | 0.14 s, 1e-9 | 0.12 s, 2e-7 | 81.9 ms, 7e-10 | 93.1 ms, 7e-10 |
-| `jaynes-cummings` | 10 | 7.1 ms, 4e-7 | 8.6 ms, 2e-7 | 2.1 ms, 2e-7 | 1.9 ms, 2e-7 |
-| `jaynes-cummings` | 20 | 40.8 ms, 6e-7 | 35.6 ms, 8e-7 | 11.0 ms, 4e-7 | 10.1 ms, 4e-7 |
-| `jaynes-cummings` | 40 | 0.33 s, 5e-7 | 0.22 s, 9e-7 | 95.5 ms, 4e-7 | 0.13 s, 4e-7 |
-| `jaynes-cummings-steady` | 5 | 1.7 ms | 0.72 ms | 8.7 ms | 0.20 ms |
-| `jaynes-cummings-steady` | 10 | 53.0 ms | 1.1 ms | 0.18 s | 0.73 ms |
-| `particle` | 20 | 78.7 ms, 4e-10 | 0.72 s, 9e-9 | 10.5 ms, 1e-9 | 0.11 s, 1e-9 |
-| `particle` | 40 | 2.20 s, 2e-7 | 65 s, 3e-6 | 0.21 s, 2e-7 | 8.85 s, 2e-7 |
-| `oscillator` | 20 | 10.4 ms, 1e-8 | 20.6 ms, 3e-10 | 3.6 ms, 1e-8 | 3.4 ms, 1e-8 |
-| `oscillator` | 50 | 0.16 s, 8e-9 | 0.24 s, 9e-10 | 49.5 ms, 3e-9 | 41.9 ms, 3e-9 |
-| `oscillator-steady` | 10 | 1.8 ms | 0.56 ms | 10.8 ms | 0.28 ms |
-| `oscillator-steady` | 20 | 55.0 ms | 1.3 ms | 0.19 s | 1.3 ms |
-| `oscillator-trajectories` | 20 | 0.30 s, 2e-1 | 0.67 s, 2e-1 | 0.26 s, 2e-1 | 90.6 ms, 2e-1 |
-| `oscillator-trajectories` | 50 | 0.50 s, 2e-1 | 0.81 s, 2e-1 | 0.19 s, 2e-1 | 0.13 s, 2e-1 |
+| `cavity` | 20 | 4.5 ms, 1e-8 | 11.8 ms, 6e-8 | 2.1 ms, 5e-9 | 2.2 ms, 5e-9 |
+| `cavity` | 40 | 28.6 ms, 1e-8 | 70.9 ms, 1e-7 | 13.7 ms, 8e-9 | 15.0 ms, 8e-9 |
+| `cavity` | 80 | 0.20 s, 3e-8 | 0.40 s, 3e-7 | 93.5 ms, 9e-9 | 0.11 s, 9e-9 |
+| `cavity-in-time` | 20 | 29.7 ms, 8e-10 | 23.4 ms, 9e-8 | 28.9 ms, 6e-10 | 26.9 ms, 6e-10 |
+| `cavity-in-time` | 40 | 0.11 s, 1e-9 | 0.12 s, 2e-7 | 81.9 ms, 7e-10 | 93.1 ms, 7e-10 |
+| `jaynes-cummings` | 10 | 5.9 ms, 4e-7 | 8.6 ms, 2e-7 | 2.1 ms, 2e-7 | 1.9 ms, 2e-7 |
+| `jaynes-cummings` | 20 | 34.0 ms, 6e-7 | 35.6 ms, 8e-7 | 11.0 ms, 4e-7 | 10.1 ms, 4e-7 |
+| `jaynes-cummings` | 40 | 0.28 s, 5e-7 | 0.22 s, 9e-7 | 95.5 ms, 4e-7 | 0.13 s, 4e-7 |
+| `jaynes-cummings-steady` | 5 | 1.5 ms | 0.72 ms | 8.7 ms | 0.20 ms |
+| `jaynes-cummings-steady` | 10 | 29.7 ms | 1.1 ms | 0.18 s | 0.73 ms |
+| `particle` | 20 | 49.6 ms, 4e-10 | 0.72 s, 9e-9 | 10.5 ms, 1e-9 | 0.11 s, 1e-9 |
+| `particle` | 40 | 1.44 s, 2e-7 | 65 s, 3e-6 | 0.21 s, 2e-7 | 8.85 s, 2e-7 |
+| `oscillator` | 20 | 8.3 ms, 1e-8 | 20.6 ms, 3e-10 | 3.6 ms, 1e-8 | 3.4 ms, 1e-8 |
+| `oscillator` | 50 | 0.13 s, 8e-9 | 0.24 s, 9e-10 | 49.5 ms, 3e-9 | 41.9 ms, 3e-9 |
+| `oscillator-steady` | 10 | 1.6 ms | 0.56 ms | 10.8 ms | 0.28 ms |
+| `oscillator-steady` | 20 | 34.0 ms | 1.3 ms | 0.19 s | 1.3 ms |
+| `oscillator-trajectories` | 20 | 0.28 s, 2e-1 | 0.67 s, 2e-1 | 0.26 s, 2e-1 | 90.6 ms, 2e-1 |
+| `oscillator-trajectories` | 50 | 0.48 s, 2e-1 | 0.81 s, 2e-1 | 0.19 s, 2e-1 | 0.13 s, 2e-1 |
 | `gate` | 2 | 1.0 ms, 7e-9 | 2.0 ms, 8e-7 | none | none |
-| `jaynes-cummings-pairs` | 4 | 2.9 ms, 2e-7 | 3.3 ms, 2e-7 | 0.75 ms, 1e-7 | 0.46 ms, 1e-7 |
-| `jaynes-cummings-pairs` | 10 | 13.0 ms, 5e-7 | 9.9 ms, 3e-7 | 3.1 ms, 4e-7 | 2.7 ms, 4e-7 |
-| `jaynes-cummings-pairs` | 20 | 74.7 ms, 1e-6 | 41.9 ms, 1e-6 | 14.2 ms, 7e-7 | 12.4 ms, 7e-7 |
+| `jaynes-cummings-pairs` | 4 | 2.4 ms, 2e-7 | 3.3 ms, 2e-7 | 0.75 ms, 1e-7 | 0.46 ms, 1e-7 |
+| `jaynes-cummings-pairs` | 10 | 10.7 ms, 5e-7 | 9.9 ms, 3e-7 | 3.1 ms, 4e-7 | 2.7 ms, 4e-7 |
+| `jaynes-cummings-pairs` | 20 | 62.0 ms, 1e-6 | 41.9 ms, 1e-6 | 14.2 ms, 7e-7 | 12.4 ms, 7e-7 |
 | `jaynes-cummings-spectrum` | 3 | 1.4 ms | 1.7 ms | none | 0.58 ms |
-| `jaynes-cummings-spectrum` | 8 | 0.13 s | 60.7 ms | none | 55.8 ms |
-| `source` | 2 | 0.42 s, 2e-9 | 1.34 s, 1e-6 | 50.5 ms, 2e-7 | 0.13 s, 6e-8 |
+| `jaynes-cummings-spectrum` | 8 | 89.3 ms | 60.7 ms | none | 55.8 ms |
+| `source` | 2 | 0.43 s, 2e-9 | 1.34 s, 1e-6 | 50.5 ms, 2e-7 | 0.13 s, 6e-8 |
 | `slices` | 3 | 1.3 ms, 2e-8 | 37.2 ms, 1e-6 | 1.7 ms, 3e-9 | 0.98 ms, 3e-9 |
-| `slices` | 5 | 10.2 ms, 2e-9 | 39.3 ms, 1e-6 | 2.2 ms, 6e-10 | 1.9 ms, 6e-10 |
-| `jaynes-cummings-iterated` | 5 | 1.0 ms | 1.1 ms, 6e-16 | 0.09 ms, 1e-11 | 0.08 ms, 3e-9 |
-| `jaynes-cummings-iterated` | 10 | 6.9 ms | 1.6 ms, 3e-16 | 0.46 ms, 1e-7 | 0.28 ms, 1e-8 |
-| `jaynes-cummings-iterated` | 25 | 0.15 s | 4.3 ms, 6e-7 | 6.3 ms, 4e-7 | 1.7 ms, 1e-9 |
-| `jaynes-cummings-iterated` | 50 | 0.59 s | 15.1 ms, 5e-8 | 48.4 ms, 2e-5 | 6.5 ms, 2e-7 |
-| `oscillator-by-actions` | 8 | 10.2 ms, 6e-9 | none | none | none |
-| `oscillator-by-actions` | 20 | 41.6 ms, 4e-8 | 20.6 ms, 3e-10 | 3.6 ms, 1e-8 | 3.4 ms, 1e-8 |
-| `oscillator-by-actions` | 50 | 0.51 s, 7e-9 | 0.24 s, 9e-10 | 49.5 ms, 3e-9 | 41.9 ms, 3e-9 |
-| `oscillator-by-kraus` | 8 | 0.22 s, 3e-7 | none | none | none |
+| `slices` | 5 | 8.7 ms, 2e-9 | 39.3 ms, 1e-6 | 2.2 ms, 6e-10 | 1.9 ms, 6e-10 |
+| `jaynes-cummings-iterated` | 5 | 0.97 ms | 1.1 ms, 6e-16 | 0.09 ms, 1e-11 | 0.08 ms, 3e-9 |
+| `jaynes-cummings-iterated` | 10 | 5.9 ms | 1.6 ms, 3e-16 | 0.46 ms, 1e-7 | 0.28 ms, 1e-8 |
+| `jaynes-cummings-iterated` | 25 | 0.12 s | 4.3 ms, 6e-7 | 6.3 ms, 4e-7 | 1.7 ms, 1e-9 |
+| `jaynes-cummings-iterated` | 50 | 0.50 s | 15.1 ms, 5e-8 | 48.4 ms, 2e-5 | 6.5 ms, 2e-7 |
+| `oscillator-by-actions` | 8 | 8.7 ms, 6e-9 | none | none | none |
+| `oscillator-by-actions` | 20 | 34.7 ms, 4e-8 | 20.6 ms, 3e-10 | 3.6 ms, 1e-8 | 3.4 ms, 1e-8 |
+| `oscillator-by-actions` | 50 | 0.40 s, 7e-9 | 0.24 s, 9e-10 | 49.5 ms, 3e-9 | 41.9 ms, 3e-9 |
+| `oscillator-by-kraus` | 8 | 0.19 s, 3e-7 | none | none | none |
 
 - CL-OQS and QuantumOptics.jl keep the state as a matrix and work with products of matrices. QuTiP and QuantumToolbox.jl make one
   matrix on states. For the particle, whose momentum is a full matrix, that one is large and has few zeros.
@@ -164,8 +164,44 @@ the largest error that came out, against the same library at 1e-11. For the traj
   takes many times as long here, and memory that grows with the square of the dimension only.
 - `oscillator-by-actions` and `oscillator-by-kraus` are there for their results. The other libraries' times beside them are those of `oscillator`,
   which their usual solvers and that of CL-OQS do faster: it isn't stiff.
-- Against 0.3.0, run problem by problem in the same session, no time grew by more than 2 percent.
-- Speed is the subject of [version 0.5.0](../ROADMAP.md#050-speed).
+- What changed against 0.4.0 is [below](#before-and-after-050).
+
+## Before and after 0.5.0
+
+Version 0.5.0 changed how the solvers compute and nothing in what: the plain loops are still in [the tests](../tests/untuned.lisp), which hold
+the tuned ones to the same bits. A profile of 0.4.0 had shown where the time went:
+
+| Solver | Most of its time |
+| --- | --- |
+| Steady states, spectra | 55 to 65 percent in looking for the largest pivot, after each step of the elimination. The search now runs along with it, row by row, while the row is in the cache |
+| Runge-Kutta steps, actions of exponentials | Products of a dense and a sparse matrix, and sums of states. Both now go through a few loops over rows whose types and bounds are settled before they start |
+| Channels, pulses | Products of dense matrices, now in blocks that stay in the cache |
+| Trajectories | Little matrices and the random numbers, where little is left to gain |
+
+The times, one version after the other for each problem, and SBCL's over all problems:
+
+| Problem | Size | SBCL | Clozure CL 1.14 | ECL 21.2.1 | CMUCL 21f |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `cavity` | 80 | 0.25 → 0.20 s | 1.42 → 0.94 s | 31.3 → 6.5 s | 1.76 → 1.46 s |
+| `jaynes-cummings-steady` | 10 | 51 → 30 ms | 133 → 93 ms | 778 → 171 ms | 140 → 80 ms |
+| `jaynes-cummings-spectrum` | 8 | 130 → 89 ms | 316 → 236 ms | 2.13 → 0.68 s | 390 → 250 ms |
+| `particle` | 40 | 2.21 → 1.44 s | | | |
+| `oscillator-by-actions` | 50 | 0.54 → 0.40 s | | | |
+| All others of 20 levels or more | | 6 to 38 percent less | | | |
+
+The smaller problems take from 30 percent less to 3 percent more. ABCL, CLISP and Clasp take too long for the benchmark.
+
+**Threads.** [cl-oqs/parallel](../docs/parallel.md) on SBCL, on this machine with 4 virtual processors, the best of four runs:
+
+| Loop | 1 thread | 2 threads | 4 threads |
+| --- | ---: | ---: | ---: |
+| 4096 trajectories of a driven oscillator with 20 levels | 0.39 s | 1.4 times as fast | 2.6 times |
+| A spectrum at 16 frequencies, 16 levels | 0.18 s | 1.3 times | 1.9 times |
+| The gradient of a pulse with 100 slices, 5 levels, with a jump | 0.35 s | 1.4 times | 1.8 times |
+| The channel of a generator whose matrix is full, 16 levels | 0.25 s | 1.4 times | 1.9 times |
+| The same with a matrix that is mostly zeros, 20 levels | 0.11 s | 1.1 times | 0.9 times |
+
+A garbage collection stops all threads on SBCL, and only the products of a channel run on them, not the elimination between them.
 
 ## The search for a pulse
 

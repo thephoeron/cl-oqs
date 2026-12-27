@@ -332,6 +332,26 @@ not-converged-steps condition
 The number of steps that were taken.
 ```
 
+### Condition `oqs-warning`
+
+```text
+The root of the warnings of CL-OQS: the call goes on, but not quite as asked.
+```
+
+### Condition `no-threads`
+
+```text
+Signalled as a warning when a call asks for threads that this Lisp can't have.  The results are the same.
+```
+
+### Generic function `no-threads-requested`
+
+```text
+no-threads-requested condition
+
+The number of threads that was asked for.
+```
+
 ## Spaces and operators
 
 ### Class `hilbert-space`

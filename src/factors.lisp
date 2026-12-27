@@ -68,24 +68,24 @@ column J of A Q is column (SVREF COLUMN-ORDER J) of A.  Pivots from RANK on coun
       (dotimes (i (matrix-rows matrix))
         (rotatef (svref entries (+ (* i columns) a)) (svref entries (+ (* i columns) b)))))))
 
+(defun %largest-below (matrix step)
+  "The row, the column and the absolute value of the largest entry of the float MATRIX in its rows and columns from STEP on, or STEP
+twice and 0."
+  (let ((size (matrix-rows matrix)) (re (float-matrix-re matrix)) (im (float-matrix-im matrix)) (row step) (column step) (best 0d0))
+    (declare (type double-vector re im) (type fixnum size row column step) (type double-float best))
+    (loop for i of-type fixnum from step below size
+          for start of-type fixnum = (* i size)
+          do (multiple-value-bind (square place) (largest-square re im (+ start step) (+ start size))
+               (when (> square best)
+                 (setf best square row i column (- place start)))))
+    (values row column (sqrt (the (double-float 0d0) best)))))
+
 (defgeneric %find-pivot (matrix step)
   (:documentation "The row and the column of the pivot to take from the rows and columns of
 the square dense MATRIX from STEP on, and its size, which is 0 when all entries there are 0.")
   (:method ((matrix float-matrix) step)
     "The entry of largest absolute value."
-    (let ((size (matrix-rows matrix))
-          (re (float-matrix-re matrix)) (im (float-matrix-im matrix))
-          (row step) (column step) (best 0d0))
-      (declare (type double-vector re im) (type fixnum size row column step)
-               (type double-float best))
-      (loop for i of-type fixnum from step below size
-            do (loop for j of-type fixnum from step below size
-                     do (let* ((place (+ (the fixnum (* i size)) j))
-                               (square (+ (* (aref re place) (aref re place))
-                                          (* (aref im place) (aref im place)))))
-                          (when (> square best)
-                            (setf best square row i column j)))))
-      (values row column (sqrt best))))
+    (%largest-below matrix step))
   (:method ((matrix exact-matrix) step)
     "The first entry that isn't 0, row by row."
     (let ((size (matrix-rows matrix)) (entries (exact-matrix-entries matrix)))
@@ -98,16 +98,17 @@ the square dense MATRIX from STEP on, and its size, which is 0 when all entries 
 
 (defgeneric %eliminate (matrix step)
   (:documentation "Clear the column STEP of the square dense MATRIX below its pivot, and keep
-the factors there.")
+the factors there.  Returns the values of %FIND-PIVOT for the next step.")
   (:method ((matrix float-matrix) step)
     "In floats."
     (let* ((size (matrix-rows matrix))
            (re (float-matrix-re matrix)) (im (float-matrix-im matrix))
            (pivot-row (* step size))
            (inverse (/ (complex (aref re (+ pivot-row step)) (aref im (+ pivot-row step)))))
-           (u (realpart inverse)) (v (imagpart inverse)))
-      (declare (type double-vector re im) (type fixnum size step pivot-row)
-               (type double-float u v))
+           (u (realpart inverse)) (v (imagpart inverse))
+           (next-row (1+ step)) (next-column (1+ step)) (best 0d0))
+      (declare (type double-vector re im) (type fixnum size step pivot-row next-row next-column)
+               (type double-float u v best))
       (loop for i of-type fixnum from (1+ step) below size
             do (let* ((row (* i size))
                       (place (+ row step))
@@ -117,10 +118,12 @@ the factors there.")
                  (setf (aref re place) x
                        (aref im place) y)
                  (unless (and (zerop x) (zerop y))
-                   (loop for j of-type fixnum from (1+ step) below size
-                         do (let ((c (aref re (+ pivot-row j))) (d (aref im (+ pivot-row j))))
-                              (decf (aref re (+ row j)) (- (* x c) (* y d)))
-                              (decf (aref im (+ row j)) (+ (* x d) (* y c))))))))))
+                   (add-row re im (1+ place) (- x) (- y) re im (+ pivot-row step 1) (- size step 1)))
+                 ;; the search for the next pivot costs less while the row is still in the cache
+                 (multiple-value-bind (square place) (largest-square re im (1+ place) (+ row size))
+                   (when (> square best)
+                     (setf best square next-row i next-column (- place row))))))
+      (values next-row next-column (sqrt (the (double-float 0d0) best)))))
   (:method ((matrix exact-matrix) step)
     "In rationals."
     (let* ((size (matrix-rows matrix))
@@ -133,7 +136,8 @@ the factors there.")
                (unless (zerop factor)
                  (loop for j from (1+ step) below size
                        do (decf (svref entries (+ row j))
-                                (* factor (svref entries (+ (* step size) j))))))))))
+                                (* factor (svref entries (+ (* step size) j)))))))
+      (%find-pivot matrix (1+ step)))))
 
 (defun factorise (matrix &key (tolerance (* 16 (matrix-rows matrix) double-float-epsilon)))
   "The FACTORISATION of the square MATRIX.  Each pivot in floats is the largest entry that is
@@ -145,21 +149,21 @@ was.  In rationals only a pivot of 0 stops it, and both are NIL."
          (exact (exact-p matrix))
          (rows (%counting size))
          (columns (%counting size))
-         (first nil)
          (kept nil))
-    (dotimes (step size (%factorisation size work rows columns size kept (if exact nil 0d0)))
-      (multiple-value-bind (row column pivot) (%find-pivot work step)
-        (when (null first) (setf first pivot))
-        (when (if exact (zerop pivot) (<= pivot (* tolerance first)))
-          (return (%factorisation size work rows columns step kept (if exact nil pivot))))
-        (unless exact (setf kept pivot))
-        (unless (= row step)
-          (%swap-rows work row step)
-          (rotatef (svref rows row) (svref rows step)))
-        (unless (= column step)
-          (%swap-columns work column step)
-          (rotatef (svref columns column) (svref columns step)))
-        (%eliminate work step)))))
+    (multiple-value-bind (row column pivot) (%find-pivot work 0)
+      (loop with first = pivot
+            for step below size
+            do (when (if exact (zerop pivot) (<= pivot (* tolerance first)))
+                 (return (%factorisation size work rows columns step kept (if exact nil pivot))))
+               (unless exact (setf kept pivot))
+               (unless (= row step)
+                 (%swap-rows work row step)
+                 (rotatef (svref rows row) (svref rows step)))
+               (unless (= column step)
+                 (%swap-columns work column step)
+                 (rotatef (svref columns column) (svref columns step)))
+               (setf (values row column pivot) (%eliminate work step))
+            finally (return (%factorisation size work rows columns size kept (if exact nil 0d0)))))))
 
 (defgeneric %subtract-row (target row factors from-row column)
   (:documentation "Subtract from the row ROW of the dense matrix TARGET its row COLUMN times
@@ -174,10 +178,7 @@ the entry of the dense matrix FACTORS in FROM-ROW and COLUMN.")
            (to (* row width)) (from (* column width)))
       (declare (type double-vector re im) (type fixnum width to from) (type double-float x y))
       (unless (and (zerop x) (zerop y))
-        (dotimes (j width)
-          (let ((u (aref re (+ from j))) (v (aref im (+ from j))))
-            (decf (aref re (+ to j)) (- (* x u) (* y v)))
-            (decf (aref im (+ to j)) (+ (* x v) (* y u))))))))
+        (add-row re im to (- x) (- y) re im from width))))
   (:method ((target exact-matrix) row (factors exact-matrix) from-row column)
     "In rationals."
     (let ((width (matrix-columns target))

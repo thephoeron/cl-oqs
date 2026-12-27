@@ -52,14 +52,6 @@
 ;;; ------------------------------------------------------------------
 ;;; Storage
 
-(deftype double-vector ()
-  "A vector of double-floats, unboxed where the Lisp can."
-  '(simple-array double-float (*)))
-
-(deftype index-vector ()
-  "A vector of indices."
-  '(simple-array fixnum (*)))
-
 (defstruct (matrix (:constructor nil) (:copier nil))
   "A matrix of any kind."
   (rows 0 :type fixnum :read-only t)
@@ -368,10 +360,8 @@ Both hold the same kind of number, and SCALE is a rational number when they are 
     (let ((tr (float-matrix-re target)) (ti (float-matrix-im target))
           (mr (float-matrix-re matrix)) (mi (float-matrix-im matrix)))
       (declare (type double-vector tr ti mr mi))
-      (dotimes (i (length tr) target)
-        (let ((x (aref mr i)) (y (aref mi i)))
-          (incf (aref tr i) (- (* sr x) (* si y)))
-          (incf (aref ti i) (+ (* sr y) (* si x))))))))
+      (add-row tr ti 0 sr si mr mi 0 (length tr))
+      target)))
 
 (defmethod add-scaled ((target float-matrix) scale (matrix float-sparse))
   "Sparse, in floats."
@@ -508,28 +498,43 @@ number, and SCALE is a rational number when they are exact."
   (%check-same-kind target a b)
   (%add-product target scale a b))
 
+(defconstant +row-block+ 16
+  "The number of rows of a dense product that are computed together.")
+
+(defconstant +inner-block+ 32
+  "The number of rows of the second factor of a dense product that are used together, so that they stay in the cache.")
+
+(defun %add-product-rows (target sr si a b low high)
+  "Add SR + i SI times the rows from LOW below HIGH of the product of A and B to those of TARGET, all dense and in floats.  Each entry is
+summed in one order, whatever the blocks are."
+  (declare (type double-float sr si) (type fixnum low high))
+  (let ((tr (float-matrix-re target)) (ti (float-matrix-im target))
+        (ar (float-matrix-re a)) (ai (float-matrix-im a))
+        (br (float-matrix-re b)) (bi (float-matrix-im b))
+        (inner (matrix-columns a)) (columns (matrix-columns b)))
+    (declare (type double-vector tr ti ar ai br bi) (type fixnum inner columns))
+    (loop for first of-type fixnum from 0 below inner by +inner-block+
+          do (loop for i of-type fixnum from low below high
+                   do (loop for k of-type fixnum from first below (min inner (+ first +inner-block+))
+                            do (let* ((from (+ (the fixnum (* i inner)) k))
+                                      (x (- (* sr (aref ar from)) (* si (aref ai from))))
+                                      (y (+ (* sr (aref ai from)) (* si (aref ar from)))))
+                                 (declare (type fixnum from) (type double-float x y))
+                                 (unless (and (zerop x) (zerop y))
+                                   (add-row tr ti (the fixnum (* i columns)) x y br bi (the fixnum (* k columns)) columns))))))))
+
 (defmethod %add-product ((target float-matrix) scale (a float-matrix) (b float-matrix))
-  "Dense by dense, in floats."
+  "Dense by dense, in floats, by blocks of rows, which may be computed at the same time."
   (multiple-value-bind (sr si) (%parts scale)
-    (declare (type double-float sr si))
-    (let ((tr (float-matrix-re target)) (ti (float-matrix-im target))
-          (ar (float-matrix-re a)) (ai (float-matrix-im a))
-          (br (float-matrix-re b)) (bi (float-matrix-im b))
-          (inner (matrix-columns a)) (columns (matrix-columns b)))
-      (declare (type double-vector tr ti ar ai br bi) (type fixnum inner columns))
-      (dotimes (i (matrix-rows a) target)
-        (dotimes (k inner)
-          (let* ((from (+ (the fixnum (* i inner)) k))
-                 (x (- (* sr (aref ar from)) (* si (aref ai from))))
-                 (y (+ (* sr (aref ai from)) (* si (aref ar from))))
-                 (row (* i columns))
-                 (other (* k columns)))
-            (declare (type fixnum from row other) (type double-float x y))
-            (unless (and (zerop x) (zerop y))
-              (dotimes (j columns)
-                (let ((u (aref br (+ other j))) (v (aref bi (+ other j))))
-                  (incf (aref tr (+ row j)) (- (* x u) (* y v)))
-                  (incf (aref ti (+ row j)) (+ (* x v) (* y u))))))))))))
+    (let ((rows (matrix-rows a)))
+      (flet ((block-of-rows (number)
+               (let ((low (* number +row-block+)))
+                 (%add-product-rows target sr si a b low (min rows (+ low +row-block+)))
+                 nil)))
+        (if *runner*
+            (map-tasks #'block-of-rows (ceiling rows +row-block+) (* +row-block+ (matrix-columns a) (matrix-columns b)))
+            (dotimes (number (ceiling rows +row-block+)) (block-of-rows number)))
+        target))))
 
 (defmethod %add-product ((target float-matrix) scale (a float-sparse) (b float-matrix))
   "Sparse by dense, in floats."
@@ -549,10 +554,7 @@ number, and SCALE is a rational number when they are exact."
                        (row (* i columns))
                        (other (* (aref places n) columns)))
                    (declare (type fixnum row other) (type double-float x y))
-                   (dotimes (j columns)
-                     (let ((u (aref br (+ other j))) (v (aref bi (+ other j))))
-                       (incf (aref tr (+ row j)) (- (* x u) (* y v)))
-                       (incf (aref ti (+ row j)) (+ (* x v) (* y u)))))))))))
+                   (add-row tr ti row x y br bi other columns)))))))
 
 (defmethod %add-product ((target float-matrix) scale (a float-matrix) (b float-sparse))
   "Dense by sparse, in floats."
@@ -572,12 +574,7 @@ number, and SCALE is a rational number when they are exact."
                  (y (+ (* sr (aref ai from)) (* si (aref ar from))))
                  (row (* i columns)))
             (declare (type fixnum from row) (type double-float x y))
-            (loop for n of-type fixnum from (aref starts k) below (aref starts (1+ k))
-                  do (let ((u (aref br n)) (v (aref bi n))
-                           (to (+ row (aref places n))))
-                       (declare (type fixnum to))
-                       (incf (aref tr to) (- (* x u) (* y v)))
-                       (incf (aref ti to) (+ (* x v) (* y u)))))))))))
+            (add-scattered tr ti row x y br bi places (aref starts k) (aref starts (1+ k)))))))))
 
 (defmethod %add-product ((target exact-matrix) scale (a matrix) (b matrix))
   "In rationals, with either factor sparse or dense."
@@ -755,12 +752,9 @@ dense matrix A in its place.  Both have the same size and kind."
             for y across (exact-matrix-entries b)
             sum (* (conjugate x) y))
       (let ((ar (float-matrix-re a)) (ai (float-matrix-im a))
-            (br (float-matrix-re b)) (bi (float-matrix-im b))
-            (re 0d0) (im 0d0))
-        (declare (type double-vector ar ai br bi) (type double-float re im))
-        (dotimes (i (length ar) (complex re im))
-          (incf re (+ (* (aref ar i) (aref br i)) (* (aref ai i) (aref bi i))))
-          (incf im (- (* (aref ar i) (aref bi i)) (* (aref ai i) (aref br i))))))))
+            (br (float-matrix-re b)) (bi (float-matrix-im b)))
+        (declare (type double-vector ar ai br bi))
+        (multiple-value-call #'complex (row-inner-product ar ai br bi (length ar))))))
 
 (defun %map-sizes (function matrix)
   "Call FUNCTION with the row, the column and the absolute value, in double-floats, of each
@@ -774,10 +768,14 @@ entry of the dense MATRIX."
 
 (defun largest-entry (matrix)
   "The largest absolute value among the entries of the dense MATRIX, a double-float."
-  (let ((largest 0d0))
-    (%map-sizes (lambda (i j size) (declare (ignore i j)) (setf largest (max largest size)))
-                matrix)
-    largest))
+  (let* ((floats (floating matrix)) (re (float-matrix-re floats)) (im (float-matrix-im floats)))
+    (declare (type double-vector re im))
+    (if (< 1d-140 (max (largest-part re) (largest-part im)) 1d140)
+        (sqrt (the (double-float 0d0) (values (largest-square re im 0 (length re)))))
+        ;; squares would lose digits, or be too large
+        (let ((largest 0d0))
+          (%map-sizes (lambda (i j size) (declare (ignore i j)) (setf largest (max largest size))) floats)
+          largest))))
 
 (defun one-norm (matrix)
   "The largest sum of the absolute values in a column of the dense MATRIX, a double-float."
@@ -825,9 +823,8 @@ dense, in floats and of one size, and TARGET may be BASE.  Returns TARGET."
              (mr (float-matrix-re matrix)) (mi (float-matrix-im matrix)))
         (declare (type double-float weight) (type double-vector mr mi))
         (unless (zerop weight)
-          (dotimes (i (length tr))
-            (incf (aref tr i) (* weight (aref mr i)))
-            (incf (aref ti i) (* weight (aref mi i)))))))))
+          (add-real-row tr weight mr (length tr))
+          (add-real-row ti weight mi (length tr)))))))
 
 (defun error-size (result error a b tolerances)
   "Set the first number of RESULT, a vector of double-floats, to the size of the dense float matrix

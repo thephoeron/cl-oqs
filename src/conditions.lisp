@@ -6,7 +6,7 @@
 
 ;;;; The condition hierarchy.  Every condition that CL-OQS signals is an
 ;;;; OQS-CONDITION, so a caller can handle all of the library's at once.  Errors
-;;;; mean that the call can't go on as asked.
+;;;; mean that the call can't go on as asked, and warnings that it goes on in another way.
 ;;;;
 ;;;;   oqs-condition
 ;;;;     oqs-error
@@ -21,6 +21,10 @@
 ;;;;       several-steady-states
 ;;;;       no-steady-state
 ;;;;       leaked-weight
+;;;;       no-such-source
+;;;;       not-converged
+;;;;     oqs-warning
+;;;;       no-threads
 
 (in-package #:cl-oqs/conditions)
 
@@ -209,3 +213,16 @@ times one extra photon in each pulse."))
              (format stream "~D steps led to a residual of ~S and not to the ~S that was asked for."
                      (not-converged-steps condition) (not-converged-residual condition) (not-converged-tolerance condition))))
   (:documentation "Signalled when an iteration ends before it is as close to the solution as it should be."))
+
+(define-condition oqs-warning (oqs-condition warning)
+  ()
+  (:documentation "The root of the warnings of CL-OQS: the call goes on, but not quite as asked."))
+
+(define-condition no-threads (oqs-warning)
+  ((requested :initarg :requested :reader no-threads-requested
+              :documentation "The number of threads that was asked for."))
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "one thread does the work of the ~D that were asked for, since lparallel doesn't load on this Lisp."
+                     (no-threads-requested condition))))
+  (:documentation "Signalled as a warning when a call asks for threads that this Lisp can't have.  The results are the same."))

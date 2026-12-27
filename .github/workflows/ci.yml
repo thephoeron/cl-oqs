@@ -85,6 +85,13 @@ jobs:
           run-lisp .github/ci/run-tests.lisp 2>&1 | tee test.log
           grep -qx 'CL-OQS-TESTS-PASSED' test.log
 
+      # CLISP and CMUCL run it on one thread, since lparallel doesn't load there.
+      - name: Run the tests of the threads
+        timeout-minutes: 20
+        run: |
+          run-lisp .github/ci/run-parallel-tests.lisp 2>&1 | tee parallel.log
+          grep -qx 'CL-OQS-PARALLEL-TESTS-PASSED' parallel.log
+
       - name: Summarize
         if: always()
         run: |
@@ -92,4 +99,6 @@ jobs:
             grep -m1 '^IMPLEMENTATION:' test.log 2>/dev/null || echo "IMPLEMENTATION: not reached"
             grep -a '^cl-falsify: ' test.log 2>/dev/null | tail -n 1 || true
             if grep -qx 'CL-OQS-TESTS-PASSED' test.log 2>/dev/null; then echo "Result: passed"; else echo "Result: failed"; fi
+            grep -xE 'THREADS-USED|NO-THREADS' parallel.log 2>/dev/null || true
+            if grep -qx 'CL-OQS-PARALLEL-TESTS-PASSED' parallel.log 2>/dev/null; then echo "Threads: passed"; else echo "Threads: failed"; fi
           } >> "$GITHUB_STEP_SUMMARY"
