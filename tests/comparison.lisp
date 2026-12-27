@@ -25,7 +25,8 @@
     (let* ((name (cl-oqs/benchmark:problem-name problem))
            (size (first (cl-oqs/benchmark:problem-sizes problem)))
            (random (search "trajectories" name))
-           (own (cl-oqs/benchmark:solve name size (if random 1d-6 1d-7))))
+           ;; the figures of a photon source are precise enough with less, and take minutes on slow Lisps
+           (own (cl-oqs/benchmark:solve name size (if (or random (string= name "source")) 1d-6 1d-7))))
       (dolist (figure (cl-oqs/benchmark:figures))
         (when (and (string= name (getf figure :problem)) (= size (getf figure :size)))
           (expect (< (cl-oqs/benchmark:difference-from figure own) (if random 5 1d-7))))))))

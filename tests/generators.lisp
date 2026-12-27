@@ -132,8 +132,8 @@ nothing else."))
            (a (drawn-positive prng count count :floats floats))
            (h (drawn-hermitian prng n :floats floats))
            (state (drawn-array prng n n :floats floats)))
-      ;; drawn operators are now and then dependent, and then there is nothing to test
-      (when (= count (plain-rank (table count (* n n) (lambda (i j) (row-major-aref (nth i operators) j))) floats))
+      ;; drawn operators are now and then dependent, and then they are refused
+      (if (= count (plain-rank (table count (* n n) (lambda (i j) (row-major-aref (nth i operators) j))) floats))
         (let ((g (make-generator-from-coefficients h a operators))
               (expected (plain-sum #C(0 -1) (commutator h state))))
           (dotimes (i count)
@@ -144,7 +144,8 @@ nothing else."))
                                           (* -1/2 (aref a i j)) (plain-product square state)
                                           (* -1/2 (aref a i j)) (plain-product state square))))))
           (let ((actual (generator-action g state)))
-            (expect (if floats (close-p actual expected 1d-10) (same-p actual expected)))))))))
+            (expect (if floats (close-p actual expected 1d-10) (same-p actual expected)))))
+          (expect-signals argument-error (make-generator-from-coefficients h a operators))))))
 
 (deftest coefficients-that-make-no-generator
     (:suite generators :claim "A matrix of coefficients with a negative eigenvalue, operators with a trace and dependent operators are each refused in their own way")
