@@ -124,10 +124,11 @@ each pick were taken, and change if it isn't.
 - Scaling and squaring with a Padé approximant.
 - Test against closed forms, and that e^A e^(−A) = 1.
 
-### F1.6 Hermitian eigenvalues
+### F1.6 Hermitian eigenvalues and eigenvectors
 
-- A Jacobi method for Hermitian matrices, for entropies and distances between
-  states.
+- A Jacobi method for Hermitian matrices that returns both. Entropies and
+  distances between states need the values, and M16 needs the vectors too.
+- Test that the vectors are orthonormal and rebuild the matrix.
 
 ### F1.7 Spaces and operators
 
@@ -188,9 +189,14 @@ each pick were taken, and change if it isn't.
   with two and with three factors (D3).
 - Check the combined rates of every step, and take the midpoint exponential
   where one would be negative.
-- Test that the error falls with order 4, and that no channel has a negative
-  Choi eigenvalue beyond rounding, with constant rates and with rates that
-  change.
+- Weigh, in this milestone's plan, testing the finished channel instead, which
+  would keep order 4 where a rate vanishes.
+- Let the caller name the times at which a rate or the drive has a kink or a
+  jump, and end a step there.
+- Test that the error falls with order 4 when no step takes the midpoint, and
+  with order 3 when some do.
+- Test that no channel has a negative Choi eigenvalue beyond rounding, with
+  constant rates and with rates that change.
 - A check on request that a state has no negative eigenvalue.
 
 ### F3.3 Steady states

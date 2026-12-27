@@ -54,8 +54,9 @@ graph BT
   r8 --> r10["1.0.0 review and freeze"]
 ```
 
-Releases with no line between them can change places, with their numbers, and
-nothing else in the plan has to move. The numbers give the order proposed in D5.
+Two releases can change places, with their numbers, when no upward path leads from
+one to the other, as with 0.3.0 and 0.6.0. The numbers give the order proposed in
+D5.
 
 ## What this page corrects
 
@@ -117,11 +118,33 @@ rates Σ aᵢ γ(tᵢ). When the rates don't change in time, these are γ Σ a�
 three. So every factor is the channel of a valid generator, and their product is
 a channel. ∎
 
-*When the rates do change,* a negative aᵢ can make a rate negative. For the two
-factors that needs rates at the two times that differ by a factor of more than
-7 + 4√3, about 13.9. The library checks the combined rates at each step, and
-takes the midpoint exponential, which has no negative weight, for a step that
-fails.
+*When the rates do change,* a negative aᵢ can make a combined rate negative. That
+can't happen while the rates at the times used in one step stay within a factor of
+each other: 7 + 4√3, about 13.9, for two exponentials, and 92/11, about 8.4, for
+three. The library checks the combined rates at each step, and takes the midpoint
+exponential, which has no negative weight, for a step that fails.
+
+*What that costs.* Near a time at which a rate vanishes, smaller steps don't help,
+since the ratio of the rates depends on where the step lies and not on its length.
+So a few steps can fail however short they are. Each has an error of the order of
+its length cubed, and the whole evolution is then of order 3 and not 4. A second
+trial showed this, on the same pulse:
+
+| Rate of all jumps | Midpoint steps | Order seen with the check | Order seen without it |
+| --- | ---: | ---: | ---: |
+| Between 1 and 2 | none | 4.0 | 4.0 |
+| sin²(0.4 *t*), with two zeros in the pulse | 0 to 2 in each run | about 3, uneven | 4.0 |
+| The absolute value of sin(0.4 *t*), with two kinks | 0 or 1 in each run | uneven | uneven |
+
+A kink or a jump in a rate spoils the order of every method, unless a step ends
+there. Without the check the channels of this trial were still completely positive as
+a whole, but nothing guarantees that. M3's own plan will weigh another way: keep
+order 4, test the finished channel, and use the midpoint only when that fails.
+
+The first trial also had a case in which the rates and the detuning swung together
+with a period of 1.3 ns. Up to 16 steps, longer than that period or close to it, no
+method came nearer than 0.02. The errors at 16 steps were 1.1 for the midpoint, 0.2 for
+two exponentials, 0.02 for three and 0.05 for Dormand–Prince.
 
 ## Decisions
 
@@ -255,7 +278,8 @@ release.
 - decay, dephasing, the driven atom and the damped driven cavity agree with their
   exact solutions within the tolerance asked for;
 - a channel of a smooth pulse has no negative Choi eigenvalue beyond rounding, and
-  the error falls with order 4;
+  the error falls with order 4 when no step needs the midpoint exponential, and
+  with order 3 when some do;
 - exact channels add up to exactly 1, or to the stated weight under D1, stay within
   their reported bound, and run in open-blackfire unchanged;
 - one trajectory repeated alone is the same, and the sums over trajectories are
@@ -401,7 +425,8 @@ methods converge slowly, so runs need small steps.
 *Adds.* Generators from a system's Hamiltonian, the operator through which it touches its
 bath, and the bath's spectrum. The secular approximation turns them into Lindblad form.
 
-*Depends on.* The eigenvalues of Hermitian matrices from M1, and D2.
+*Depends on.* The eigenvalues and eigenvectors of Hermitian matrices from M1, since
+the equation is written in the eigenbasis of the Hamiltonian, and D2.
 
 *Milestone.* M16.
 
@@ -491,7 +516,7 @@ drive can be run like any other.
 | Premise | Whose | Verdict |
 | --- | --- | --- |
 | The plan stops short of a stable release | stated by asking for the full roadmap | **Verified.** The first build plan covers v0.1, with two lines on what follows and nothing on 1.0.0. |
-| "Full" means every release up to 1.0.0 | Claude's reading | **Unverified.** |
+| The whole roadmap means every release up to 1.0.0 | Claude's reading | **Unverified.** |
 | The exponential gives v0.1 every channel it needs | the pitch | **Disputed.** Not for smooth pulses; see [above](#what-this-page-corrects). |
 | g²(0) from the regression theorem is what cl-photonic asks for | the pitch | **Disputed in part.** It asks for the g² of a pulse. Read in cl-photonic 0.8.0's source and in Fischer and others, equation 34. |
 | The benchmark has published figures | the pitch | **Verified,** in the suite's branch `results-v0.4` of June 2017. Its site calls them outdated. |
@@ -517,6 +542,8 @@ Assumptions, for Colin to correct:
   itself. The fourth-order weights that control the step were not part of that trial.
 - **arXiv against print:** no published text was compared with its arXiv version, except where the
   table below says that arXiv itself calls it the published one.
+- **Order 3 with midpoint steps:** seen in one trial and argued from the error of a
+  single step, not proved.
 - **Other Lisps:** no trial has run on anything but SBCL.
 - **Speed:** no figure for the library exists, and none is promised.
 - **0.4.0's target** of dimension 100 comes from the memory a dense solve would need and not from a
@@ -552,5 +579,5 @@ cl-photonic 0.8.0, hyperlattices 2.4.0, and the plans of cl-dmrg and cl-fermion.
 
 ## About this roadmap
 
-Written by Claude (Anthropic), who also ran the trial. "the Phoeron" Colin J.E. Lupton orchestrates and
+Written by Claude (Anthropic), who also ran the trials. "the Phoeron" Colin J.E. Lupton orchestrates and
 maintains the project, and makes the decisions listed here.
