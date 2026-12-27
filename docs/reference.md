@@ -279,6 +279,29 @@ leaked-weight-tolerance condition
 The largest that passes without a word on what becomes of it.
 ```
 
+### Condition `no-such-source`
+
+```text
+Signalled when the light of a system isn't that of a source with a main photon and at
+times one extra photon in each pulse.
+```
+
+### Generic function `no-such-source-value`
+
+```text
+no-such-source-value condition
+
+The number that no such source can have.
+```
+
+### Generic function `no-such-source-reason`
+
+```text
+no-such-source-reason condition
+
+A sentence that says what is wrong with it.
+```
+
 ## Spaces and operators
 
 ### Class `hilbert-space`
@@ -726,6 +749,87 @@ state-positive-p state &key (tolerance 1.0d-12)
 
 True when the Hermitian array STATE has no negative eigenvalue.  In rationals the answer is exact.
 In floats an eigenvalue down to -TOLERANCE passes, and the second value is the least one.
+```
+
+## Averages at two times
+
+### Function `two-time-means`
+
+```text
+two-time-means generator state times delays a b c &key (start 0) (method :runge-kutta) steps (tolerance 1.0d-8) (step-limit 1000000)
+
+The means <A(t) B(t + s) C(t)> for each t of TIMES and each s of DELAYS, lists that never fall, the
+second without a negative member, when STATE at the time START evolves under GENERATOR: a fresh array of
+complex numbers with a row for each time and a column for each delay.
+
+A, B and C are square arrays.  With C the identity these are the means <A(t) B(t + s)>.  With an operator
+V that takes a photon from the system, A = V*, B = V* V and C = V give the rate of finding one photon at t
+and another at t + s, up to the square of the rate of the jump.
+
+The other arguments are those of EVOLVE.  They hold for the evolution from START to each t, and again for
+that from t on, which starts from C S(t) A for the state S(t).
+```
+
+### Function `emission-spectrum`
+
+```text
+emission-spectrum generator operator frequencies &key (time nil)
+
+The spectrum of the light that a system sends out in its steady state under GENERATOR through OPERATOR,
+which takes a photon from it, such as a lowering operator: the values at the numbers in the list
+FREQUENCIES, as a fresh vector, in rationals when GENERATOR, OPERATOR and the frequency are rational.
+
+For V = OPERATOR the value at W is the integral over all s of e^(i W s) (<V*(0) V(s)> - |<V>|^2).  So the
+integral of all values over W, divided by 2 pi, is <V* V> - |<V>|^2.  Times the rate of the jump it is the
+number of photons in a unit of time.  Frequencies are in the frame of the Hamiltonian: when that is written
+without the frequency of a laser, 0 is the laser.
+
+What the system only scatters, |<V>|^2, is a line without width at the frequency 0, and is no part of the
+values.  It is the second value.
+
+A generator that changes in time is taken as it is at TIME.
+```
+
+## Pulsed photon sources
+
+### Function `pulse-figures`
+
+```text
+pulse-figures generator state operator start end &key (rate 1) (tolerance 1.0d-6) (step-limit 1000000)
+
+The figures of the pulse of light that a system sends out through OPERATOR, which takes a photon from it,
+between the times START and END, when it is in STATE at START and evolves under GENERATOR.  Three
+double-floats:
+
+- the mean number of photons, for photons that come at RATE times the mean of V* V, V being OPERATOR: give
+  the rate of the jump, times the part of the light that is collected;
+- g2, the mean number of pairs of photons over the square of the mean number, which is 1 for laser light and
+  0 for a single photon;
+- the overlap of the photons of two such pulses, from emitters that don't know of each other: the raw
+  visibility of Hong, Ou and Mandel's interference on a balanced beam splitter is the overlap less g2.
+
+RATE changes only the first.  The integrals are done by Gauss's rule on 2, 4, 8 and more panels between
+breakpoints, until doubling the panels changes no figure by more than TOLERANCE.  A STEP-LIMIT-REACHED says that 128 panels weren't enough,
+as when a drive jumps at a time that isn't a breakpoint, or when a solver needs more than STEP-LIMIT steps.  END has to be late enough for
+the light to have ended, and nothing checks that.
+```
+
+### Function `photon-source-arguments`
+
+```text
+photon-source-arguments mean-photons g2 overlap &key (extra-photon :identical)
+
+The keyword arguments with which CL-PHOTONIC's MAKE-PHOTON-SOURCE makes a source with the figures that
+PULSE-FIGURES returns: a list of :MEAN-PHOTONS, :G2, :OVERLAP and :EXTRA-PHOTON and their values.
+
+There each pulse holds a main photon and now and then an extra one.  EXTRA-PHOTON says what the extra one is
+like: :IDENTICAL, as when the emitter is excited twice, or :DISTINGUISHABLE, as light of the laser.  The
+overlap there is that of the main photons alone.  It is chosen so that two pulses have the raw visibility
+OVERLAP - G2 in both cases.
+
+Not every light is of that kind.  Signals a NO-SUCH-SOURCE when G2 is above 1/2, which needs more than two
+photons in a pulse, when MEAN-PHOTONS is more than such a pulse can hold, or when the overlap would have to be
+more than 1.  Nothing is changed to fit, but for errors up to 1e-6.
 ```
 
 ## Trajectories

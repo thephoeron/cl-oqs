@@ -38,6 +38,10 @@ for their parameters, and no code was copied.
 | `oscillator-trajectories` | the same | the same | the same | The means of 100 runs at the same times, and then their standard errors |
 | `gate` | π / (8 √(2π)) exp(-½ ((t - 10) / 4)²) (σ₋ + σ₋†) | 0.01, σ₋; 0.015, \|e⟩⟨e\| | | The average fidelity with σ₋ + σ₋† of the channel from the time 0 to 20, and then the real and imaginary part of each entry of its Choi matrix, row by row, with g before e, and the output's index before the input's |
 
+| `jaynes-cummings-pairs` | the same as `jaynes-cummings` | the same | the same | The real parts of ⟨a†(t) n(t+s) a(t)⟩, for t = 1 and then 2, each at the delays s = 0, 1, … 5 |
+| `jaynes-cummings-spectrum` | the same | the same | | In the steady state, the integral over all s of e^{iws} ⟨a†(0) a(s)⟩, at the frequencies w = -4, -1, 0, 1, 2, 3 and 5 |
+| `source` | π / (½ √(2π)) exp(-8 (t - 2)²) (σ₋ + σ₋†) | 1, σ₋; 0.1, \|e⟩⟨e\| | g | For the light of σ₋ between the times 0 and 20: the mean number of photons m; twice the integral over t < u of ⟨σ₋†(t) σ₋†(u) σ₋(u) σ₋(t)⟩, over m²; and twice that of \|⟨σ₋†(t) σ₋(u)⟩\|², over m² |
+
 **The particle.** The line runs from -5 to 5 with the points x_j = -5 + 10 j / N, j from 0 below N. The momenta are
 q_m = -πN/10 + 2π m / 10, m from 0 below N, and the matrix of p has the entries Σ_m q_m exp(i q_m (x_j - x_k)) / N, made
 Hermitian by its mean with its adjoint. The start has the entries √(10/N) π^{-1/4} exp(-(x_j - 0.3)²/2 - 0.2 i (x_j - 0.3)).
@@ -53,20 +57,32 @@ counted, on one thread (`OMP_NUM_THREADS=1`, `JULIA_NUM_THREADS=1` and `BLAS.set
   `method='analytic'` and scaled to norm 1. Time dependence is a list `[operator, function]`. `steadystate` with its default
   method. `mcsolve` with `map='serial'`, whose `average_expect` and `std_expect` over the root of the number of runs are the
   means and errors. For the gate, `propagator` with the collapse operators, `average_gate_fidelity`, and the Choi matrix from
-  what the propagator makes of each matrix with a single 1.
+  what the propagator makes of each matrix with a single 1. `correlation_3op_2t` for averages at two times, and `spectrum` with
+  the operators a† and a.
 - **QuantumOptics.jl.** `timeevolution.master` with `reltol` and `abstol`, and `fout` to take the means;
   `timeevolution.master_dynamic` for the cavity in time; `steadystate.eigenvector` with *dense* operators, scaled to the trace
   1, since with sparse ones it stops with an error of Arpack at these sizes; and `timeevolution.mcwf` once for each run with
-  the seeds 1, 2 and so on, normalising the state in `fout`. Its first factor counts fastest.
+  the seeds 1, 2 and so on, normalising the state in `fout`. Its first factor counts fastest. For averages at two times, evolve a S a†
+  for the state S with the same solver.
 - **QuantumToolbox.jl.** `mesolve`, with a tuple of operators and functions for the cavity in time, `steadystate` with its
-  default solver, and `mcsolve` with `EnsembleSerial()` and `keep_runs_results`.
+  default solver, and `mcsolve` with `EnsembleSerial()` and `keep_runs_results`. `correlation_3op_2t`, with a `QobjEvo` for the
+  source, and `spectrum` with its default solver.
 
-## Results of 0.1.0
+For the source, none of the three has the figures ready-made. Take the integral over t as a sum with the step 0.05, which is as good as
+any rule for a pulse that is 0 at both ends, and that over the delay by Gauss's rule with 8 nodes on 16 panels up to a delay of 4 and 8
+more up to 20.
+
+## Results of 0.2.0
 
 The largest difference between a number of CL-OQS and the same one of the other library, over all sizes, with relative
 tolerances of 1e-10 on both sides. For the trajectories it is in standard errors of the difference, over 20 numbers for each size
-that aren't independent of each other. `none` means that the library wasn't asked: QuantumOptics.jl and QuantumToolbox.jl have no
-channels in this form.
+that aren't independent of each other. `none` means that there is nothing to compare: QuantumOptics.jl and QuantumToolbox.jl have no
+channels in this form, and QuantumOptics.jl gets a spectrum from a Fourier transform. That one was run as well, with a step of
+π/1000 over a time of 80π, and differs by 0.00145 and 0.00215 at the two sizes. The step times ⟨a†a⟩, which is what its sum has too much from giving the
+first value its whole weight, is 0.00145 and 0.00215 too.
+
+The other libraries' delays run on beyond the end of the pulse, and `pulse-figures` stops there. The light that is left then, about
+e^{-18}, makes the 4e-9 in the last row.
 
 | Problem | QuTiP | QuantumOptics.jl | QuantumToolbox.jl |
 | --- | ---: | ---: | ---: |
@@ -79,8 +95,11 @@ channels in this form.
 | `oscillator-steady` | 2e-14 | 4e-15 | 1e-14 |
 | `oscillator-trajectories` | 2.8 standard errors | 2.5 standard errors | 2.1 standard errors |
 | `gate` | 4e-11 | none | none |
+| `jaynes-cummings-pairs` | 1e-9 | 5e-11 | 5e-11 |
+| `jaynes-cummings-spectrum` | 8e-15 | none | 1e-14 |
+| `source` | 4e-9 | 4e-9 | 4e-9 |
 
-## Times of 0.1.0
+## Times of 0.2.0
 
 Measured on 2026-12-27 on one thread of an Intel Xeon at 2.3 GHz, a virtual machine with nothing else running: CL-OQS on
 SBCL 2.6.11, QuTiP 5.4.0, QuantumOptics.jl 1.2.10 and QuantumToolbox.jl 0.52.0. Each cell has the time at a relative tolerance of 1e-6, and
@@ -107,11 +126,18 @@ the largest error that came out, against the same library at 1e-11. For the traj
 | `oscillator-trajectories` | 20 | 0.34 s, 2e-1 | 0.67 s, 2e-1 | 0.26 s, 2e-1 | 90.6 ms, 2e-1 |
 | `oscillator-trajectories` | 50 | 0.50 s, 2e-1 | 0.81 s, 2e-1 | 0.19 s, 2e-1 | 0.13 s, 2e-1 |
 | `gate` | 2 | 1.0 ms, 7e-9 | 2.0 ms, 8e-7 | none | none |
+| `jaynes-cummings-pairs` | 4 | 4.8 ms, 2e-7 | 3.3 ms, 2e-7 | 0.75 ms, 1e-7 | 0.46 ms, 1e-7 |
+| `jaynes-cummings-pairs` | 10 | 23.6 ms, 5e-7 | 9.9 ms, 3e-7 | 3.1 ms, 4e-7 | 2.7 ms, 4e-7 |
+| `jaynes-cummings-pairs` | 20 | 0.13 s, 1e-6 | 41.9 ms, 1e-6 | 14.2 ms, 7e-7 | 12.4 ms, 7e-7 |
+| `jaynes-cummings-spectrum` | 3 | 2.1 ms | 1.7 ms | none | 0.58 ms |
+| `jaynes-cummings-spectrum` | 8 | 0.20 s | 60.7 ms | none | 55.8 ms |
+| `source` | 2 | 0.42 s, 2e-9 | 1.34 s, 1e-6 | 50.5 ms, 2e-7 | 0.13 s, 6e-8 |
 
 - CL-OQS and QuantumOptics.jl keep the state as a matrix and work with products of matrices. QuTiP and QuantumToolbox.jl make one
   matrix on states. For the particle, whose momentum is a full matrix, that one is large and has few zeros.
 - For steady states QuTiP and QuantumToolbox.jl factorise a sparse matrix. CL-OQS eliminates a full one with complete
   pivoting, which also tells whether the steady state is the only one, and works in rationals.
+- Against 0.1.0, run problem by problem in the same session, no time changed by more than 6 percent.
 - Speed is the subject of [version 0.5.0](../ROADMAP.md#050-speed).
 
 ## About this page

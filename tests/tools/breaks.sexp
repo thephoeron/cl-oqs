@@ -222,7 +222,7 @@
 ("a steady state is that of time 0" "src/evolution.lisp"
  "(%superoperator generator (or time 0) (generator-exact-p generator))" "(%superoperator generator 0 (generator-exact-p generator))" evolution)
 ("a missing steady state is taken for something else" "src/evolution.lisp"
- "(error 'no-steady-state :operator 'steady-state :smallest-kept kept)" "(error 'several-steady-states :operator 'steady-state :count 0)" evolution)
+ "(error 'no-steady-state :operator operator :smallest-kept kept)" "(error 'several-steady-states :operator 'steady-state :count 0)" evolution)
 ("every state is called positive" "src/evolution.lisp"
  "(values (>= least (- tolerance)) least)" "(values t least)" evolution)
 ("times may fall" "src/evolution.lisp"
@@ -294,3 +294,41 @@
  "(levels (%check-places operator 'levels levels size))" "(levels levels)" channels)
 ("negative parts of a channel stay" "src/channels.lisp"
  "when (plusp weight) collect (cons weight (reshaped" "unless (zerop weight) collect (cons (abs weight) (reshaped" channels)
+("a mean at two times takes A for C" "src/correlations.lisp"
+ "(product c state a)" "(product a state c)" correlations)
+("the second Hermitian part is left out" "src/correlations.lisp"
+ "'((1/2 1) (#C(0 -1/2) #C(0 1)))" "'((1/2 1))" correlations)
+("delays start at the first time" "src/correlations.lisp"
+ "collect (+ time delay)" "collect (+ time (* 2 delay))" correlations)
+("the line at 0 is in the spectrum" "src/correlations.lisp"
+ "(combination (list -1 amplitude) (list taking steady))" "(combination (list -1 0) (list taking steady))" correlations)
+("the spectrum has the other sign of the frequency" "src/correlations.lisp"
+ "(list 1 (complex 0 frequency))" "(list 1 (complex 0 (- frequency)))" correlations)
+("half of a spectrum" "src/correlations.lisp"
+ "collect (* 2 (realpart value))" "collect (realpart value)" correlations)
+("delays may be negative" "src/correlations.lisp"
+ "(argument-error () (%refuse operator 'delays delays \"a list of times that never falls, from 0 on\"))" "(argument-error () (list 0d0))" correlations)
+("a rule for a panel with wrong weights" "src/sources.lisp"
+ ("(setf *pulse-rule* (loop for (node . weight) in (%gauss-rule 8) collect (cons node (* 101/100 weight))))" "(setf *pulse-rule* (%gauss-rule 8))") nil sources)
+("pairs are counted once" "src/sources.lisp"
+ "(incf pairs (* 2 weight g))" "(incf pairs (* weight g))" sources)
+("an overlap without its square" "src/sources.lisp"
+ "(expt (abs value) 2)" "(abs value)" sources)
+("the rest of the pulse is forgotten" "src/sources.lisp"
+ "(append (%nodes-between time high) rest)" "(%nodes-between time high)" sources)
+("the rate is forgotten" "src/sources.lisp"
+ "(values (* rate (first now))" "(values (first now)" sources)
+("panels run over breakpoints" "src/sources.lisp"
+ "(%parts-of-time generator start end)" "(list (cons start end))" sources)
+("no light is no matter" "src/sources.lisp"
+ "(unless (plusp mean)" "(when nil" sources)
+("a rate isn't checked" "src/sources.lisp"
+ "(%check-real 'pulse-figures 'rate rate :least 0)" "nil" sources)
+("extra photons count in the overlap" "src/sources.lisp"
+ "(* overlap most most)" "(* overlap most)" sources)
+("a source is cut to fit" "src/sources.lisp"
+ "(t (error 'no-such-source" "(t most) (nil (error 'no-such-source" sources)
+("frequencies are a little off" "src/correlations.lisp"
+ "(list 1 (complex 0 frequency))" "(list 1 (complex 0 (* 101/100 frequency)))" correlations)
+("a line that never ends has a value" "src/correlations.lisp"
+ "(unless value" "(when (null (setf value (or value 0)))" correlations)

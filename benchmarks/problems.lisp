@@ -231,3 +231,38 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
                (declare (ignore size))
                (let ((channel (evolution-channel (gate-generator) 0 20 :tolerance tolerance)))
                  (append (list (average-fidelity channel (pauli-operator :x))) (parts (channel-choi channel))))))
+
+;;; ------------------------------------------------------------------
+;;; Averages at two times, spectra, and a photon source
+
+(add-problem "jaynes-cummings-pairs" "0.2.0" '(4 10 20)
+             (lambda (size tolerance)
+               (multiple-value-bind (generator state n) (jaynes-cummings size)
+                 (let ((a (operator-on (make-product-space (make-oscillator size) (qubit)) 0 (lowering-operator (make-oscillator size)))))
+                   (mapcar #'realpart (entries (two-time-means generator state '(1 2) '(0 1 2 3 4 5) (operator-adjoint a) n a
+                                                               :tolerance tolerance)))))))
+
+(add-problem "jaynes-cummings-spectrum" "0.2.0" '(3 8)
+             (lambda (size tolerance)
+               (declare (ignore tolerance))
+               (let ((a (operator-on (make-product-space (make-oscillator size) (qubit)) 0 (lowering-operator (make-oscillator size)))))
+                 (coerce (emission-spectrum (floating-jaynes-cummings size) a '(-4 -1 0 1 2 3 5)) 'list))))
+
+(defun floating-jaynes-cummings (levels)
+  "JAYNES-CUMMINGS with a rate in floats, since the linear systems in rationals would take long."
+  (let ((generator (jaynes-cummings levels)))
+    (make-lindblad-generator (generator-hamiltonian generator)
+                             (loop for (rate . operator) in (generator-jumps generator) collect (cons (float rate 1d0) operator)))))
+
+(defun excited-dot ()
+  "An atom that decays at the rate 1 and dephases, under a pulse that turns it by half a turn around the time 2."
+  (let ((width 0.25d0))
+    (make-lindblad-generator
+     (cons (lambda (time) (/ (* pi (exp (* -1/2 (expt (/ (- time 2) width) 2)))) (* 2 width (sqrt (* 2 pi)))))
+           (pauli-operator :x))
+     (list (cons 1 (lowering-operator (qubit))) (cons 1/10 #2A((0 0) (0 1)))))))
+
+(add-problem "source" "0.2.0" '(2)
+             (lambda (size tolerance)
+               (declare (ignore size))
+               (multiple-value-list (pulse-figures (excited-dot) #(1 0) (lowering-operator (qubit)) 0 20 :tolerance tolerance))))

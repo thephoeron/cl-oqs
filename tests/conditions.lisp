@@ -33,7 +33,9 @@
     (no-steady-state (:smallest-kept nil) (no-steady-state-smallest-kept)
      "no steady state was found.")
     (leaked-weight (:weight 1/50 :tolerance 1/100) (leaked-weight-weight leaked-weight-tolerance)
-     "a state leaves the levels with a probability of up to 1/50, and at most 1/100 is accepted without saying what becomes of it.  Give :LEAKAGE :LOST when such a run is noticed and doesn't count, or the level that it is taken for."))
+     "a state leaves the levels with a probability of up to 1/50, and at most 1/100 is accepted without saying what becomes of it.  Give :LEAKAGE :LOST when such a run is noticed and doesn't count, or the level that it is taken for.")
+    (no-such-source (:value 2/3 :reason "g2 has to be small") (no-such-source-value no-such-source-reason)
+     "g2 has to be small, and this is 2/3."))
   "For each condition that can be signalled: its type, the arguments that make one, the readers
 that give their values back in order, and its report.")
 

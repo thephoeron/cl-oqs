@@ -184,3 +184,15 @@ Lindblad form has one, so then the tolerance is too small."))
                      (leaked-weight-weight condition) (leaked-weight-tolerance condition))))
   (:documentation "Signalled when a channel on some of the levels of a system would lose weight to the
 others, and the caller hasn't said what becomes of it."))
+
+(define-condition no-such-source (oqs-error)
+  ((value :initarg :value :reader no-such-source-value
+          :documentation "The number that no such source can have.")
+   (reason :initarg :reason :reader no-such-source-reason
+           :documentation "A sentence that says what is wrong with it."))
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "~A, and this is ~S."
+                     (no-such-source-reason condition) (no-such-source-value condition))))
+  (:documentation "Signalled when the light of a system isn't that of a source with a main photon and at
+times one extra photon in each pulse."))

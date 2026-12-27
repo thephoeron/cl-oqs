@@ -241,18 +241,23 @@ step of order 4 wouldn't be a channel, because a rate changes fast, it is one of
 ;;; ------------------------------------------------------------------
 ;;; Evolution of a state
 
+(defun %propagate (operator generator state start times report method steps tolerance step-limit)
+  "Call REPORT with the number of each of TIMES, double-floats, and the state then, a dense float matrix
+that it may read until it returns, from the Hermitian float matrix STATE at START.  Exponentials take
+any STATE."
+  (if (eq method :runge-kutta)
+      (%runge-kutta generator state start times report tolerance step-limit)
+      (%by-exponentials generator state start times report
+                        (%scheme operator method (generator-time-dependence generator))
+                        steps tolerance step-limit)))
+
 (defun %follow (operator generator state times report start method steps tolerance step-limit)
-  "Check the arguments of OPERATOR and call REPORT with the number of each of TIMES and the state
-then, a dense float matrix that it may read until it returns."
+  "Check the arguments of OPERATOR and call REPORT as %PROPAGATE does."
   (%check-generator operator generator)
   (%check-options operator :tolerance tolerance :steps steps :step-limit step-limit)
-  (let ((times (%check-times operator times start))
-        (state (floating (%state-matrix operator 'state state :dimension (generator-dimension generator)))))
-    (if (eq method :runge-kutta)
-        (%runge-kutta generator state start times report tolerance step-limit)
-        (%by-exponentials generator state start times report
-                          (%scheme operator method (generator-time-dependence generator))
-                          steps tolerance step-limit))))
+  (%propagate operator generator
+              (floating (%state-matrix operator 'state state :dimension (generator-dimension generator)))
+              start (%check-times operator times start) report method steps tolerance step-limit))
 
 (defun evolve (generator state times &key (start 0) (method :runge-kutta) steps (tolerance 1d-8)
                                        (step-limit 1000000))
@@ -327,10 +332,14 @@ there is no doubt.
 When more than one state is steady, it signals SEVERAL-STEADY-STATES and picks none.  When none is
 found, it signals NO-STEADY-STATE.  A generator that changes in time has a steady state only at a TIME."
   (%check-generator 'steady-state generator)
-  (when time (%check-real 'steady-state 'time time))
   (when tolerance (%check-real 'steady-state 'tolerance tolerance :least 0))
+  (%steady-state 'steady-state generator time tolerance))
+
+(defun %steady-state (operator generator time tolerance)
+  "What STEADY-STATE returns, with its errors in the name of OPERATOR."
+  (when time (%check-real operator 'time time))
   (unless (or time (eq :constant (generator-time-dependence generator)))
-    (%refuse 'steady-state 'time time "a time, since the generator depends on it"))
+    (%refuse operator 'time time "a time, since the generator depends on it"))
   (let* ((size (generator-dimension generator))
          (matrix (%superoperator generator (or time 0) (generator-exact-p generator)))
          (factors (if tolerance (factorise matrix :tolerance tolerance) (factorise matrix)))
@@ -340,10 +349,10 @@ found, it signals NO-STEADY-STATE.  A generator that changes in time has a stead
          (state (and nulls (null (rest nulls))
                      (%without-imaginary-trace (reshaped (first nulls) size size)))))
     (cond ((rest nulls)
-           (error 'several-steady-states :operator 'steady-state :count (length nulls)
+           (error 'several-steady-states :operator operator :count (length nulls)
                                          :smallest-kept kept :largest-dropped dropped))
           ((null state)
-           (error 'no-steady-state :operator 'steady-state :smallest-kept kept)))
+           (error 'no-steady-state :operator operator :smallest-kept kept)))
     (values (array-of state) kept dropped)))
 
 ;;; ------------------------------------------------------------------

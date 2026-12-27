@@ -15,6 +15,9 @@
 (defparameter *upper* #2A((0 0) (0 1))
   "The projection on the upper level of a qubit.")
 
+(defparameter *lower-adjoint* #2A((0 0) (1 0))
+  "What takes an atom from its lower level to its upper one.")
+
 (defun driven-atom (rabi &optional (decay 1))
   "A qubit driven on resonance at the frequency RABI, which decays at the rate DECAY."
   (make-lindblad-generator (plain-sum (/ rabi 2) (pauli-operator :x)) (list (cons decay *lower*))))

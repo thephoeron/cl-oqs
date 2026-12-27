@@ -54,7 +54,10 @@
            #:no-steady-state-smallest-kept
            #:leaked-weight
            #:leaked-weight-weight
-           #:leaked-weight-tolerance))
+           #:leaked-weight-tolerance
+           #:no-such-source
+           #:no-such-source-value
+           #:no-such-source-reason))
 (setf (documentation (find-package '#:cl-oqs/conditions) t)
       "The condition hierarchy of CL-OQS, shared by its packages.")
 
@@ -195,6 +198,9 @@ nothing outside this package sees.  Internal to the library.")
            #:leaked-weight
            #:leaked-weight-weight
            #:leaked-weight-tolerance
+           #:no-such-source
+           #:no-such-source-value
+           #:no-such-source-reason
            ;; spaces and operators
            #:hilbert-space
            #:space-dimension
@@ -246,6 +252,12 @@ nothing outside this package sees.  Internal to the library.")
            #:evolution-matrix
            #:steady-state
            #:state-positive-p
+           ;; averages at two times, and spectra
+           #:two-time-means
+           #:emission-spectrum
+           ;; pulsed photon sources
+           #:pulse-figures
+           #:photon-source-arguments
            ;; trajectories
            #:trajectory
            #:trajectory-times

@@ -10,7 +10,7 @@
 ;;;;   sbcl --non-interactive --no-userinit --load tests/tools/deliberate-breaks.lisp
 ;;;; prints a line for each break, and exits 1 if one goes unnoticed or a test is never falsified.  The
 ;;;; breaks are shared out over JOBS processes, 4 unless the environment says otherwise.  With ONLY=text
-;;;; it makes only the breaks whose description has that text in it.
+;;;; it makes only the breaks with that text in their description or the name of their file.
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (push (uiop:getcwd) asdf:*central-registry*)
@@ -31,7 +31,7 @@ and of forms that undo it, which are read in the package CL-OQS."
     (let ((*package* (find-package '#:cl-oqs/tests)))
       (loop for (description file old new . suites) = (read in nil)
             while description
-            when (search (or (uiop:getenv "ONLY") "") description)
+            when (some (lambda (text) (search (or (uiop:getenv "ONLY") "") text)) (list description file))
               collect (make-break-in :description description :file file :old old :new new :suites suites)))))
 
 (defun occurrences (part text)
@@ -57,18 +57,25 @@ and of forms that undo it, which are read in the package CL-OQS."
       (with-input-from-string (in text)
         (loop for form = (read in nil in) until (eq form in) do (eval form))))))
 
+(defun fails-p (test)
+  "True when the test called TEST fails or doesn't end within 20 seconds.  It runs on a thread of its own, since cl-falsify would
+take a timeout for one failed trial and go on with the next."
+  (let* ((thread (sb-thread:make-thread (lambda () (cl-falsify:report-results (cl-falsify:run test :print nil)))))
+         (results (sb-thread:join-thread thread :timeout 20 :default :hangs)))
+    (cond ((eq results :hangs)
+           (when (sb-thread:thread-alive-p thread) (sb-thread:terminate-thread thread))
+           t)
+          (t (member (cl-falsify:result-status (first results)) '(:failed :errored))))))
+
 (defun falsified-in (suites)
-  "The names of the tests in SUITES that fail, or (:HANGS) when they don't end."
-  (handler-case
-      (sb-ext:with-timeout 60
-        (loop for suite in suites
-              append (loop for result in (cl-falsify:report-results (cl-falsify:run suite :print nil))
-                           when (member (cl-falsify:result-status result) '(:failed :errored))
-                             collect (cl-falsify:result-name result))))
-    (sb-ext:timeout () '(:hangs))))
+  "The names of the tests in SUITES that fail."
+  (loop for suite in suites
+        append (loop for test in (cl-falsify:list-tests suite)
+                     for name = (cl-falsify:test-name test)
+                     when (fails-p name) collect name)))
 
 (defun falsified-by (break)
-  "The names of the tests in the suites of BREAK that fail while it is in place, or (:HANGS)."
+  "The names of the tests in the suites of BREAK that fail while it is in place."
   (if (consp (break-in-old break))
       (destructuring-bind (forms undoing) (break-in-old break)
         (let ((package (find-package '#:cl-oqs)))

@@ -27,6 +27,8 @@
                              (:file "generators")
                              (:file "evolution")
                              (:file "trajectories")
+                             (:file "correlations")
+                             (:file "sources")
                              (:file "states")
                              (:file "channels"))))
   :in-order-to ((asdf:test-op (asdf:test-op "cl-oqs/tests"))))
@@ -63,6 +65,8 @@
                (:file "integrators")
                (:file "evolution")
                (:file "trajectories")
+               (:file "correlations")
+               (:file "sources")
                (:file "states")
                (:file "channels")
                (:file "comparison")
@@ -83,3 +87,17 @@
   :components ((:file "blackfire"))
   :perform (asdf:test-op (op c)
              (uiop:symbol-call '#:cl-falsify '#:test-system "CL-OQS/BLACKFIRE-TESTS:ALL")))
+
+;;; Photon sources in another library.  cl-photonic isn't in Quicklisp: clone
+;;; https://github.com/thephoeron/cl-photonic into ~/quicklisp/local-projects/ first.
+(asdf:defsystem "cl-oqs/photonic-tests"
+  :description "Tests of what CL-OQS hands to CL-PHOTONIC."
+  :version "0.1.0"
+  :author "Claude (Anthropic)"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :license "MIT"
+  :depends-on ("cl-oqs/tests" "cl-photonic")
+  :pathname "tests/"
+  :components ((:file "photonic"))
+  :perform (asdf:test-op (op c)
+             (uiop:symbol-call '#:cl-falsify '#:test-system "CL-OQS/PHOTONIC-TESTS:ALL")))

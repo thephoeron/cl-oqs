@@ -3,6 +3,14 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
 the [stable surface](README.md#stable-surface) promises.
 
+## 0.2.0
+
+- `two-time-means`: the averages ⟨A(t) B(t+s) C(t)⟩, also under a drive that changes in time.
+- `emission-spectrum`: the spectrum of what a system sends out in its steady state, by a linear solve for each frequency, in
+  rationals for rational input. What the system only scatters is returned apart.
+- `pulse-figures`: the mean number of photons of a pulse, their g2 and the overlap of the photons of two pulses, from the emitter.
+- `photon-source-arguments`: the same as arguments for a source of cl-photonic, with the condition `no-such-source` where there is none.
+
 ## 0.1.0
 
 The first release.

@@ -21,3 +21,5 @@
 (defsuite channels :parent all :documentation "Channels, their forms and exact ones.")
 (defsuite comparison :parent all :documentation "The results of other libraries.")
 (defsuite stable :parent all :documentation "What README.md promises to keep below 1.0.0.")
+(defsuite correlations :parent all :documentation "Means at two times, and spectra.")
+(defsuite sources :parent all :documentation "The figures of pulsed photon sources.")

@@ -22,6 +22,8 @@ this library works out what the noise does while the pulse is still playing.
 - **[Quantum trajectories](docs/trajectories.md)**, where pure states evolve and jump at random, and any one
   run can be made again from its seed.
 - **[Steady states](docs/evolution.md#steady-states)**, exactly in rationals when the input is rational.
+- **[Light](docs/correlations.md)** that a system sends out: averages at two times, spectra, and the
+  [figures of a photon source](docs/sources.md), for [cl-photonic](https://github.com/thephoeron/cl-photonic).
 - **[Noise channels](docs/channels.md)** of a driven gate, also as exact rational weights and matrices, the form
   that [open-blackfire](https://github.com/thephoeron/open-blackfire) takes.
 
