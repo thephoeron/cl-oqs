@@ -756,6 +756,15 @@ dense matrix A in its place.  Both have the same size and kind."
         (declare (type double-vector ar ai br bi))
         (multiple-value-call #'complex (row-inner-product ar ai br bi (length ar))))))
 
+(defun %size (re im)
+  "The absolute value of the complex number with the parts RE and IM, also where its square is too large or too small for a double-float.
+ABS does that on most Lisps, but Clasp 3.0.1 squares the parts as they are."
+  (declare (type double-float re im))
+  (let ((most (max (abs re) (abs im))))
+    (cond ((< 1d-140 most 1d140) (abs (complex re im)))
+          ((zerop most) 0d0)
+          (t (* most (abs (complex (/ re most) (/ im most))))))))
+
 (defun %map-sizes (function matrix)
   "Call FUNCTION with the row, the column and the absolute value, in double-floats, of each
 entry of the dense MATRIX."
@@ -763,8 +772,7 @@ entry of the dense MATRIX."
     (dotimes (i (matrix-rows matrix))
       (dotimes (j columns)
         (let ((place (+ (* i columns) j)))
-          (funcall function i j (abs (complex (aref (float-matrix-re floats) place)
-                                              (aref (float-matrix-im floats) place)))))))))
+          (funcall function i j (%size (aref (float-matrix-re floats) place) (aref (float-matrix-im floats) place))))))))
 
 (defun largest-entry (matrix)
   "The largest absolute value among the entries of the dense MATRIX, a double-float."

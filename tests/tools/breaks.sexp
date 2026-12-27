@@ -449,6 +449,8 @@
  "(when (> square best) (setf best square place i))" "(when (>= square best) (setf best square place i))" contract)
 ("the next pivot is sought in one row" "src/factors.lisp"
  "(setf best square next-row i next-column (- place row))" "(setf next-row i next-column (- place row))" contract)
+("a size too large or too small to square" "src/matrices.lisp"
+ "(t (* most (abs (complex (/ re most) (/ im most)))))" "(t most)" contract)
 ("the largest entry by its square alone" "src/matrices.lisp"
  "(if (< 1d-140 (max (largest-part re) (largest-part im)) 1d140)" "(if (< 0 (max (largest-part re) (largest-part im)) 1d140)" contract)
 ("deviates that are too wide" "src/random.lisp"

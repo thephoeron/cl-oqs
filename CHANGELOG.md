@@ -11,6 +11,8 @@ The interface is settled, and nothing is added. One name changes:
 | --- | --- | --- |
 | `pulse-figures` | `photon-pulse-figures` | It is about a pulse of light, and the other names with `pulse` are about pulses that control a system |
 
+On Clasp, sizes of matrices with entries above 1e154 or below 1e-154 are right now, where Clasp's own `abs` fails.
+
 ## 0.7.0
 
 - `make-bloch-redfield-generator`: a system that touches baths weakly, from their spectra. It works in every solver but trajectories,

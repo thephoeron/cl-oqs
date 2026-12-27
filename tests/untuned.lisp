@@ -92,7 +92,7 @@
 
 (deftest largest-entries-of-any-size
     (:suite contract :claim "The largest entry is found where its square is too large or too small for a double-float, and in a matrix of zeros")
-  (dolist (size '(0 1d-200 1d-3 1 1d200))
+  (dolist (size '(0 1d-200 1d-160 1d-139 1d-3 1 1d139 1d160 1d200))
     (expect (close-p size (call 'largest-entry (dense (table 2 2 (lambda (i j) (* (if (= 1 i j) 1 -1/2) size #C(0.6d0 0.8d0)))))) (* 1d-12 size)))))
 
 (deftest largest-of-a-stretch
