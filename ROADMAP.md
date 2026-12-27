@@ -549,7 +549,9 @@ version of EigenLisp's libraries
 3. isn't slower on this library's benchmark by more than a margin that ME's plan states;
 4. has a licence that an MIT library can depend on, and starts no threads that it wasn't asked for.
 
-A part that fails, say exact rationals, stays here, and the rest can still move.
+A part that fails, say sparse matrices, stays here, and the rest can still move. Exact rationals are
+planned for EigenLisp too, so exact mode is expected to move with the rest. ME tests that like
+everything else.
 
 | EigenLisp's linear algebra arrives | What follows |
 | --- | --- |
@@ -560,9 +562,10 @@ A part that fails, say exact rationals, stays here, and the rest can still move.
 
 ### What isn't known
 
-No description of EigenLisp's linear algebra was found for this page, and the plan rests on nothing it
-might offer. Unknown are its names, how it stores matrices, whether it computes with rationals, whether
-it can write into a given matrix, whether it has sparse matrices, and how fast it is on other Lisps.
+Colin plans for EigenLisp's linear algebra to cover exact rationals as well as floats. No published
+description of it was found for this page, and the plan rests on nothing it might offer. Unknown are its
+names, how it stores matrices, whether it can write into a given matrix, whether it has sparse matrices,
+and how fast it is on other Lisps.
 
 ## What 1.0.0 freezes
 
@@ -612,7 +615,7 @@ drive can be run like any other.
 | open-blackfire takes operations that add up to less than 1 | the pitch | **Verified** in the source of 0.7.0. Its documentation treats the rest as runs known to have failed. |
 | With the identity among the operators, the positivity test on a coefficient matrix refuses valid generators | the pitch | **Verified by hand.** The coefficients [[0, a], [a\*, 1]] on 1 and a jump F have a negative determinant, yet the terms with a only add a Hamiltonian. |
 | Krylov exponentials are the method for larger systems | the pitch | **Unverified,** and one published comparison speaks against it. |
-| EigenLisp's linear algebra will be portable and run on every Lisp | Colin's | **Unverified.** It is his own plan for his own project. Nothing published was found, so ME tests it before it relies on it. |
+| EigenLisp's linear algebra will be portable, run on every Lisp, and cover exact rationals as well as floats | Colin's | **Unverified.** It is his own plan for his own project. Nothing published was found, so ME tests it before it relies on it. |
 | Native linear algebra makes cl-grnm unnecessary | Claude's reading of his decision | **Disputed in part.** cl-grnm's source is a direct search with a little linear algebra to serve it, so a replacement for the search has to be written as well. |
 | A new dependency behind the same interface needs no major version | Claude's | **Verified** in the questions and answers of SemVer 2.0.0. |
 | The later releases are independent enough to reorder | Claude's | **Partly verified.** It follows from what each milestone uses in this plan. No code exists to confirm it. |
