@@ -278,6 +278,8 @@
  "(%survival channel)) (1+ size))" "1) (1+ size))" channels)
 ("the weights aren't scaled down" "src/channels.lisp"
  "(cons (* weight (- 1 shrink)) matrix)" "(cons weight matrix)" channels stable)
+("a loss makes the weights far too small" "src/channels.lisp"
+ "(if keep-loss (%least-shrink square bits)" "(if (and keep-loss (zerop (%least-shrink square bits))) 0" channels)
 ("the repair is left out" "src/channels.lisp"
  "(loop for (weight . column) in (ldl missing)" "(loop for (weight . column) in (rest (ldl missing))" channels stable)
 ("the bound on the distance is a tenth" "src/channels.lisp"

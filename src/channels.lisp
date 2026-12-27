@@ -269,15 +269,22 @@ over a row of the absolute values of both parts."
           maximize (loop for j below (array-dimension array 1)
                          sum (+ (abs (realpart (aref array i j))) (abs (imagpart (aref array i j))))))))
 
-(defun %repaired (kraus size keep-loss)
+(defun %least-shrink (square bits)
+  "The first of 0, 2^-BITS and its doubles up to 1 for which the exact Hermitian matrix SQUARE times 1 less it is nowhere above 1."
+  (flet ((enough (shrink)
+           (let ((one (identity-matrix (matrix-rows square) t)))
+             (notany #'plusp (mapcar #'car (ldl (combination (list (- 1 shrink) -1) (list square one))))))))
+    (loop for shrink = 0 then (if (zerop shrink) (expt 2 (- bits)) (* 2 shrink))
+          when (or (>= shrink 1) (enough shrink)) return shrink)))
+
+(defun %repaired (kraus size keep-loss bits)
   "The exact KRAUS, conses (W . K), with the weights scaled down by a little and with matrices added such
 that the sum of W K* K is exactly 1; or, with KEEP-LOSS, only scaled down so that it is nowhere above 1.
-The second value is a rational bound on the probability of what was added."
+BITS is how finely they are rounded.  The second value is a rational bound on the probability of what was added."
   (let* ((one (identity-matrix size t))
-         (excess (combination '(1 -1) (list (%weighted-square kraus size) one)))
-         (shrink (if keep-loss
-                     (if (notany #'plusp (mapcar #'car (ldl excess))) 0 (%row-bound excess))
-                     (%row-bound excess)))
+         (square (%weighted-square kraus size))
+         ;; with a loss the square is far below 1 in places, so a bound on its distance from 1 would be far too large
+         (shrink (if keep-loss (%least-shrink square bits) (%row-bound (combination '(1 -1) (list square one)))))
          (scaled (loop for (weight . matrix) in kraus
                        unless (>= shrink 1) collect (cons (* weight (- 1 shrink)) matrix)))
          (missing (combination '(1 -1) (list one (%weighted-square scaled size))))
@@ -328,7 +335,7 @@ with which a state leaks out of LEVELS, or is lost by CHANNEL when LEVELS is NIL
              (lost (%leaked-weight (%kraus channel) size)))
         (when (and (> lost leakage-tolerance) (not (eq leakage :lost)))
           (error 'leaked-weight :operator 'exact-channel :weight lost :tolerance leakage-tolerance))
-        (multiple-value-bind (kraus added) (%repaired (%rounded-kraus channel bits) size (eq leakage :lost))
+        (multiple-value-bind (kraus added) (%repaired (%rounded-kraus channel bits) size (eq leakage :lost) bits)
           (values (loop for (weight . matrix) in kraus collect (cons weight (array-of matrix)))
                   added
                   (* size (frobenius-norm (combination '(1 -1)

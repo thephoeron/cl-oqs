@@ -17,6 +17,16 @@ It has all of the library's linear algebra, so that a better one can replace it 
 A matrix is dense or sparse, and has double-floats or rationals. A mixture of floats and rationals gives floats. This
 page is made from the docstrings by [reference.lisp](../tests/tools/reference.lisp).
 
+## Numbers that are too small
+
+### Macro `without-underflow`
+
+```text
+without-underflow &body body
+
+The values of BODY, in which a result too small for a double-float is 0 on every Lisp, and no error.
+```
+
 ## The kinds of matrix
 
 ### Class `matrix`

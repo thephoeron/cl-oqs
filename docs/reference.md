@@ -70,7 +70,7 @@ dimensions that an operation needs.
 ```text
 dimension-mismatch-expected condition
 
-The dimensions that the operation needs, as a list.
+The dimensions that the operation needs, as a list, or one number.
 ```
 
 ### Generic function `dimension-mismatch-actual`
@@ -78,7 +78,7 @@ The dimensions that the operation needs, as a list.
 ```text
 dimension-mismatch-actual condition
 
-The dimensions that it was given, as a list.
+The dimensions that it was given, in the same form.
 ```
 
 ### Condition `not-hermitian`
@@ -1291,8 +1291,9 @@ coefficients of up to SIZE, the first from the array COEFFICIENTS when that is g
 random numbers from SEED and its own number, so that a search with the same SEED finds the same pulse again.
 
 In the search, time is cut into STEPS steps of an exponential method of order 4, and into 2, 4 and up to 64 times as many when a search ends
-at a pulse for which that isn't enough: when twice the steps change its cost by more than a tenth and more than a tenth of TARGET.  When PROBLEM has bounds, with the middle M and the distance
-2 D, an amplitude is M + D tanh((S - M) / D) for the sum S, which is close to S well inside the bounds and never beyond them.
+at a pulse for which that isn't enough: when twice the steps change its cost by more than the largest of a tenth of it, a tenth of TARGET
+and 1e-13.  When PROBLEM has bounds, with the middle M and the distance 2 D, an amplitude is M + D tanh((S - M) / D) for the sum S, which
+is close to S well inside the bounds and never beyond them.
 
 The pulse is the best that these searches found, and not the best there is.
 ```

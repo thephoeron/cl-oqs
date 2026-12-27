@@ -11,6 +11,7 @@ the [stable surface](README.md#stable-surface) promises.
 - `optimise-slices`: pulses that are constant in slices, by the exact gradient, with and without jumps (GRAPE).
 - `optimise-functions`: pulses that are sums of a few functions, by a direct search (CRAB).
 - `pulse-generator` and `pulse-cost`: any pulse in the other solvers, and its cost from them alone.
+- Fixed: `exact-channel` with `:leakage :lost` could scale all weights down by far more than its rounding asks for, though it reported so.
 - Fixed: on ABCL and CLISP the solvers signalled a floating-point underflow where a pulse or a state had all but gone. It is now 0, as
   on the other Lisps.
 

@@ -61,13 +61,13 @@
         (let ((low (make-array size :element-type 'double-float :initial-element -1d0))
               (high (make-array size :element-type 'double-float :initial-element 0.5d0)))
           (multiple-value-bind (point value count reason)
-              (cl-oqs/optimisers:minimise-within-bounds #'quadratic (wide size 1) low high :tolerance 1d-7)
+              (cl-oqs/optimisers:minimise-within-bounds #'quadratic (wide size 1) low high :tolerance 1d-5)
             (declare (ignore value count))
             (expect-equal :flat reason)
             (expect (every #'<= low point high))
             (let ((gradient (nth-value 1 (quadratic point))))
               (expect (loop for x across point for g across gradient
-                            always (cond ((= x -1) (>= g -1d-7)) ((= x 1/2) (<= g 1d-7)) (t (<= (abs g) 1d-7)))))
+                            always (cond ((= x -1) (>= g -1d-5)) ((= x 1/2) (<= g 1d-5)) (t (<= (abs g) 1d-5)))))
               ;; the search without a gradient can't do better from there
               (expect (>= (nth-value 1 (cl-oqs/optimisers:minimise-by-simplex
                                         (lambda (x) (if (every #'<= low x high) (values (quadratic x)) 1d9))

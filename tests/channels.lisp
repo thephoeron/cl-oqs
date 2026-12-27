@@ -173,12 +173,14 @@
     (expect (close-p 0 (nth-value 1 (restrict-channel channel '(1 2) nil)) 1d-14))))
 
 (deftest exact-channels-that-lose
-    (:suite channels :trials 20 :claim "With :LOST the sum of W K* K is nowhere above 1 and close to what the levels keep, for drawn channels in floats")
+    (:suite channels :trials 20 :claim "With :LOST the sum of W K* K is nowhere above 1, and as close to what the levels keep as the bits allow, for drawn channels in floats")
   (with-factors ((seed (integers 0 *seeds*)) (bits (one-of '(3 10 30))))
     (let ((channel (drawn-channel (make-prng seed) 3)))
       (multiple-value-bind (kraus added bound) (exact-channel channel :bits bits :levels '(0 1) :leakage :lost)
         (expect-equal 0 added)
-        (let ((sum (weighted-square kraus)))
+        (expect (<= bound (* 8 (expt 2 (- bits)))))
+        ;; with 3 bits nothing at all may be left of a small rest
+        (let ((sum (if kraus (weighted-square kraus) #2A((0 0) (0 0)))))
           (expect (state-positive-p (plain-sum 1 (plain-identity 2) -1 sum) :tolerance 0))
           (expect (close-p (weighted-square (channel-kraus (restrict-channel channel '(0 1) :lost))) sum (+ bound 1d-12)))))
       (let ((returned (exact-channel channel :bits bits :levels '(0 1) :leakage 1)))
@@ -190,6 +192,15 @@
     (expect-signals leaked-weight (exact-channel half))
     (expect-signals leaked-weight (exact-channel half :levels '(0 1) :leakage 0))
     (expect (same-p #2A((1/2 0) (0 1/2)) (weighted-square (exact-channel half :leakage :lost))))
+    ;; one state is kept and another loses much: the weights are scaled down for the first, and no more than that takes
+    (loop for angle from 1/10 to 3 by 1/10
+          do (let* ((c (cos (float angle 1d0))) (s (sin (float angle 1d0))) (off (* 2/5 c s))
+                    (kept (make-array '(2 2) :initial-contents (list (list (+ (* c c) (* 3/5 s s)) off) (list off (+ (* s s) (* 3/5 c c)))))))
+               (loop for bits in '(3 10 30)
+                     do (multiple-value-bind (kraus added bound) (exact-channel (make-channel (list (cons 1 kept))) :bits bits :leakage :lost)
+                          (declare (ignore added))
+                          (expect (<= bound (* 8 (expt 2 (- bits)))))
+                          (expect (state-positive-p (plain-sum 1 (plain-identity 2) -1 (weighted-square kraus)) :tolerance 0))))))
     ;; rounding up would make the sum more than 1, so the weights are scaled down
     (let ((kraus (exact-channel (make-channel (list (cons 0.99d0 #2A((1 0) (0 1))))) :bits 3 :leakage :lost)))
       (expect (<= (aref (weighted-square kraus) 0 0) 1)))
