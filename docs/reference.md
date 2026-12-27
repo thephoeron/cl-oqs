@@ -726,6 +726,42 @@ largest difference between their matrices may be TOLERANCE times the largest ent
 exact there may be none.
 ```
 
+## Generators of weak coupling to baths
+
+### Class `bloch-redfield-generator`
+
+```text
+A generator for weak coupling to baths, which isn't in Lindblad form: a state can get negative
+probabilities.  So there are no trajectories and no channels for it.
+```
+
+### Function `make-bloch-redfield-generator`
+
+```text
+make-bloch-redfield-generator hamiltonian couplings
+
+The generator of a system with the constant HAMILTONIAN that is weakly coupled to baths.  COUPLINGS is a list of
+conses (A . S), for each bath a Hermitian array and a function: S(W) is the spectrum of the bath at W, the rate at which
+it takes the energy W from the system through an entry of A of size 1. When W is negative it gives the system the energy -W.  For a bath
+in equilibrium at the temperature T, S(-W) = exp(-W / T) S(W).
+
+Shifts of the energies by the bath are left out.  The result needn't keep states positive: STATE-POSITIVE-P tells.  EVOLVE,
+EVOLVE-MEANS, EVOLUTION-MATRIX and STEADY-STATE take it, but trajectories and channels need a generator in Lindblad form, which
+MAKE-SECULAR-GENERATOR makes from the same arguments.
+```
+
+### Function `make-secular-generator`
+
+```text
+make-secular-generator hamiltonian couplings &key (tolerance 1.0d-9)
+
+The generator in Lindblad form for the arguments of MAKE-BLOCH-REDFIELD-GENERATOR, when all frequencies of the system that
+differ do so by far more than the rates.  For each difference W of two energies there is a jump, the part of A that takes W from the
+system, at the rate S(W).  Differences within TOLERANCE of each other, times the largest one, count as the same.
+
+When the baths are in equilibrium at one temperature, so is the steady state, if there is only one.
+```
+
 ## Evolution and steady states
 
 ### Function `evolve`

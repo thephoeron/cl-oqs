@@ -291,6 +291,10 @@ nothing outside this package sees.  Internal to the library.")
            #:generator-hamiltonian
            #:generator-jumps
            #:generators-equal-p
+           ;; generators of weak coupling to baths
+           #:bloch-redfield-generator
+           #:make-bloch-redfield-generator
+           #:make-secular-generator
            ;; evolution and steady states
            #:evolve
            #:evolve-means

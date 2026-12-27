@@ -323,3 +323,18 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
                                         (basis-vector space 1) '(0 1/2 1 3/2 2) (list n)
                                         (list (make-detector :homodyne 0 :efficiency 3/4)) :runs 100 :step 1/100)
                    (append (entries means) (entries errors))))))
+
+(defun warm-oscillator (size)
+  "A nonlinear oscillator of SIZE levels that touches a bath of the temperature 1, whose spectrum goes with the energy: its
+Bloch-Redfield generator, the state to start from and the number of photons."
+  (let* ((space (make-oscillator size)) (n (number-operator space))
+         (x (operator-combination '(1 1) (list (lowering-operator space) (raising-operator space)))))
+    (values (make-bloch-redfield-generator
+             (operator-combination '(1 1/10 1/5) (list n (operator-product n n) x))
+             (list (cons x (lambda (w) (if (< (abs w) 1d-9) 1/10 (/ w 10 (- 1 (exp (- w)))))))))
+            (basis-vector space 1) n)))
+
+(add-problem "weak-coupling" "0.7.0" '(4 8 16)
+             (lambda (size tolerance)
+               (multiple-value-bind (generator state n) (warm-oscillator size)
+                 (entries (evolve-means generator state (whole-times) (list n) :tolerance tolerance)))))

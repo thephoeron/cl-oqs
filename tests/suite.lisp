@@ -28,3 +28,4 @@
 (defsuite large-steps :parent all :documentation "Methods for larger systems.")
 (defsuite tasks :parent all :documentation "Loops whose steps may be done in any order.")
 (defsuite measurements :parent all :documentation "Detectors, their records, and the states that belong to them.")
+(defsuite weak-coupling :parent all :documentation "Generators of systems that touch a bath weakly.")

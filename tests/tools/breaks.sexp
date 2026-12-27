@@ -473,3 +473,15 @@
  "(- (- high low) (* 1d-9 step))" "(- (/ (- high low) 2) (* 1d-9 step))" measurements)
 ("a step takes the generator at its end" "src/measurements.lisp"
  "(funcall steps (/ (+ low high) 2) length state" "(funcall steps (+ high 0.2d0) length state" measurements)
+("a bath with half of its spectrum" "src/weak-coupling.lisp"
+ "(* 1/2 (aref own i j)" "(* 1/4 (aref own i j)" weak-coupling)
+("energies the wrong way round" "src/weak-coupling.lisp"
+ "function (- high low)" "function (- low high)" weak-coupling)
+("the full equation without its last term" "src/weak-coupling.lisp"
+ "(add-product target 1 work (adjoint q))" "" weak-coupling)
+("secular jumps with the energies the wrong way round" "src/weak-coupling.lisp"
+ "(%spectrum-at 'make-secular-generator function energy)" "(%spectrum-at 'make-secular-generator function (- energy))" weak-coupling)
+("each pair of levels has a jump of its own" "src/weak-coupling.lisp"
+ "(if (and groups (<=" "(if (and nil (<=" weak-coupling)
+("a spectrum may be negative" "src/weak-coupling.lisp"
+ "(and (%finite-real-p value) (>= value 0))" "(%finite-real-p value)" weak-coupling)

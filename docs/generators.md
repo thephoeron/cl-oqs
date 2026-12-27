@@ -102,4 +102,5 @@ The order of the classes, with a line from each class up to the one that it is a
 ```mermaid
 graph BT
   lindblad-generator --> generator
+  bloch-redfield-generator --> generator
 ```

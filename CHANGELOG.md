@@ -3,6 +3,12 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
 the [stable surface](README.md#stable-surface) promises.
 
+## 0.7.0
+
+- `make-bloch-redfield-generator`: a system that touches baths weakly, from their spectra. It works in every solver but trajectories,
+  channels and measurements, which need the Lindblad form.
+- `make-secular-generator`: the same system in the secular approximation, in Lindblad form.
+
 ## 0.6.0
 
 - `make-detector`, `run-measurement` and `measurement-means`: systems that homodyne and heterodyne detectors and photon counters watch,

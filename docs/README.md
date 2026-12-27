@@ -9,6 +9,7 @@ evolution does to any state.
 | --- | --- |
 | [States and operators](states-and-operators.md) | Spaces, their operators, products of spaces, distances between states |
 | [Generators](generators.md) | Hamiltonians and jumps, coefficients that change in time, exact arithmetic, generators of your own |
+| [Weak coupling](weak-coupling.md) | Generators from the spectrum of a bath that touches a system weakly |
 | [Evolution and steady states](evolution.md) | The solvers, which one to take, and what each guarantees |
 | [Trajectories](trajectories.md) | Single runs with quantum jumps, and means over many |
 | [Measurements](measurements.md) | Runs that detectors watch, what these show, and the states that belong to a record |
