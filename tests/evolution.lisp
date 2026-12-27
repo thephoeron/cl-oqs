@@ -404,6 +404,10 @@ time, whose matrix is FINE."
     (expect (close-p state (plain-adjoint state) 1d-16))
     (expect (close-p state (table 24 24 (lambda (i j) (* 1/24 (exp (complex (- (float (expt (- i j) 2) 1d0)) (* -20d0 (- i j))))))) 1d-4))))
 
+(deftest as-many-times-as-anyone-likes
+    (:suite evolution :claim "A list of times can be longer than the most arguments of a call on some Lisps")
+  (expect-equal '(5000 1) (array-dimensions (evolve-means (driven-atom 1) #(1 0) (make-list 5000 :initial-element 0) (list *lower*)))))
+
 (deftest numbers-too-small-for-a-double-float
     (:suite evolution :claim "A pulse whose tails are too small for a double-float, and a state that is gone, are 0 and no error on any Lisp")
   (let* ((g (pulsed-atom (lambda (time) (* 3 (exp (- (* 1000 (expt (- time 1) 2))))))))
@@ -412,5 +416,7 @@ time, whose matrix is FINE."
       (expect (close-p 1 (plain-trace (first (evolve g #(1 0) '(3) :method method :start -1))) 1d-9)))
     (expect (<= 0 (realpart (aref gone 1 1)) 1d-300))
     (expect (close-p 1 (trace-distance gone #2A((0 0) (0 1)))))
+    ;; a^100 over the root of 100! for a tiny a, and its square
+    (expect (close-p 1 (plain-trace (density-operator (coherent-vector (make-oscillator 100) 1d-9))) 1d-9))
     ;; the pulse is still to come
     (expect-equal 2 (length (trajectory-vectors (run-trajectory g #(1 0) '(0 1/2) :start -1))))))

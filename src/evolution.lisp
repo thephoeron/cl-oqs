@@ -39,7 +39,7 @@
   (%check-real operator 'start start)
   (%check-list operator 'times times)
   (dolist (time times) (%check-real operator 'times time))
-  (unless (and times (apply #'<= start times))
+  (unless (and times (loop for last = start then time for time in times always (<= last time)))
     (%refuse operator 'times times
              (format nil "a list of at least one time, that starts at ~S or later and never falls" start)))
   (mapcar #'%double times))

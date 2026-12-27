@@ -73,29 +73,33 @@
 cost is 1 less the probability of finding it, and when it is a matrix, half of the square of the Frobenius norm
 of the difference.  LEVELS, a list, are the levels that the system should stay on meanwhile, for a
 problem with a :LEAKAGE-PENALTY."
-  (let* ((size (length (if (vectorp from) from (make-array (array-dimension from 0)))))
-         (columns (loop for (name state) in (list (list 'from from) (list 'to to))
-                        collect (if (vectorp state)
-                                    (floating (%vector-column 'make-state-goal name state))
-                                    (floating (%state-matrix 'make-state-goal name state :dimension size))))))
-    (unless (= (matrix-rows (second columns)) size)
-      (error 'dimension-mismatch :operator 'make-state-goal :expected size :actual (matrix-rows (second columns))))
-    (%check-levels 'make-state-goal levels)
-    (make-instance 'state-goal :dimension size :levels levels :from (first columns) :to (second columns))))
+  (without-underflow
+    (unless (and (arrayp from) (<= 1 (array-rank from) 2)) (%refuse 'make-state-goal 'from from "a vector or a density matrix"))
+    (let* ((size (array-dimension from 0))
+           (columns (loop for (name state) in (list (list 'from from) (list 'to to))
+                          collect (if (vectorp state)
+                                      (floating (%vector-column 'make-state-goal name state))
+                                      (floating (%state-matrix 'make-state-goal name state :dimension size))))))
+      (unless (= (matrix-rows (second columns)) size)
+        (error 'dimension-mismatch :operator 'make-state-goal :expected size :actual (matrix-rows (second columns))))
+      (%check-levels 'make-state-goal levels)
+      (make-instance 'state-goal :dimension size :levels levels :from (first columns) :to (second columns)))))
 
 (defun make-gate-goal (gate &key levels)
   "The goal to act as the unitary array GATE on the basis vectors in the list LEVELS, or on all.  The cost is 1 less the
 AVERAGE-FIDELITY, for which a state that leaves the levels is lost."
-  (let ((matrix (%unitary-matrix 'make-gate-goal 'gate gate)))
-    (%check-levels 'make-gate-goal levels (matrix-rows matrix))
-    (make-instance 'gate-goal :dimension (unless levels (matrix-rows matrix)) :levels levels :gate (floating matrix))))
+  (without-underflow
+    (let ((matrix (%unitary-matrix 'make-gate-goal 'gate gate)))
+      (%check-levels 'make-gate-goal levels (matrix-rows matrix))
+      (make-instance 'gate-goal :dimension (unless levels (matrix-rows matrix)) :levels levels :gate (floating matrix)))))
 
 (defun make-channel-goal (channel &key levels)
   "The goal to act as CHANNEL on the basis vectors in the list LEVELS, or on all.  The cost is the square of the
 Frobenius norm of the difference of the Choi matrices, over 2 D^2 for the dimension D of CHANNEL."
-  (%check-channel 'make-channel-goal 'channel channel)
-  (%check-levels 'make-channel-goal levels (channel-dimension channel))
-  (make-instance 'channel-goal :dimension (unless levels (channel-dimension channel)) :levels levels :channel channel))
+  (without-underflow
+    (%check-channel 'make-channel-goal 'channel channel)
+    (%check-levels 'make-channel-goal levels (channel-dimension channel))
+    (make-instance 'channel-goal :dimension (unless levels (channel-dimension channel)) :levels levels :channel channel)))
 
 ;;; ------------------------------------------------------------------
 ;;; Problems
@@ -143,27 +147,29 @@ BOUNDS is a cons of the least and the largest amplitude, for all controls, or a 
 
 LEAKAGE-PENALTY times the part of the time that the system spends off the levels of GOAL is added to the cost in
 a search.  For a goal that starts from many states it is the mean over them."
-  (%check-list 'make-control-problem 'controls controls)
-  (unless controls (%refuse 'make-control-problem 'controls controls "a list of at least one Hermitian array"))
-  (unless (typep goal 'control-goal) (%refuse 'make-control-problem 'goal goal "a goal"))
-  (%check-real 'make-control-problem 'leakage-penalty leakage-penalty :least 0)
-  (let* ((drift (or drift (let ((size (array-dimension (first controls) 0)))
-                            (make-array (list size size) :initial-element 0))))
-         (generator (make-lindblad-generator (cons drift (loop for control in controls collect (cons 1 control))) jumps))
-         (size (generator-dimension generator)) (levels (%goal-levels goal)))
-    (unless (eq :constant (generator-time-dependence generator))
-      (%refuse 'make-control-problem 'jumps jumps "jumps with constant rates"))
-    (when (and (%goal-dimension goal) (/= size (%goal-dimension goal)))
-      (error 'dimension-mismatch :operator 'make-control-problem :expected size :actual (%goal-dimension goal)))
-    (when (and levels (>= (reduce #'max levels) size))
-      (%refuse 'make-control-problem 'goal goal (format nil "a goal on levels below ~D" size)))
-    (let ((problem (make-instance 'control-problem
-                                  :goal goal :drift drift :controls controls :jumps jumps :dimension size
-                                  :bounds (%check-bounds bounds (length controls)) :penalty (%double leakage-penalty)
-                                  :columns-p (and (null jumps) (%pure-p goal)))))
-      (setf (%start problem) (%start-of goal problem)
-            (%exponent-parts problem) (%parts-of-exponent problem))
-      problem)))
+  (without-underflow
+    (%check-list 'make-control-problem 'controls controls)
+    (unless (and controls (every (lambda (control) (and (arrayp control) (= 2 (array-rank control)))) controls))
+      (%refuse 'make-control-problem 'controls controls "a list of at least one Hermitian array"))
+    (unless (typep goal 'control-goal) (%refuse 'make-control-problem 'goal goal "a goal"))
+    (%check-real 'make-control-problem 'leakage-penalty leakage-penalty :least 0)
+    (let* ((drift (or drift (let ((size (array-dimension (first controls) 0)))
+                              (make-array (list size size) :initial-element 0))))
+           (generator (make-lindblad-generator (cons drift (loop for control in controls collect (cons 1 control))) jumps))
+           (size (generator-dimension generator)) (levels (%goal-levels goal)))
+      (unless (eq :constant (generator-time-dependence generator))
+        (%refuse 'make-control-problem 'jumps jumps "jumps with constant rates"))
+      (when (and (%goal-dimension goal) (/= size (%goal-dimension goal)))
+        (error 'dimension-mismatch :operator 'make-control-problem :expected size :actual (%goal-dimension goal)))
+      (when (and levels (>= (reduce #'max levels) size))
+        (%refuse 'make-control-problem 'goal goal (format nil "a goal on levels below ~D" size)))
+      (let ((problem (make-instance 'control-problem
+                                    :goal goal :drift drift :controls controls :jumps jumps :dimension size
+                                    :bounds (%check-bounds bounds (length controls)) :penalty (%double leakage-penalty)
+                                    :columns-p (and (null jumps) (%pure-p goal)))))
+        (setf (%start problem) (%start-of goal problem)
+              (%exponent-parts problem) (%parts-of-exponent problem))
+        problem))))
 
 (defun %parts-of-exponent (problem)
   "The matrices that make up A of the head of this file for a unit of time."
@@ -413,12 +419,13 @@ COEFFICIENTS, an array of reals with a row for each control and a column for eac
 
 (defun pulse-amplitude (pulse control time)
   "The amplitude that PULSE gives the control with the number CONTROL, from 0 on, at TIME."
-  (%check-pulse 'pulse-amplitude pulse)
-  (%check-count 'pulse-amplitude 'control control 0)
-  (unless (< control (%control-count pulse))
-    (%refuse 'pulse-amplitude 'control control (format nil "a number below ~D" (%control-count pulse))))
-  (%check-real 'pulse-amplitude 'time time)
-  (%amplitude pulse control time))
+  (without-underflow
+    (%check-pulse 'pulse-amplitude pulse)
+    (%check-count 'pulse-amplitude 'control control 0)
+    (unless (< control (%control-count pulse))
+      (%refuse 'pulse-amplitude 'control control (format nil "a number below ~D" (%control-count pulse))))
+    (%check-real 'pulse-amplitude 'time time)
+    (%amplitude pulse control time)))
 
 (defgeneric %pulse-breakpoints (pulse)
   (:documentation "The times within PULSE at which a step of a solver should end.")
@@ -595,8 +602,9 @@ coefficients of up to SIZE, the first from the array COEFFICIENTS when that is g
 random numbers from SEED and its own number, so that a search with the same SEED finds the same pulse again.
 
 In the search, time is cut into STEPS steps of an exponential method of order 4, and into 2, 4 and up to 64 times as many when a search ends
-at a pulse for which that isn't enough: when twice the steps change its cost by more than a tenth, a tenth of TARGET, and 1e-13.  When PROBLEM has bounds, with the middle M and the distance
-2 D, an amplitude is M + D tanh((S - M) / D) for the sum S, which is close to S well inside the bounds and never beyond them.
+at a pulse for which that isn't enough: when twice the steps change its cost by more than the largest of a tenth of it, a tenth of TARGET
+and 1e-13.  When PROBLEM has bounds, with the middle M and the distance 2 D, an amplitude is M + D tanh((S - M) / D) for the sum S, which
+is close to S well inside the bounds and never beyond them.
 
 The pulse is the best that these searches found, and not the best there is."
   (without-underflow

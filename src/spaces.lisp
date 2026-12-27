@@ -206,44 +206,48 @@ each factor."
   "The coherent state of AMPLITUDE, a number, on the oscillator SPACE, in double-floats.  Its
 entries go like the powers of AMPLITUDE over the roots of the factorials, and what the cut-off
 leaves is scaled to norm 1.  So the cut-off has to be well above the square of AMPLITUDE."
-  (unless (typep space 'oscillator)
-    (%refuse 'coherent-vector 'space space "an oscillator"))
-  (unless (and (numberp amplitude) (%finite-real-p (realpart amplitude))
-               (%finite-real-p (imagpart amplitude)))
-    (%refuse 'coherent-vector 'amplitude amplitude "a finite number"))
-  (let* ((amplitude (coerce amplitude '(complex double-float)))
-         (entries (loop for n below (space-dimension space)
-                        for entry = #C(1d0 0d0) then (/ (* entry amplitude) (sqrt (coerce n 'double-float)))
-                        collect entry))
-         (norm (sqrt (reduce #'+ entries :key (lambda (entry) (expt (abs entry) 2))))))
-    (map '(simple-array (complex double-float) (*)) (lambda (entry) (/ entry norm)) entries)))
+  (without-underflow
+    (unless (typep space 'oscillator)
+      (%refuse 'coherent-vector 'space space "an oscillator"))
+    (unless (and (numberp amplitude) (%finite-real-p (realpart amplitude))
+                 (%finite-real-p (imagpart amplitude)))
+      (%refuse 'coherent-vector 'amplitude amplitude "a finite number"))
+    (let* ((amplitude (coerce amplitude '(complex double-float)))
+           (entries (loop for n below (space-dimension space)
+                          for entry = #C(1d0 0d0) then (/ (* entry amplitude) (sqrt (coerce n 'double-float)))
+                          collect entry))
+           (norm (sqrt (reduce #'+ entries :key (lambda (entry) (expt (abs entry) 2))))))
+      (map '(simple-array (complex double-float) (*)) (lambda (entry) (/ entry norm)) entries))))
 
 (defun density-operator (vector)
   "The state V V* of VECTOR V, rational when VECTOR is.  Its trace is 1 when VECTOR has norm 1."
-  (let ((column (%vector-column 'density-operator 'vector vector)))
-    (array-of (product column (adjoint column)))))
+  (without-underflow
+    (let ((column (%vector-column 'density-operator 'vector vector)))
+      (array-of (product column (adjoint column))))))
 
 ;;; ------------------------------------------------------------------
 ;;; Arithmetic on operators
 
 (defun operator-product (operator &rest more)
   "The product of OPERATOR and MORE, from left to right, as a fresh array."
-  (array-of (apply #'product
-                   (loop for array in (cons operator more)
-                         collect (%matrix 'operator-product 'operator array)))))
+  (without-underflow
+    (array-of (apply #'product
+                     (loop for array in (cons operator more)
+                           collect (%matrix 'operator-product 'operator array))))))
 
 (defun operator-combination (weights operators)
   "The sum of the arrays in the list OPERATORS, each times the number in its place in the list
 WEIGHTS, as a fresh array.  There is at least one."
-  (%check-list 'operator-combination 'weights weights)
-  (%check-list 'operator-combination 'operators operators)
-  (unless (and operators (= (length weights) (length operators)))
-    (%refuse 'operator-combination 'operators operators "a list with an array for each weight"))
-  (dolist (weight weights)
-    (unless (and (numberp weight) (%finite-real-p (realpart weight)) (%finite-real-p (imagpart weight)))
-      (%refuse 'operator-combination 'weights weight "a finite number")))
-  (array-of (combination weights (loop for array in operators
-                                       collect (%matrix 'operator-combination 'operators array)))))
+  (without-underflow
+    (%check-list 'operator-combination 'weights weights)
+    (%check-list 'operator-combination 'operators operators)
+    (unless (and operators (= (length weights) (length operators)))
+      (%refuse 'operator-combination 'operators operators "a list with an array for each weight"))
+    (dolist (weight weights)
+      (unless (and (numberp weight) (%finite-real-p (realpart weight)) (%finite-real-p (imagpart weight)))
+        (%refuse 'operator-combination 'weights weight "a finite number")))
+    (array-of (combination weights (loop for array in operators
+                                         collect (%matrix 'operator-combination 'operators array))))))
 
 (defun operator-adjoint (operator)
   "The conjugate transpose of the array OPERATOR, fresh."
@@ -263,12 +267,13 @@ double-float, or a rational number when both are rational."
 (defun tensor-product (first &rest more)
   "The Kronecker product of FIRST and MORE, which are all two-dimensional arrays or all vectors,
 fresh.  The last factor counts fastest, as in a PRODUCT-SPACE."
-  (let ((all (cons first more)))
-    (if (every #'vectorp all)
-        (%column-vector (reduce #'kronecker (loop for vector in all
-                                                  collect (%vector-column 'tensor-product 'first vector))))
-        (array-of (reduce #'kronecker (loop for array in all
-                                            collect (%matrix 'tensor-product 'first array)))))))
+  (without-underflow
+    (let ((all (cons first more)))
+      (if (every #'vectorp all)
+          (%column-vector (reduce #'kronecker (loop for vector in all
+                                                    collect (%vector-column 'tensor-product 'first vector))))
+          (array-of (reduce #'kronecker (loop for array in all
+                                              collect (%matrix 'tensor-product 'first array))))))))
 
 (defun %digits (number dimensions)
   "The digits of NUMBER in the mixed base DIMENSIONS, a list, the last of which counts fastest."
@@ -325,16 +330,17 @@ a factor from 0 on, or a list of several, in the order in which OPERATOR has the
   "The state of the factors of the product SPACE that PLACES names, when all of SPACE is in STATE,
 a density matrix or a vector: a fresh array, with the factors in the order of SPACE.  PLACES is the
 number of a factor from 0 on, or a list of several."
-  (%check-space 'partial-trace 'space space)
-  (let* ((dimensions (mapcar #'space-dimension (product-space-factors space)))
-         (places (%check-places 'partial-trace 'places places (length dimensions)))
-         (matrix (%state-matrix 'partial-trace 'state state :dimension (reduce #'* dimensions))))
-    ;; from the last factor to the first, so that the factors before it are still all there
-    (loop with after = 1
-          for place from (1- (length dimensions)) downto 0
-          for size = (nth place dimensions)
-          for before = (reduce #'* (subseq dimensions 0 place))
-          do (if (member place places)
-                 (setf after (* after size))
-                 (setf matrix (traced-out matrix before size after))))
-    (array-of matrix)))
+  (without-underflow
+    (%check-space 'partial-trace 'space space)
+    (let* ((dimensions (mapcar #'space-dimension (product-space-factors space)))
+           (places (%check-places 'partial-trace 'places places (length dimensions)))
+           (matrix (%state-matrix 'partial-trace 'state state :dimension (reduce #'* dimensions))))
+      ;; from the last factor to the first, so that the factors before it are still all there
+      (loop with after = 1
+            for place from (1- (length dimensions)) downto 0
+            for size = (nth place dimensions)
+            for before = (reduce #'* (subseq dimensions 0 place))
+            do (if (member place places)
+                   (setf after (* after size))
+                   (setf matrix (traced-out matrix before size after))))
+      (array-of matrix))))

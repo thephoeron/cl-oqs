@@ -78,9 +78,10 @@ set of channels."
   "The channel S -> sum of W K S K* for KRAUS, a list of conses (W . K) of a real number that isn't
 negative and a square array.  It is exact when all of them are rational.  Nothing checks that the sum of
 W K* K is 1: when it is less, the rest is lost."
-  (let* ((kraus (%check-kraus 'make-channel kraus))
-         (size (matrix-rows (cdr (first kraus)))))
-    (make-instance 'channel :dimension size :matrix (%map-of-kraus kraus size))))
+  (without-underflow
+    (let* ((kraus (%check-kraus 'make-channel kraus))
+           (size (matrix-rows (cdr (first kraus)))))
+      (make-instance 'channel :dimension size :matrix (%map-of-kraus kraus size)))))
 
 (defun channel-matrix (channel)
   "The matrix of CHANNEL on states, a fresh array.  It acts on the entries of a state in row-major

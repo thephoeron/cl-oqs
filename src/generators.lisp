@@ -180,28 +180,29 @@ solver ends a step there.  With PIECEWISE-CONSTANT the functions are constant be
 only called at times in between.
 
 Signals NOT-HERMITIAN, NEGATIVE-RATE, DIMENSION-MISMATCH or ARGUMENT-ERROR."
-  (let* ((terms (mapcar #'%check-term
-                        (cond ((null hamiltonian) '())
-                              ((and (consp hamiltonian) (arrayp (cdr hamiltonian))) (list hamiltonian))
-                              ((listp hamiltonian)
-                               (%check-list 'make-lindblad-generator 'hamiltonian hamiltonian))
-                              (t (list hamiltonian)))))
-         (jumps (mapcar #'%check-jump (%check-list 'make-lindblad-generator 'jumps jumps)))
-         (breakpoints (%check-breakpoints 'make-lindblad-generator breakpoints))
-         (all (append terms jumps)))
-    (unless all
-      (%refuse 'make-lindblad-generator 'hamiltonian hamiltonian "a Hamiltonian when there are no jumps"))
-    (let ((size (matrix-rows (cdr (first all)))))
-      (loop for (nil . matrix) in all
-            unless (= size (matrix-rows matrix))
-              do (error 'dimension-mismatch :operator 'make-lindblad-generator
-                                            :expected (list size size)
-                                            :actual (list (matrix-rows matrix) (matrix-rows matrix))))
-      (make-instance 'lindblad-generator
-                     :dimension size :terms terms :jumps jumps :breakpoints breakpoints
-                     :time-dependence (cond ((every #'numberp (mapcar #'car all)) :constant)
-                                            (piecewise-constant :piecewise-constant)
-                                            (t :smooth))))))
+  (without-underflow
+    (let* ((terms (mapcar #'%check-term
+                          (cond ((null hamiltonian) '())
+                                ((and (consp hamiltonian) (arrayp (cdr hamiltonian))) (list hamiltonian))
+                                ((listp hamiltonian)
+                                 (%check-list 'make-lindblad-generator 'hamiltonian hamiltonian))
+                                (t (list hamiltonian)))))
+           (jumps (mapcar #'%check-jump (%check-list 'make-lindblad-generator 'jumps jumps)))
+           (breakpoints (%check-breakpoints 'make-lindblad-generator breakpoints))
+           (all (append terms jumps)))
+      (unless all
+        (%refuse 'make-lindblad-generator 'hamiltonian hamiltonian "a Hamiltonian when there are no jumps"))
+      (let ((size (matrix-rows (cdr (first all)))))
+        (loop for (nil . matrix) in all
+              unless (= size (matrix-rows matrix))
+                do (error 'dimension-mismatch :operator 'make-lindblad-generator
+                                              :expected (list size size)
+                                              :actual (list (matrix-rows matrix) (matrix-rows matrix))))
+        (make-instance 'lindblad-generator
+                       :dimension size :terms terms :jumps jumps :breakpoints breakpoints
+                       :time-dependence (cond ((every #'numberp (mapcar #'car all)) :constant)
+                                              (piecewise-constant :piecewise-constant)
+                                              (t :smooth)))))))
 
 (defmethod generator-exact-p ((generator lindblad-generator))
   "True when every operator, coefficient and rate is rational, and none depends on time."
@@ -303,11 +304,12 @@ WORK as work space."
 
 (defun generator-hamiltonian (generator &optional (time 0))
   "The Hamiltonian of the Lindblad GENERATOR at TIME, as a fresh array."
-  (%check-lindblad 'generator-hamiltonian generator)
-  (%check-real 'generator-hamiltonian 'time time)
-  (let ((size (generator-dimension generator)) (terms (%terms generator)))
-    (array-of (combination (cons 1 (loop for (weight) in terms collect (%coefficient-at weight time)))
-                           (cons (zero-matrix size size t) (mapcar #'cdr terms))))))
+  (without-underflow
+    (%check-lindblad 'generator-hamiltonian generator)
+    (%check-real 'generator-hamiltonian 'time time)
+    (let ((size (generator-dimension generator)) (terms (%terms generator)))
+      (array-of (combination (cons 1 (loop for (weight) in terms collect (%coefficient-at weight time)))
+                             (cons (zero-matrix size size t) (mapcar #'cdr terms)))))))
 
 (defun generator-jumps (generator &optional (time 0))
   "The jumps of the Lindblad GENERATOR at TIME, in the order in which they were given: a fresh list
@@ -365,27 +367,28 @@ array COEFFICIENTS and F_i the members of the list OPERATORS, linearly independe
 It is a generator of channels exactly when A has no negative eigenvalue, and signals NOT-POSITIVE
 otherwise.  Its jumps come from A = sum of D V V*: each has the rate D and the operator
 sum of V_i F_i.  They are rational when all of the input is."
-  (%check-list 'make-generator-from-coefficients 'operators operators)
-  (unless operators
-    (%refuse 'make-generator-from-coefficients 'operators operators "a list of at least one array"))
-  (let* ((matrices (loop for array in operators
-                         collect (%square-matrix 'make-generator-from-coefficients 'operators array)))
-         (exact (every #'exact-p matrices))
-         (matrices (if exact matrices (mapcar #'floating matrices)))
-         (size (matrix-rows (first matrices)))
-         (a (%check-hermitian 'make-generator-from-coefficients
-                              (%matrix 'make-generator-from-coefficients 'coefficients coefficients
-                                       :dimension (length operators)))))
-    (dolist (matrix matrices)
-      (unless (= size (matrix-rows matrix))
-        (error 'dimension-mismatch :operator 'make-generator-from-coefficients
-                                   :expected (list size size)
-                                   :actual (list (matrix-rows matrix) (matrix-rows matrix)))))
-    (%check-traceless matrices)
-    (%check-independent operators matrices)
-    (make-lindblad-generator
-     hamiltonian
-     (loop for (rate . column) in (ldl a)
-           do (when (minusp rate)
-                (error 'not-positive :operator 'make-generator-from-coefficients :weight rate))
-           collect (cons rate (array-of (combination (coerce (%column-vector column) 'list) matrices)))))))
+  (without-underflow
+    (%check-list 'make-generator-from-coefficients 'operators operators)
+    (unless operators
+      (%refuse 'make-generator-from-coefficients 'operators operators "a list of at least one array"))
+    (let* ((matrices (loop for array in operators
+                           collect (%square-matrix 'make-generator-from-coefficients 'operators array)))
+           (exact (every #'exact-p matrices))
+           (matrices (if exact matrices (mapcar #'floating matrices)))
+           (size (matrix-rows (first matrices)))
+           (a (%check-hermitian 'make-generator-from-coefficients
+                                (%matrix 'make-generator-from-coefficients 'coefficients coefficients
+                                         :dimension (length operators)))))
+      (dolist (matrix matrices)
+        (unless (= size (matrix-rows matrix))
+          (error 'dimension-mismatch :operator 'make-generator-from-coefficients
+                                     :expected (list size size)
+                                     :actual (list (matrix-rows matrix) (matrix-rows matrix)))))
+      (%check-traceless matrices)
+      (%check-independent operators matrices)
+      (make-lindblad-generator
+       hamiltonian
+       (loop for (rate . column) in (ldl a)
+             do (when (minusp rate)
+                  (error 'not-positive :operator 'make-generator-from-coefficients :weight rate))
+             collect (cons rate (array-of (combination (coerce (%column-vector column) 'list) matrices))))))))

@@ -59,9 +59,9 @@ when it isn't known."))
 
 (define-condition dimension-mismatch (oqs-error)
   ((expected :initarg :expected :reader dimension-mismatch-expected
-             :documentation "The dimensions that the operation needs, as a list.")
+             :documentation "The dimensions that the operation needs, as a list, or one number.")
    (actual :initarg :actual :reader dimension-mismatch-actual
-           :documentation "The dimensions that it was given, as a list."))
+           :documentation "The dimensions that it was given, in the same form."))
   (:report (lambda (condition stream)
              (%report-operator condition stream)
              (format stream "expected dimensions ~S, but got ~S."

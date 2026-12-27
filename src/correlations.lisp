@@ -13,7 +13,6 @@
 
 (in-package #:cl-oqs)
 
-
 (defun %means-after (operator generator matrix observable time delays method steps tolerance step-limit)
   "The traces of OBSERVABLE and what MATRIX, any float matrix at TIME, has become after each of DELAYS: a
 vector.  Runge-Kutta steps follow the two Hermitian parts of MATRIX one after the other, since rounding

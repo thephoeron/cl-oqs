@@ -24,7 +24,7 @@
 (defun %inner (a b free)
   "The inner product of A and B over the places where FREE has a 1."
   (declare (type double-vector a b) (type simple-bit-vector free))
-  (loop with sum double-float = 0d0
+  (loop with sum of-type double-float = 0d0
         for i below (length a)
         do (when (= 1 (sbit free i)) (incf sum (* (aref a i) (aref b i))))
         finally (return sum)))
@@ -60,7 +60,7 @@
 (defun %largest-free (vector free)
   "The largest absolute value of the entries of VECTOR where FREE has a 1."
   (declare (type double-vector vector) (type simple-bit-vector free))
-  (loop with most double-float = 0d0
+  (loop with most of-type double-float = 0d0
         for i below (length vector)
         do (when (= 1 (sbit free i)) (setf most (max most (abs (aref vector i)))))
         finally (return most)))
