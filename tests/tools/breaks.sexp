@@ -1,0 +1,294 @@
+;;;; tests/tools/breaks.sexp
+
+;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
+;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
+
+;;;; The breaks that deliberate-breaks.lisp makes: a description, the file, the text to replace, what comes in
+;;;; its place, and the suites that should notice.  The text has to be in the file once.
+
+;;; ------------------------------------------------------------------
+;;; Conditions
+
+("a report leaves out the name of the argument" "src/conditions.lisp"
+ "the argument ~A should be ~A, but it is ~S." "the argument ~*should be ~A, but it is ~S." conditions)
+("a reader gives another slot" "src/conditions.lisp"
+ ":initarg :expected :reader dimension-mismatch-expected" ":initarg :actual :reader dimension-mismatch-expected" conditions)
+("a pivot is left out of a report" "src/conditions.lisp"
+ "(several-steady-states-smallest-kept condition)" "nil" conditions)
+("an example of a condition is forgotten" "tests/conditions.lisp"
+ "(no-steady-state (:smallest-kept nil) (no-steady-state-smallest-kept)" "(leaked-weight (:smallest-kept nil) (no-steady-state-smallest-kept)" conditions)
+("the main package doesn't export a condition" "src/evolution.lisp"
+ ("(unexport 'leaked-weight '#:cl-oqs)" "(export 'leaked-weight '#:cl-oqs)") nil conditions)
+
+;;; ------------------------------------------------------------------
+;;; Matrices
+
+("arrays lose their imaginary part on the way in" "src/matrices.lisp"
+ "(aref (float-matrix-im result) i) (%finite-double (imagpart value)))" "(aref (float-matrix-im result) i) 0d0)" contract)
+("any float is taken for a rational" "src/matrices.lisp"
+ "(and (numberp value) (rationalp (realpart value)) (rationalp (imagpart value)))" "(numberp value)" contract)
+("infinite entries pass" "src/matrices.lisp"
+ "\"an array of finite numbers\"" "nil" contract)
+("the identity has a 2" "src/matrices.lisp"
+ "(setf (svref (exact-matrix-entries result) place) 1)
+            (setf (aref (float-matrix-re result) place) 1d0))))))" "(setf (svref (exact-matrix-entries result) place) 2)
+            (setf (aref (float-matrix-re result) place) 1d0))))))" contract)
+("a dense copy is the matrix itself" "src/matrices.lisp"
+ "(copy-into (zero-like matrix) matrix)" "matrix" contract)
+("the imaginary part of a factor is dropped" "src/matrices.lisp"
+ "(coerce (imagpart scale) 'double-float)" "0d0" contract)
+("a dense product has a wrong sign" "src/matrices.lisp"
+ "                  (incf (aref ti (+ row j)) (+ (* x v) (* y u))))))))))))" "                  (incf (aref ti (+ row j)) (- (* x v) (* y u))))))))))))" contract)
+("a Kronecker product has its factors the other way round" "src/matrices.lisp"
+ "(+ (* (+ (* i (matrix-rows b)) k) columns)" "(+ (* (+ (* k (matrix-rows a)) i) columns)" contract)
+("the adjoint isn't conjugated" "src/matrices.lisp"
+ "(%flipped matrix t)" "(%flipped matrix nil)" contract)
+("ADD-ADJOINT forgets the diagonal" "src/matrices.lisp"
+ "(loop for j of-type fixnum from i below size
+              do (let* ((here" "(loop for j of-type fixnum from (1+ i) below size
+              do (let* ((here" contract)
+("realigned entries go to the wrong row" "src/matrices.lisp"
+ "(+ (* (+ (* a i) c) l j) (* b j) d)" "(+ (* (+ (* a i) c) l j) (* d l) b)" contract)
+("a partial trace leaves out the last term" "src/matrices.lisp"
+ "(dotimes (k size result)
+        (add-scaled" "(dotimes (k (max 1 (1- size)) result)
+        (add-scaled" contract)
+("an inner product conjugates the wrong factor" "src/matrices.lisp"
+ "sum (* (conjugate x) y))" "sum (* x (conjugate y)))" contract)
+("the 1-norm goes along rows" "src/matrices.lisp"
+ "(lambda (i j size) (declare (ignore i)) (incf (aref sums j) size))" "(lambda (i j size) (declare (ignorable i j)) (incf (aref sums (mod i (length sums))) size))" contract)
+("a matrix that isn't its own adjoint passes" "src/matrices.lisp"
+ "        0
+        (largest-entry difference))))" "        0
+        0d0)))" contract)
+("sizes aren't checked" "src/matrices.lisp"
+ "(unless (and (= rows (matrix-rows matrix)) (= columns (matrix-columns matrix)))" "(when nil" contract)
+("the pivot is the first entry" "src/factors.lisp"
+ "(when (> square best)" "(when (and (zerop best) (plusp square))" contract)
+("elimination skips the last row" "src/factors.lisp"
+ "(loop for i from (1+ step) below size
+            for row = (* i size)" "(loop for i from (1+ step) below (1- size)
+            for row = (* i size)" contract)
+("null vectors have the wrong sign" "src/factors.lisp"
+ "(scaled -1 (submatrix factors kept (list free)))" "(scaled 1 (submatrix factors kept (list free)))" contract)
+("the tolerance of a pivot is ignored" "src/factors.lisp"
+ "(<= pivot (* tolerance first))" "(zerop pivot)" contract)
+("LDL stops one term early" "src/factors.lisp"
+ "(loop repeat (matrix-rows matrix)
+          for (pivot size)" "(loop repeat (max 1 (1- (matrix-rows matrix)))
+          for (pivot size)" contract)
+("LDL loses the sign of a term" "src/factors.lisp"
+ "    (cons d v)))" "    (cons (abs d) v)))" contract)
+("the exponential is squared once too rarely" "src/factors.lisp"
+ "(loop repeat halvings do" "(loop repeat (max 0 (1- halvings)) do" contract)
+("a coefficient of the approximant is off" "src/factors.lisp"
+ "collect (list order limit (%pade-weights order))" "collect (list order limit (let ((w (%pade-weights order))) (list* (first w) (* 101/100 (second w)) (cddr w))))" contract)
+("eigenvalues come in falling order" "src/factors.lisp"
+ "(let ((order (sort (loop for i below size collect i) #'<" "(let ((order (sort (loop for i below size collect i) #'>" contract)
+("a sparse row starts one place late" "src/matrices.lisp"
+ "(setf (aref starts (1+ i)) count))" "(setf (aref starts (1+ i)) (if (= i 1) (max 0 (1- count)) count)))" storage)
+("a matrix prints without its size" "src/matrices.lisp"
+ "(format stream \"~D x ~D\" (matrix-rows matrix) (matrix-columns matrix))" "(format stream \"~D\" (matrix-rows matrix))" storage)
+("kinds of number may be mixed" "src/matrices.lisp"
+ "(assert (eq (exact-p target) (exact-p matrix)) ()" "(assert (or t (exact-p matrix)) ()" storage)
+("a file of the library uses the storage" "tests/storage.lisp"
+ "'(\"matrices\" \"factors\")" "'(\"factors\")" storage)
+
+;;; ------------------------------------------------------------------
+;;; Spaces
+
+("an oscillator has a level more" "src/spaces.lisp"
+ "(%check-count 'make-oscillator 'dimension dimension)" "(1+ (%check-count 'make-oscillator 'dimension dimension))" spaces)
+("a spin can be any number" "src/spaces.lisp"
+ "(integerp (* 2 quantum-number))" "t" spaces)
+("roots of integers are taken in floats" "src/spaces.lisp"
+ "(/ top bottom)
+        (sqrt" "(sqrt (coerce value 'double-float))
+        (sqrt" spaces)
+("the lowering operator raises" "src/spaces.lisp"
+ "(if (= j (1+ i)) (%exact-root j) 0)" "(if (= i (1+ j)) (%exact-root i) 0)" spaces)
+("a spin's lowering has the wrong factor" "src/spaces.lisp"
+ "(* m (1- m))" "(* m (1+ m))" spaces)
+("Pauli's Y has the wrong sign" "src/spaces.lisp"
+ "#2A((0 #C(0 -1)) (#C(0 1) 0))" "#2A((0 #C(0 1)) (#C(0 -1) 0))" spaces)
+("the first factor counts fastest in a basis vector" "src/spaces.lisp"
+ "(setf number (+ (* number (space-dimension factor))
+                                    (%place operator name factor part)))" "(setf number (+ number (* (space-dimension factor)
+                                    (%place operator name factor part))))" spaces)
+("a coherent state isn't normalised" "src/spaces.lisp"
+ "(lambda (entry) (/ entry norm))" "(lambda (entry) (/ entry (max norm 2)))" spaces)
+("a mean is taken of the adjoint" "src/spaces.lisp"
+ "(trace-of-product operator state)" "(trace-of-product (adjoint operator) state)" spaces)
+("operators on several factors ignore their order" "src/spaces.lisp"
+ "(cons (%number (loop for place in places collect (nth place digits)) own)" "(cons (%number (loop for place in (sort (copy-list places) #'<) collect (nth place digits)) own)" spaces)
+("a partial trace keeps the wrong factors" "src/spaces.lisp"
+ "(if (member place places)
+                 (setf after" "(if (not (member place places))
+                 (setf after" spaces)
+
+;;; ------------------------------------------------------------------
+;;; Generators
+
+("the jumps have twice their rate" "src/generators.lisp"
+ "(add-product target (* scale value) work adjoint)" "(add-product target (* 2 scale value) work adjoint)" generators evolution)
+("a rate given as a rational becomes a float" "src/generators.lisp"
+ "  (cons (car jump)
+        (sparse-of" "  (cons (float (car jump) 1d0)
+        (sparse-of" stable generators)
+("the jumps in the matrix of a generator aren't conjugated" "src/generators.lisp"
+ "operator (conjugated operator))" "operator (scaled 1/2 operator))" evolution generators)
+("the matrix of a generator isn't conjugated" "src/generators.lisp"
+ "(add-kronecker target scale one (conjugated matrix))" "(add-kronecker target scale one matrix)" generators)
+("a generator always says that it is exact" "src/generators.lisp"
+ "always (and (rationalp weight) (exact-p matrix))" "always (or t weight matrix)" generators stable)
+("an own generator is built from the wrong columns" "src/generators.lisp"
+ "(transposed (unit-column entries place exact))" "(transposed (unit-column entries (- entries place 1) exact))" generators evolution)
+("generators are compared by nothing" "src/generators.lisp"
+ "(defun generators-equal-p (a b &key (time 0) (tolerance 1d-12))" "(defun generators-equal-p (a b &key (time 0) (tolerance 1d-12)) \"\" (declare (ignorable a b time tolerance)) t)
+(defun %unused (a b &key (time 0) (tolerance 1d-12))" generators)
+("a negative part of the coefficients passes" "src/generators.lisp"
+ "(when (minusp rate)
+                (error 'not-positive" "(when (eql rate :never)
+                (error 'not-positive" generators)
+("operators with a trace pass" "src/generators.lisp"
+ "when (> (abs trace) limit)" "when (> (abs trace) (+ limit 1000000))" generators)
+("the coefficients are conjugated" "src/generators.lisp"
+ "(combination (coerce (%column-vector column) 'list) matrices)" "(combination (map 'list #'conjugate (%column-vector column)) matrices)" generators)
+("a coefficient that depends on time is taken at 0" "src/generators.lisp"
+ "(let ((value (funcall coefficient time)))" "(let ((value (funcall coefficient (* 0 time))))" generators)
+("a generator prints without its kind of change" "src/generators.lisp"
+ "(format stream \"of dimension ~D, ~(~A~)\"" "(format stream \"of dimension ~D~*\"" generators)
+("a rate may be negative" "src/generators.lisp"
+ "(when (minusp value) (error 'negative-rate :rate value :time time))" "(progn)" generators evolution)
+("the Hamiltonian acts with the wrong sign" "src/generators.lisp"
+ "(part coefficient #C(0 -1) (kind matrix))" "(part coefficient #C(0 1) (kind matrix))" generators evolution comparison)
+
+;;; ------------------------------------------------------------------
+;;; Integration
+
+("trees are counted twice" "tests/integrators.lisp"
+ "(or (< size (car largest))" "(or (<= size (car largest))" integrators)
+("a weight of the method is off" "src/integrators.lisp"
+ "(35/384 0 500/1113 125/192 -2187/6784 11/84)" "(35/384 0 500/1113 125/192 -2187/6784 12/84)" integrators)
+("the dense output has a wrong weight" "src/integrators.lisp"
+ "(+ p2 (* 3 weight) last)" "(+ p2 (* 4 weight) last)" integrators)
+("the error of a step isn't tested" "src/integrators.lisp"
+ "(cond ((> size 1)" "(cond ((> size 1d30)" integrators evolution)
+("breakpoints are ignored" "src/integrators.lisp"
+ "(points (remove-if-not (lambda (point) (< start point end)) breakpoints))" "(points (remove-if (lambda (point) (numberp point)) breakpoints))" integrators evolution)
+("the limit on steps isn't kept" "src/integrators.lisp"
+ "(>= (stepper-steps stepper) (stepper-step-limit stepper))" "(>= (stepper-steps stepper) 10000)" integrators evolution trajectories)
+("a time is reported twice" "src/integrators.lisp"
+ "(%report-until stepper start (constantly (stepper-state stepper)))" "(progn (%report-until stepper start (constantly (stepper-state stepper))) (setf (stepper-number stepper) 0) (%report-until stepper start (constantly (stepper-state stepper))))" integrators)
+("each step makes garbage" "src/integrators.lisp"
+ "    (incf (stepper-steps stepper))" "    (copy-of (stepper-state stepper)) (incf (stepper-steps stepper))" integrators)
+("times are taken a little late" "src/integrators.lisp"
+ "(setf (aref weights stage) (* step sum))" "(setf (aref weights stage) (* step (* 1.0001d0 sum)))" integrators evolution trajectories)
+
+;;; ------------------------------------------------------------------
+;;; Evolution
+
+("half of the jumps is missing" "src/evolution.lisp"
+ "(%add-jumps parts time target 1/2 state work)" "(%add-jumps parts time target 1/4 state work)" evolution comparison)
+("rounding errors aren't kept Hermitian" "src/evolution.lisp"
+ "    (let* ((parts (%lindblad-parts generator nil))
+           (size (generator-dimension generator))
+           (work (zero-matrix size size)))" "    (let* ((parts (%lindblad-parts generator nil))
+           (size (generator-dimension generator))
+           (work (return-from %hermitian-action (%action generator nil))))" evolution)
+("a node of the exponentials is off" "src/evolution.lisp"
+ "(s (sqrt 0.15d0))" "(s (sqrt 0.16d0))" evolution)
+("breakpoints are ignored by the exponentials" "src/evolution.lisp"
+ "when (< low time high) collect time" "when (< high time low) collect time" evolution)
+("two exponentials act in the wrong order" "src/evolution.lisp"
+ "(reduce (lambda (total factor) (product factor total))" "(reduce (lambda (total factor) (product total factor))" evolution)
+("the map of a step is never tested" "src/evolution.lisp"
+ "(or (%rates-hold-p generator times rows)" "(or t (%rates-hold-p generator times rows)" evolution)
+("a step always falls back to the middle" "src/evolution.lisp"
+ "(%channel-p map (generator-dimension generator))" "(and nil map)" evolution)
+("steps stop doubling at once" "src/evolution.lisp"
+ "(when (<= (largest-entry (combination '(1 -1) (list map last))) tolerance)" "(when (<= (largest-entry (combination '(1 -1) (list map last))) 1000)" evolution)
+("pieces are cut into steps too" "src/evolution.lisp"
+ "         :one-exponential)
+                     *exponential-schemes*)" "         :two-exponentials)
+                     *exponential-schemes*)" evolution)
+("a steady state isn't scaled to the trace 1" "src/evolution.lisp"
+ "(state (scaled (/ trace) matrix))" "(state (scaled 1 matrix))" evolution stable)
+("the first of several steady states is taken" "src/evolution.lisp"
+ "(cond ((rest nulls)
+           (error" "(cond ((and nil (rest nulls))
+           (error" evolution)
+("a steady state is that of time 0" "src/evolution.lisp"
+ "(%superoperator generator (or time 0) (generator-exact-p generator))" "(%superoperator generator 0 (generator-exact-p generator))" evolution)
+("a missing steady state is taken for something else" "src/evolution.lisp"
+ "(error 'no-steady-state :operator 'steady-state :smallest-kept kept)" "(error 'several-steady-states :operator 'steady-state :count 0)" evolution)
+("every state is called positive" "src/evolution.lisp"
+ "(values (>= least (- tolerance)) least)" "(values t least)" evolution)
+("times may fall" "src/evolution.lisp"
+ "(defun %check-times (operator times start)" "(defun %check-times (operator times start) \"\" (declare (ignorable operator start)) (mapcar #'%double times))
+(defun %unused (operator times start)" evolution trajectories)
+("means are those of the first state" "src/evolution.lisp"
+ "(%set-means means number observables state)" "(%set-means means 0 observables state)" evolution)
+("a comparison is made against another problem" "benchmarks/problems.lisp"
+ "'(1/10 1/40 2 2)" "'(1/10 1/50 2 2)" comparison)
+("a size has no figures" "benchmarks/problems.lisp"
+ "(add-problem \"gate\" \"0.1.0\" '(2)" "(add-problem \"gate\" \"0.1.0\" '(2 3)" comparison)
+
+;;; ------------------------------------------------------------------
+;;; Trajectories
+
+("the number of the run isn't used" "src/random.lisp"
+ "(bits (logior seed (ash run +seed-bits+)))" "(bits (logior seed (ash (* 0 run) +seed-bits+)))" trajectories)
+("the time of a jump is that of the step" "src/trajectories.lisp"
+ "(- (%square-norm state) mark)" "(- (expt (%square-norm state) 2) mark)" trajectories)
+("the first jump is always taken" "src/trajectories.lisp"
+ "when (and (plusp weight) (< mark sum)) return place" "when (plusp weight) return place" trajectories)
+("rates are left out of the choice of a jump" "src/trajectories.lisp"
+ "(* rate (%square-norm image))" "(* 1 rate (/ rate) (%square-norm image))" trajectories)
+("a vector isn't scaled for the means" "src/trajectories.lisp"
+ "(/ (inner-product state (product matrix state)) square)" "(/ (inner-product state (product matrix state)) 1)" trajectories comparison)
+("a group of runs is left out" "src/trajectories.lisp"
+ "(loop for first from 0 below runs by +group-size+" "(loop for first from +group-size+ below runs by +group-size+" trajectories)
+("the standard error is that of one run" "src/trajectories.lisp"
+ "(* runs (1- runs))" "(1- runs)" trajectories)
+("a pure state loses norm without jumps" "src/generators.lisp"
+ "do (part rate -1/2 (product adjoint operator))" "do (part rate -1/3 (product adjoint operator))" trajectories generators)
+("the integrator stops at no crossing" "src/integrators.lisp"
+ "(not (plusp (funcall (stepper-crossing stepper) (stepper-trial stepper))))" "nil" trajectories)
+("without jumps the Hamiltonian doubles" "src/trajectories.lisp"
+ "(%add-effective parts time target 1 state)" "(%add-effective parts time target 2 state)" trajectories)
+
+;;; ------------------------------------------------------------------
+;;; States and channels
+
+("the entropy is in nats" "src/states.lisp"
+ "(/ (log value) (log 2d0))" "(log value)" states)
+("the trace distance isn't halved" "src/states.lisp"
+ ":key #'abs) 2)" ":key #'abs) 1)" states)
+("the fidelity is its root" "src/states.lisp"
+ "sum (sqrt value)) 2)" "sum (sqrt value)) 1)" states channels)
+("a Choi matrix is taken with rows and columns exchanged" "src/channels.lisp"
+ "(realigned (%channel-map channel) size size size size)" "(transposed (realigned (%channel-map channel) size size size size))" channels)
+("the first channel acts last" "src/channels.lisp"
+ "(product (%channel-map channel) total)" "(product total (%channel-map channel))" channels)
+("evolution channels are of twice the time" "src/channels.lisp"
+ "(evolution-matrix generator start end :method" "(evolution-matrix generator start (* 2 end) :method" channels comparison)
+("the average fidelity forgets what is lost" "src/channels.lisp"
+ "(%survival channel)) (1+ size))" "1) (1+ size))" channels)
+("the weights aren't scaled down" "src/channels.lisp"
+ "(cons (* weight (- 1 shrink)) matrix)" "(cons weight matrix)" channels stable)
+("the repair is left out" "src/channels.lisp"
+ "(loop for (weight . column) in (ldl missing)" "(loop for (weight . column) in (rest (ldl missing))" channels stable)
+("the bound on the distance is a tenth" "src/channels.lisp"
+ "(* size (frobenius-norm" "(* 1/1000000 size (frobenius-norm" channels)
+("a leak passes without a word" "src/channels.lisp"
+ "(when (and (null leakage) (> leaked tolerance))" "(when nil" channels)
+("what is lost by the channel itself passes" "src/channels.lisp"
+ "(when (and (> lost leakage-tolerance) (not (eq leakage :lost)))" "(when nil" channels)
+("a leak returns to the first level" "src/channels.lisp"
+ "(position leakage levels)" "0" channels)
+("exact matrices are rounded" "src/channels.lisp"
+ "(if exact matrix (%rounded-matrix matrix bits))" "(%rounded-matrix (scaled 1001/1000 matrix) bits)" channels)
+("levels aren't checked" "src/channels.lisp"
+ "(levels (%check-places operator 'levels levels size))" "(levels levels)" channels)

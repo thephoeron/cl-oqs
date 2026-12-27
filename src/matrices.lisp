@@ -36,6 +36,9 @@
   (rows 0 :type fixnum :read-only t)
   (columns 0 :type fixnum :read-only t))
 
+(setf (documentation 'matrix-rows 'function) "The number of rows of a matrix."
+      (documentation 'matrix-columns 'function) "The number of columns of a matrix.")
+
 (defstruct (float-matrix (:include matrix) (:copier nil)
                          (:constructor %float-matrix (rows columns re im)))
   "A dense matrix of complex double-floats, their parts in two vectors."

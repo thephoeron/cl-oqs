@@ -28,6 +28,13 @@ column J of A Q is column (SVREF COLUMN-ORDER J) of A.  Pivots from RANK on coun
   (smallest-kept nil :read-only t)
   (largest-dropped nil :read-only t))
 
+(setf (documentation 'factorisation-rank 'function)
+      "The number of pivots that count as different from 0."
+      (documentation 'factorisation-smallest-kept 'function)
+      "The absolute value of the smallest pivot that counts as different from 0, or NIL in rationals."
+      (documentation 'factorisation-largest-dropped 'function)
+      "The absolute value of the largest pivot that counts as 0, or NIL in rationals.  It is 0 when none does.")
+
 (defun %counting (size)
   "A fresh simple vector of the integers from 0 below SIZE."
   (let ((vector (make-array size)))

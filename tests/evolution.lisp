@@ -152,6 +152,12 @@ solution on resonance), for RABI above DECAY / 4."
     (expect-equal 3 (length asked))
     (expect (close-p (evolution-matrix g 0 3 :method :two-exponentials :steps 1) expected 1d-13))
     (expect-equal 6 (length asked))
+    ;; breakpoints outside the time that is asked for don't matter
+    (expect (close-p (evolution-matrix g 1/4 3/4) (evolution-matrix (make-lindblad-generator
+                                                                      (operator-combination '(1 1) (list (pauli-operator :x) (pauli-operator :z)))
+                                                                      (list (cons 1/2 *lower*)))
+                                                                     0 1/2)
+                     1d-13))
     (setf asked '())
     (expect (close-p (as-row (first (evolve g #(1 0) '(3) :tolerance 1d-11)))
                      (plain-product expected (as-row #2A((1 0) (0 0)))) 1d-9))

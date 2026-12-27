@@ -37,17 +37,23 @@ the last stage of a step is the first one of the next.")
   "The weights of the last term of the dense output of order 4, as in Hairer, Norsett and Wanner's
 Solving Ordinary Differential Equations I.")
 
-(defun dense-weights-at (part)
-  "The list of the weights of the seven stages in the result at PART of the step, from 0 to 1.  It
-works in rationals too."
-  (loop with rest = (- 1 part)
-        for weight in (append (seventh *rows*) '(0))
+(defparameter *dense-coefficients*
+  ;; at the part P of the step, stage I has the weight W[I] P^2 (3 - 2 P) + L[I] P^2 (1 - P)^2, for W the
+  ;; last row and L the last weights, and the first stage has P (1 - P)^2 more, the last -P^2 (1 - P)
+  (loop for weight in (append (seventh *rows*) '(0))
         for last in *dense-weights*
-        for stage from 0
-        collect (+ (* part weight (+ part (* 2 part rest)))
-                   (if (= stage 0) (* part rest rest) 0)
-                   (if (= stage 6) (- (* part part rest)) 0)
-                   (* part part rest rest last))))
+        for (p p2 p3) in '((1 -2 1) (0 0 0) (0 0 0) (0 0 0) (0 0 0) (0 0 0) (0 -1 1))
+        collect (list p (+ p2 (* 3 weight) last) (+ p3 (* -2 weight) (* -2 last)) last))
+  "For each stage, the coefficients of the first four powers of the part of the step in its weight in the
+result there.")
+
+(defun dense-weights-at (part)
+  "The list of the weights of the seven stages in the result at PART of the step, from 0 to 1, in exact
+arithmetic."
+  (loop for coefficients in *dense-coefficients*
+        collect (loop for coefficient in coefficients
+                      for power = part then (* power part)
+                      sum (* coefficient power))))
 
 (defstruct (stepper (:copier nil) (:predicate nil)
                     (:constructor %make-stepper
@@ -69,6 +75,7 @@ works in rationals too."
   (rows (map 'simple-vector #'%as-numbers *rows*) :type simple-vector :read-only t)
   (difference (%as-numbers (mapcar #'- (append (seventh *rows*) '(0)) *lower-order-weights*))
    :read-only t)
+  (dense (%as-numbers (reduce #'append *dense-coefficients* :from-end t)) :read-only t)
   (weights (make-numbers 7) :read-only t)
   (clock (make-numbers 1) :read-only t)
   (size (make-numbers 1) :read-only t)
@@ -143,9 +150,16 @@ first stage is there already."
 
 (defun %dense-output (stepper part step)
   "The state at PART of the step just computed, whose length is STEP, before it is accepted."
-  (combine-into (stepper-output stepper) (stepper-state stepper)
-                (%weigh stepper (%as-numbers (dense-weights-at part)) step 7)
-                (stepper-stages stepper) 7))
+  (declare (type double-float part step))
+  (let ((weights (stepper-weights stepper)) (coefficients (stepper-dense stepper)))
+    (declare (type (simple-array double-float (*)) weights coefficients))
+    (dotimes (stage 7)
+      (let ((sum 0d0) (place (* 4 stage)))
+        (declare (type double-float sum) (type fixnum place))
+        (loop for power of-type fixnum from 3 downto 0
+              do (setf sum (* part (+ sum (aref coefficients (+ place power))))))
+        (setf (aref weights stage) (* step sum))))
+    (combine-into (stepper-output stepper) (stepper-state stepper) weights (stepper-stages stepper) 7)))
 
 (defun %first-step (stepper low high)
   "A first step for the part of time from LOW to HIGH, by Hairer's rule: such that the state changes

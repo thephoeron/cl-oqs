@@ -17,6 +17,7 @@
 (deftest entropy-of-known-states
     (:suite states :claim "The entropy is 0 bits for a pure state, the logarithm to the base 2 of D for no information in D dimensions, and adds up over a product")
   (expect (close-p 0 (state-entropy #(3/5 #C(0 4/5))) 1d-12))
+  (expect (close-p 0 (state-entropy #(0 1)) 0))
   (loop for size from 1 to 5
         do (expect (close-p (log (float size 1d0) 2d0) (state-entropy (table size size (lambda (i j) (if (= i j) (/ size) 0)))) 1d-12)))
   (expect (close-p (- 2 (* 3/4 (log 3d0 2d0))) (state-entropy #2A((1/4 0) (0 3/4))) 1d-12))

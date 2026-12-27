@@ -19,3 +19,5 @@
 (defsuite trajectories :parent all :documentation "Quantum trajectories.")
 (defsuite states :parent all :documentation "Entropy, and distances between states.")
 (defsuite channels :parent all :documentation "Channels, their forms and exact ones.")
+(defsuite comparison :parent all :documentation "The results of other libraries.")
+(defsuite stable :parent all :documentation "What README.md promises to keep below 1.0.0.")

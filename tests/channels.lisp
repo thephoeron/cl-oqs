@@ -58,6 +58,12 @@
           (expect (<= (length again) (min count (* size size)))))
         (expect (eq (not floats) (and (search "exact" (princ-to-string channel)) t)))))))
 
+(deftest what-is-negative-is-left-out
+    (:suite channels :claim "The Kraus matrices of a map that isn't completely positive are those of its positive part: the transposition of a qubit's state has the Choi eigenvalues 1, 1, 1 and -1")
+  (let ((transposition (make-instance 'channel :dimension 2
+                                               :matrix (call 'matrix-of #2A((1 0 0 0) (0 0 1 0) (0 1 0 0) (0 0 0 1))))))
+    (expect-equal 3 (length (channel-kraus transposition)))))
+
 (deftest channels-one-after-the-other
     (:suite channels :trials 20 :claim "COMPOSE-CHANNELS does the first one first")
   (with-factors ((seed (integers 0 *seeds*)))
@@ -168,7 +174,7 @@
 
 (deftest exact-channels-that-lose
     (:suite channels :trials 20 :claim "With :LOST the sum of W K* K is nowhere above 1 and close to what the levels keep, for drawn channels in floats")
-  (with-factors ((seed (integers 0 *seeds*)) (bits (one-of '(10 30))))
+  (with-factors ((seed (integers 0 *seeds*)) (bits (one-of '(3 10 30))))
     (let ((channel (drawn-channel (make-prng seed) 3)))
       (multiple-value-bind (kraus added bound) (exact-channel channel :bits bits :levels '(0 1) :leakage :lost)
         (expect-equal 0 added)
@@ -184,6 +190,9 @@
     (expect-signals leaked-weight (exact-channel half))
     (expect-signals leaked-weight (exact-channel half :levels '(0 1) :leakage 0))
     (expect (same-p #2A((1/2 0) (0 1/2)) (weighted-square (exact-channel half :leakage :lost))))
+    ;; rounding up would make the sum more than 1, so the weights are scaled down
+    (let ((kraus (exact-channel (make-channel (list (cons 0.99d0 #2A((1 0) (0 1))))) :bits 3 :leakage :lost)))
+      (expect (<= (aref (weighted-square kraus) 0 0) 1)))
     (expect-equal nil (exact-channel (make-channel '((0 . #2A((1 0) (0 1))))) :leakage :lost)
                   :description "nothing is left")))
 

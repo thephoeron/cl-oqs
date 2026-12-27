@@ -49,10 +49,12 @@ when it isn't known."))
              :documentation "A string that says what was expected."))
   (:report (lambda (condition stream)
              (%report-operator condition stream)
-             (format stream "the argument ~A should be ~A, but it is ~S."
-                     (argument-error-name condition)
-                     (argument-error-expected condition)
-                     (argument-error-value condition))))
+             ;; the value can be a large matrix
+             (let ((*print-length* (or *print-length* 10)))
+               (format stream "the argument ~A should be ~A, but it is ~S."
+                       (argument-error-name condition)
+                       (argument-error-expected condition)
+                       (argument-error-value condition)))))
   (:documentation "Signalled when an operator gets an argument that it can't accept."))
 
 (define-condition dimension-mismatch (oqs-error)

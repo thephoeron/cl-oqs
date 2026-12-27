@@ -51,8 +51,8 @@
                                (/ (expt part nodes) (tree-density tree))))))
 
 (deftest the-trees-are-right
-    (:suite integrators :claim "There are 1, 1, 2, 4, 9 and 20 rooted trees with 1 to 6 nodes")
-  (expect-equal '(1 1 2 4 9 20) (loop for nodes from 1 to 6 collect (length (trees nodes)))))
+    (:suite integrators :claim "There are 1, 1, 2, 4, 9, 20 and 48 rooted trees with 1 to 7 nodes")
+  (expect-equal '(1 1 2 4 9 20 48) (loop for nodes from 1 to 7 collect (length (trees nodes)))))
 
 (deftest order-conditions-in-rationals
     (:suite integrators :claim "The coefficients satisfy, exactly, every condition of order 5 for the result, of order 4 for the one that estimates the error, and of order 4 for the dense output anywhere in the step, and none of a higher order")
@@ -164,6 +164,8 @@ is the list of the numbers of steps taken and rejected."
                ;; a longer run less a shorter one is all steps
                (destructuring-bind ((few short) (many long)) (list (bytes 1d0) (bytes 20d0))
                  (/ (- many few) (- long short)))))))
+    ;; the first calls also make what the Lisp needs for its generic functions
+    (bytes-per-step 3)
     (let ((small (bytes-per-step 4)) (large (bytes-per-step 24)))
       (observe :bytes (list small large))
       (expect (< large 6000))

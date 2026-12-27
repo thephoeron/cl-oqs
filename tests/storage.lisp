@@ -28,7 +28,9 @@
     (expect (search "FLOAT-MATRIX 2 x 30" text :test #'char-equal))))
 
 (deftest kinds-are-not-mixed
-    (:suite storage :claim "Adding rationals into a matrix of floats without a conversion is a fault, and is caught as one")
+    (:suite storage :claim "Copying or adding rationals into a matrix of floats without a conversion is a fault, and is caught as one")
+  (expect-signals simple-error (cl-oqs/matrices:copy-into (cl-oqs/matrices:zero-matrix 1 1)
+                                                          (cl-oqs/matrices:zero-matrix 1 1 t)))
   (expect-signals error (cl-oqs/matrices:add-scaled (cl-oqs/matrices:zero-matrix 1 1) 1
                                                     (cl-oqs/matrices:zero-matrix 1 1 t))))
 

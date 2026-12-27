@@ -114,14 +114,17 @@ of five runs is added."
 
 (deftest jumps-are-picked-by-their-rates
     (:suite trajectories :claim "Of two ways to decay, each is taken as often as its share of the rate")
-  (let* ((third (make-lindblad-generator nil (list (cons 1 (transition-operator (make-levels 3) 0 2))
-                                                   (cons 3 (transition-operator (make-levels 3) 1 2))))))
-    (multiple-value-bind (means errors counts) (trajectory-means third #(0 0 1) '(50) (list (plain-identity 3)) :runs 800 :seed 1)
+  (let* ((space (make-levels 4))
+         (third (make-lindblad-generator nil (list ;; one that never happens, since level 3 stays empty
+                                                   (cons 5 (transition-operator space 1 3))
+                                                   (cons 1 (transition-operator space 0 2))
+                                                   (cons 3 (transition-operator space 1 2))))))
+    (multiple-value-bind (means errors counts) (trajectory-means third #(0 0 1 0) '(50) (list (plain-identity 4)) :runs 800 :seed 1)
       (declare (ignore errors))
       (expect (close-p 1 (aref means 0 0)))
-      (expect-equal 1 (+ (aref counts 0) (aref counts 1)))
+      (expect-equal 1 (+ (aref counts 1) (aref counts 2)))
       ;; 1/4 with a standard deviation of 0.0153
-      (expect (< 0.17 (aref counts 0) 0.33)))))
+      (expect (< 0.17 (aref counts 1) 0.33)))))
 
 (deftest trajectories-refuse-nonsense
     (:suite trajectories :claim "Generators without jumps of their own, matrices for vectors, and seeds that are none are refused")

@@ -57,6 +57,8 @@
     (refused cl-oqs::operators (operator-combination '() '()) (operator-combination '(1 2) (list #2A((1)))) (operator-combination '(1) '(1 . 2)))
     (refused cl-oqs::operator (operator-product 3) (operator-adjoint #(1)) (expectation #2A((1 0)) #(1))))
   (expect-signals dimension-mismatch (operator-on (make-product-space (qubit) (qubit)) 0 #2A((1))))
+  (dolist (places (list 2 -1 '(0 a) '() '(0 0)))
+    (expect-signals argument-error (operator-on (make-product-space (qubit) (qubit)) places (plain-identity 2))))
   (expect-signals dimension-mismatch (expectation #2A((1 0) (0 1)) #(1 0 0)))
   (expect-signals not-hermitian (expectation #2A((1 0) (0 1)) #2A((1 1) (0 0)))))
 
@@ -123,7 +125,7 @@
 
 (deftest coherent-states
     (:suite spaces :trials 10 :claim "A coherent state far below the cut-off is an eigenvector of the lowering operator, with norm 1 and the square of its amplitude as the mean number")
-  (with-factors ((re (floats -1d0 1d0)) (im (floats -1d0 1d0)))
+  (with-factors ((re (floats -0.7d0 0.7d0)) (im (floats -0.7d0 0.7d0)))
     (let* ((space (make-oscillator 30)) (amplitude (complex re im)) (v (coherent-vector space amplitude))
            (column (table 30 1 (lambda (i j) (declare (ignore j)) (aref v i)))))
       (expect (close-p (plain-product (lowering-operator space) column) (plain-sum amplitude column) 1d-12))

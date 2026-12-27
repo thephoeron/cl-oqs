@@ -8,46 +8,98 @@
 
 *and Never, under Any Reading, a Binding to Open Quantum Safe's Cryptography Library*
 
-A planned portable library of open quantum systems for Common Lisp: small
-quantum systems that lose energy and coherence to their surroundings while
-they evolve. It puts a clock inside the gate. Where a circuit simulator
-applies noise between ideal gates, this library is to work out what the
-noise does while the pulse is still playing.
+A portable library of open quantum systems for Common Lisp: small quantum systems
+that lose energy and coherence to their surroundings while they evolve. It puts a
+clock inside the gate. Where a circuit simulator applies noise between ideal gates,
+this library works out what the noise does while the pulse is still playing.
 
-**Status: planned. No code yet.**
+**Status: version 0.1.0.** See the [changelog](CHANGELOG.md), and the [roadmap](ROADMAP.md) for what comes next.
 
-- [PITCH.md](PITCH.md): the approved pitch, with the design, scope,
-  feasibility trials, portability approach, assumptions and the sources
-  checked so far.
-- [ROADMAP.md](ROADMAP.md): every release up to a stable 1.0.0, with what each
-  adds, risks and has to show, and the decisions behind it.
-- [BUILD-PLAN.md](BUILD-PLAN.md): the implementation plan as milestones,
-  features and tasks.
-- [SURVEY.md](SURVEY.md): the novelty survey (metadata only) of prior art
-  in Common Lisp and other languages.
+## What it does
 
-## What v0.1 is to do
+- **[Master equations](docs/evolution.md)** of the Lindblad form, with Hamiltonians and rates that can change
+  in time, by adaptive Runge-Kutta steps or by exponentials that keep every state positive.
+- **[Quantum trajectories](docs/trajectories.md)**, where pure states evolve and jump at random, and any one
+  run can be made again from its seed.
+- **[Steady states](docs/evolution.md#steady-states)**, exactly in rationals when the input is rational.
+- **[Noise channels](docs/channels.md)** of a driven gate, also as exact rational weights and matrices, the form
+  that [open-blackfire](https://github.com/thephoeron/open-blackfire) takes.
 
-- **Master equations** of the Lindblad form, with Hamiltonians that can
-  change in time.
-- **Quantum trajectories**, where pure states evolve and jump at random, and
-  any one run can be repeated from its seed.
-- **Steady states**, exactly in rationals when the input is rational.
-- **Noise channels** of a driven gate, also as exact rational weights and
-  matrices, the form that
-  [open-blackfire](https://github.com/thephoeron/open-blackfire) takes.
-
-Two-time correlations, pulse shaping, larger systems, threads, measured systems
-and weakly coupled baths are planned for the releases after it. Long chains that
-are too large to keep whole belong in
+It is for systems of up to about a hundred levels. Long chains that are too large to keep whole belong in
 [cl-dmrg](https://github.com/thephoeron/cl-dmrg).
+
+## An example
+
+An atom with two levels decays at the rate 1/100 while a pulse of light turns it over. How good is the gate?
+
+```lisp
+(defparameter *atom*
+  (make-lindblad-generator
+   (cons (lambda (time)              ; half of the Rabi frequency, a Gaussian around the time 10
+           (/ (* pi (exp (* -1/2 (expt (/ (- time 10) 4) 2)))) (* 8 (sqrt (* 2 pi)))))
+         (pauli-operator :x))
+   (list (cons 1/100 (lowering-operator (qubit))))))
+
+(defparameter *gate* (evolution-channel *atom* 0 20))
+(format nil "~,4F" (average-fidelity *gate* (pauli-operator :x)))    ; => "0.9376"
+
+;; the same noise in rationals, whose sum of W K* K is exactly 1
+(defparameter *exact* (exact-channel *gate* :bits 20))
+(length *exact*)                                                     ; => 6
+```
+
+The list `*exact*` goes into open-blackfire's `make-quantum-operation` as it is. The
+[documentation](docs/README.md) has more examples, and a [reference](docs/reference.md) of every symbol.
+
+## Installing
+
+CL-OQS needs [CL-ISAAC](https://github.com/thephoeron/cl-isaac) 2.0.0 or later, and nothing else. It isn't in Quicklisp
+yet, so clone it into `~/quicklisp/local-projects/` and load it:
+
+```sh
+git clone https://github.com/thephoeron/cl-oqs.git ~/quicklisp/local-projects/cl-oqs
+```
+
+```text
+(ql:quickload "cl-oqs")
+```
+
+The package `cl-oqs` exports everything. `(asdf:test-system "cl-oqs")` runs the tests, which need
+[cl-falsify](https://github.com/thephoeron/cl-falsify) from the Quicklisp dist of 2026-12-26 or later.
+
+## Stable surface
+
+Below 1.0.0, [Semantic Versioning](https://semver.org/) lets any release change anything. CL-OQS promises more for
+these: a change that breaks one of them gets a new minor version and a line in the changelog.
+
+| Symbol | What is stable |
+| --- | --- |
+| `make-lindblad-generator` *hamiltonian* *jumps* | The forms of a Hamiltonian and of the jumps, and that rationals stay rational |
+| `exact-channel` *channel* | Its first value: a list of conses of a positive rational weight and a square array of rationals, whose sum of W K\*K is exactly 1, or less by what is `:lost` |
+
+## Tested on
+
+@LISPS@
+
+[LispWorks](https://www.lispworks.com/) is **not tested yet**. Its run comes before 1.0.0.
+
+Every result is checked against a closed form, exact arithmetic or a second way to the same number, and against
+[three other libraries](benchmarks/README.md): QuTiP, QuantumOptics.jl and QuantumToolbox.jl. Each test has been shown able to
+fail, by [breaking the library on purpose](tests/tools/deliberate-breaks.lisp).
+
+## Documents
+
+- [docs/](docs/README.md): the documentation.
+- [benchmarks/](benchmarks/README.md): the problems, times, and how to repeat the comparison.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each release.
+- [ROADMAP.md](ROADMAP.md) and [BUILD-PLAN.md](BUILD-PLAN.md): every release up to 1.0.0, and the work in it.
+- [PITCH.md](PITCH.md) and [SURVEY.md](SURVEY.md): the first design, and the prior art.
 
 ## About this library
 
-The pitch, survey, roadmap and build plan were written by Claude (Anthropic).
-"the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com> chose the idea,
-named the library and approved the pitch, and orchestrates and maintains the
-project.
+Written by Claude (Anthropic): the pitch, survey, roadmap and build plan, the code, the tests and the documentation.
+"the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com> chose the idea, named the library, made the decisions listed in
+the roadmap, and orchestrates and maintains the project.
 
 ## License
 

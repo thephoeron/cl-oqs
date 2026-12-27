@@ -31,6 +31,17 @@
                              (:file "channels"))))
   :in-order-to ((asdf:test-op (asdf:test-op "cl-oqs/tests"))))
 
+(asdf:defsystem "cl-oqs/benchmark"
+  :description "The problems on which CL-OQS is timed and compared with other libraries."
+  :version "0.0.1"
+  :author "Claude (Anthropic)"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :license "MIT"
+  :depends-on ("cl-oqs")
+  :pathname "benchmarks/"
+  :serial t
+  :components ((:file "problems") (:file "run")))
+
 ;;; cl-falsify is in the Quicklisp dist of 2026-12-26 and later.
 (asdf:defsystem "cl-oqs/tests"
   :description "The cl-falsify test suite of CL-OQS."
@@ -38,7 +49,7 @@
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT"
-  :depends-on ("cl-oqs" "cl-falsify")
+  :depends-on ("cl-oqs" "cl-oqs/benchmark" "cl-falsify")
   :pathname "tests/"
   :serial t
   :components ((:file "package")
@@ -53,7 +64,9 @@
                (:file "evolution")
                (:file "trajectories")
                (:file "states")
-               (:file "channels"))
+               (:file "channels")
+               (:file "comparison")
+               (:file "stable"))
   :perform (asdf:test-op (op c)
              (uiop:symbol-call '#:cl-falsify '#:test-system "CL-OQS/TESTS:ALL")))
 
