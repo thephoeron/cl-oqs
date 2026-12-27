@@ -98,15 +98,17 @@ these: a change that breaks one of them gets a new minor version and a line in t
 | [CLISP](https://clisp.sourceforge.io/) | 2.49.93+ | passes |
 | [CMUCL](https://cmucl.org/) | 21f | passes |
 
-[LispWorks](https://www.lispworks.com/) is **not tested yet**. Its run comes before 1.0.0.
+[LispWorks](https://www.lispworks.com/) is **not tested yet**. Its run comes before 1.0.0, by [one command](tests/README.md#on-lispworks).
 
 Every result is checked against a closed form, exact arithmetic or a second way to the same number, and against
 [three other libraries](benchmarks/README.md): QuTiP, QuantumOptics.jl and QuantumToolbox.jl. Each test has been shown able to
-fail, by [breaking the library on purpose](tests/tools/deliberate-breaks.lisp).
+fail, by [breaking the library on purpose](tests/tools/deliberate-breaks.lisp). [How to run the tests](tests/README.md) has the one command
+for LispWorks too.
 
 ## Documents
 
 - [docs/](docs/README.md): the documentation.
+- [tests/](tests/README.md): what is tested, how to run it, and the tools.
 - [benchmarks/](benchmarks/README.md): the problems, times, and how to repeat the comparison.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each release.
 - [ROADMAP.md](ROADMAP.md) and [BUILD-PLAN.md](BUILD-PLAN.md): every release up to 1.0.0, and the work in it.

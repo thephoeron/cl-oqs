@@ -3,6 +3,12 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
 the [stable surface](README.md#stable-surface) promises.
 
+## Unreleased
+
+- `tests/tools/lispworks.lisp` runs every test on LispWorks by one command. [The tests](tests/README.md) have a page of their own, with the
+  tools and the two branches that no test reaches on SBCL.
+- Nothing in the library changes.
+
 ## 0.8.0
 
 The interface is settled, and nothing is added. One name changes:
