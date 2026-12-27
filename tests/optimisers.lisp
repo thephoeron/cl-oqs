@@ -124,6 +124,12 @@
                                                                 (values value (doubles (- (aref slope 0))))))
                                                   (doubles 1) (wide 1 -1) (wide 1 1))
       (expect-equal '(1d0 2d0 0 :no-gain) (list (aref point 0) value count reason)))
+    ;; forty lengths from 0 are all a loss, and forty along a line that never ends are all a gain
+    (flet ((searched (function)
+             (multiple-value-list (cl-oqs/optimisers:minimise-within-bounds function (doubles 0) (wide 1 -1) (wide 1 1) :iterations 1))))
+      (destructuring-bind (point value count reason) (searched (lambda (x) (values (abs (aref x 0)) (doubles 1))))
+        (expect-equal '(0d0 0d0 0 :no-gain) (list (aref point 0) value count reason)))
+      (expect (< 1d8 (aref (first (searched (lambda (x) (values (- (aref x 0)) (doubles -1))))) 0))))
     (flet ((reason (&rest options)
              (nth-value 3 (apply #'cl-oqs/optimisers:minimise-by-simplex (lambda (x) (values (bowl x))) (doubles 3) (doubles 1) options))))
       (expect-equal :target (reason :target 1.5d0))

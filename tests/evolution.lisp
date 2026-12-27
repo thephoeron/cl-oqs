@@ -386,7 +386,8 @@ time, whose matrix is FINE."
     (:suite evolution :trials 5 :claim "EVOLVE-MEANS has the means of the states that EVOLVE gives, real for a Hermitian observable and complex for others")
   (with-factors ((seed (integers 0 *seeds*)) (method (one-of '(:runge-kutta :exponential))))
     (let* ((prng (make-prng seed)) (g (driven-atom 2)) (times '(0 1 3/2))
-           (observables (list (drawn-hermitian prng 2) (plain-sum 1 (drawn-array prng 2 2) 5 *lower*)))
+           ;; the entries that are drawn have small denominators, so the second is never Hermitian
+           (observables (list (drawn-hermitian prng 2) (plain-sum 1 (drawn-array prng 2 2) #C(0 1/101) (plain-identity 2))))
            (means (evolve-means g #(3/5 4/5) times observables :method method)))
       (loop for state in (evolve g #(3/5 4/5) times :method method)
             for row from 0
@@ -402,3 +403,14 @@ time, whose matrix is FINE."
          (state (first (evolve g (table 24 24 (constantly 1/24)) '(20) :tolerance 1d-6))))
     (expect (close-p state (plain-adjoint state) 1d-16))
     (expect (close-p state (table 24 24 (lambda (i j) (* 1/24 (exp (complex (- (float (expt (- i j) 2) 1d0)) (* -20d0 (- i j))))))) 1d-4))))
+
+(deftest numbers-too-small-for-a-double-float
+    (:suite evolution :claim "A pulse whose tails are too small for a double-float, and a state that is gone, are 0 and no error on any Lisp")
+  (let* ((g (pulsed-atom (lambda (time) (* 3 (exp (- (* 1000 (expt (- time 1) 2))))))))
+         (gone (first (evolve (make-lindblad-generator nil (list (cons 1 *lower*))) #(0 1) '(720) :method :exponential))))
+    (dolist (method '(:runge-kutta :exponential))
+      (expect (close-p 1 (plain-trace (first (evolve g #(1 0) '(3) :method method :start -1))) 1d-9)))
+    (expect (<= 0 (realpart (aref gone 1 1)) 1d-300))
+    (expect (close-p 1 (trace-distance gone #2A((0 0) (0 1)))))
+    ;; the pulse is still to come
+    (expect-equal 2 (length (trajectory-vectors (run-trajectory g #(1 0) '(0 1/2) :start -1))))))

@@ -230,13 +230,14 @@ more than TOLERANCE.  A STEP-LIMIT-REACHED is signalled when that would take mor
 
 For a generator in Lindblad form each step is a channel, so the whole is one, to rounding.  Where a
 step of order 4 wouldn't be a channel, because a rate changes fast, it is one of order 2."
-  (%check-generator 'evolution-matrix generator)
-  (%check-options 'evolution-matrix :tolerance tolerance :steps steps :step-limit step-limit)
-  (let ((times (%check-times 'evolution-matrix (list end) start))
-        (scheme (%scheme 'evolution-matrix method (generator-time-dependence generator))))
-    (array-of (if (= start end)
-                  (identity-matrix (expt (generator-dimension generator) 2))
-                  (%total-map generator (%double start) (first times) scheme steps tolerance step-limit)))))
+  (without-underflow
+    (%check-generator 'evolution-matrix generator)
+    (%check-options 'evolution-matrix :tolerance tolerance :steps steps :step-limit step-limit)
+    (let ((times (%check-times 'evolution-matrix (list end) start))
+          (scheme (%scheme 'evolution-matrix method (generator-time-dependence generator))))
+      (array-of (if (= start end)
+                    (identity-matrix (expt (generator-dimension generator) 2))
+                    (%total-map generator (%double start) (first times) scheme steps tolerance step-limit))))))
 
 ;;; ------------------------------------------------------------------
 ;;; Evolution of a state
@@ -271,11 +272,12 @@ mean then.  Those keep states positive, and don't mind rates of very different s
 of the evolution has as many entries as the fourth power of the dimension.
 
 Signals STEP-LIMIT-REACHED when more than STEP-LIMIT steps would be needed."
-  (let ((states '()))
-    (%follow 'evolve generator state times
-             (lambda (number state) (declare (ignore number)) (push (array-of state) states))
-             start method steps tolerance step-limit)
-    (nreverse states)))
+  (without-underflow
+    (let ((states '()))
+      (%follow 'evolve generator state times
+               (lambda (number state) (declare (ignore number)) (push (array-of state) states))
+               start method steps tolerance step-limit)
+      (nreverse states))))
 
 (defun %check-observables (operator observables size)
   "The arrays in the list OBSERVABLES as conses (MATRIX . REAL), sparse and in floats, with REAL true
@@ -298,14 +300,15 @@ for one that is its own adjoint."
 the same arguments: a fresh array with a row for each time and a column for each observable.  A
 Hermitian observable has double-floats in its column, and any other complex double-floats.  No state is
 kept, so this takes less memory than EVOLVE."
-  (%check-generator 'evolve-means generator)
-  (%check-list 'evolve-means 'times times)
-  (let* ((observables (%check-observables 'evolve-means observables (generator-dimension generator)))
-         (means (make-array (list (length times) (length observables)) :initial-element 0d0)))
-    (%follow 'evolve-means generator state times
-             (lambda (number state) (%set-means means number observables state))
-             start method steps tolerance step-limit)
-    means))
+  (without-underflow
+    (%check-generator 'evolve-means generator)
+    (%check-list 'evolve-means 'times times)
+    (let* ((observables (%check-observables 'evolve-means observables (generator-dimension generator)))
+           (means (make-array (list (length times) (length observables)) :initial-element 0d0)))
+      (%follow 'evolve-means generator state times
+               (lambda (number state) (%set-means means number observables state))
+               start method steps tolerance step-limit)
+      means)))
 
 ;;; ------------------------------------------------------------------
 ;;; Steady states
@@ -331,9 +334,10 @@ there is no doubt.
 
 When more than one state is steady, it signals SEVERAL-STEADY-STATES and picks none.  When none is
 found, it signals NO-STEADY-STATE.  A generator that changes in time has a steady state only at a TIME."
-  (%check-generator 'steady-state generator)
-  (when tolerance (%check-real 'steady-state 'tolerance tolerance :least 0))
-  (%steady-state 'steady-state generator time tolerance))
+  (without-underflow
+    (%check-generator 'steady-state generator)
+    (when tolerance (%check-real 'steady-state 'tolerance tolerance :least 0))
+    (%steady-state 'steady-state generator time tolerance)))
 
 (defun %steady-state (operator generator time tolerance)
   "What STEADY-STATE returns, with its errors in the name of OPERATOR."
@@ -361,9 +365,10 @@ found, it signals NO-STEADY-STATE.  A generator that changes in time has a stead
 (defun state-positive-p (state &key (tolerance 1d-12))
   "True when the Hermitian array STATE has no negative eigenvalue.  In rationals the answer is exact.
 In floats an eigenvalue down to -TOLERANCE passes, and the second value is the least one."
-  (%check-real 'state-positive-p 'tolerance tolerance :least 0)
-  (let ((matrix (%check-hermitian 'state-positive-p (%square-matrix 'state-positive-p 'state state))))
-    (if (exact-p matrix)
-        (values (notany #'minusp (mapcar #'car (ldl matrix))) nil)
-        (let ((least (first (hermitian-eigen matrix))))
-          (values (>= least (- tolerance)) least)))))
+  (without-underflow
+    (%check-real 'state-positive-p 'tolerance tolerance :least 0)
+    (let ((matrix (%check-hermitian 'state-positive-p (%square-matrix 'state-positive-p 'state state))))
+      (if (exact-p matrix)
+          (values (notany #'minusp (mapcar #'car (ldl matrix))) nil)
+          (let ((least (first (hermitian-eigen matrix))))
+            (values (>= least (- tolerance)) least))))))

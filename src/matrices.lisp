@@ -21,6 +21,35 @@
 (in-package #:cl-oqs/matrices)
 
 ;;; ------------------------------------------------------------------
+;;; Results too small for a double-float
+;;;
+;;; Tails of pulses and states that have nearly decayed give products below 1e-308.  Most Lisps make them 0, or nearly so.  CLISP and
+;;; ABCL signal an error by default.  CLISP's switch is a special variable.  ABCL's is one for the whole program, so it is off for
+;;; as long as any thread is within the macro below.
+
+#+abcl
+(progn
+  (defvar *within* (cons 0 t) "How many calls are within WITHOUT-UNDERFLOW, and the switch as it was before the first.")
+  (defvar *within-lock* (threads:make-thread-lock) "To be held by who changes *WITHIN*.")
+  (defun %enter ()
+    "Turn the switch off."
+    (threads:with-thread-lock (*within-lock*)
+      (when (= 1 (incf (car *within*)))
+        (setf (cdr *within*) (sys:float-underflow-mode))
+        (sys:float-underflow-mode nil))))
+  (defun %leave ()
+    "Turn the switch to what it was, after the last call."
+    (threads:with-thread-lock (*within-lock*)
+      (when (zerop (decf (car *within*)))
+        (sys:float-underflow-mode (cdr *within*))))))
+
+(defmacro without-underflow (&body body)
+  "The values of BODY, in which a result too small for a double-float is 0 on every Lisp, and no error."
+  #+clisp `(ext:without-floating-point-underflow ,@body)
+  #+abcl `(progn (%enter) (unwind-protect (progn ,@body) (%leave)))
+  #-(or clisp abcl) `(progn ,@body))
+
+;;; ------------------------------------------------------------------
 ;;; Storage
 
 (deftype double-vector ()

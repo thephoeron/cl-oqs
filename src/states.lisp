@@ -24,9 +24,10 @@
 (defun state-entropy (state)
   "The von Neumann entropy of STATE, a density matrix or a vector, in bits: minus the sum of P log P,
 with logarithms to the base 2, over its eigenvalues P."
-  (let ((values (hermitian-eigen (%state-matrix 'state-entropy 'state state :kind :float))))
-    (loop for value in values
-          when (plusp value) sum (- (* value (/ (log value) (log 2d0)))))))
+  (without-underflow
+    (let ((values (hermitian-eigen (%state-matrix 'state-entropy 'state state :kind :float))))
+      (loop for value in values
+            when (plusp value) sum (- (* value (/ (log value) (log 2d0))))))))
 
 (defun %two-states (operator a b)
   "The matrices of the states A and B, of one size, in floats."
@@ -36,8 +37,9 @@ with logarithms to the base 2, over its eigenvalues P."
 (defun trace-distance (a b)
   "Half of the sum of the absolute values of the eigenvalues of A - B, for the states A and B.  It is
 the largest difference between the probabilities that any measurement gives in the two."
-  (multiple-value-bind (a b) (%two-states 'trace-distance a b)
-    (/ (reduce #'+ (hermitian-eigen (combination '(1 -1) (list a b))) :key #'abs) 2)))
+  (without-underflow
+    (multiple-value-bind (a b) (%two-states 'trace-distance a b)
+      (/ (reduce #'+ (hermitian-eigen (combination '(1 -1) (list a b))) :key #'abs) 2))))
 
 (defun %fidelity (a b)
   "The square of the trace of the root of ROOT(A) B ROOT(A), for matrices without negative
@@ -49,5 +51,6 @@ eigenvalues."
 (defun state-fidelity (a b)
   "The fidelity of the states A and B: 1 when they are the same, and 0 when some measurement tells
 them apart for certain.  For vectors it is the square of the absolute value of their inner product."
-  (multiple-value-bind (a b) (%two-states 'state-fidelity a b)
-    (%fidelity a b)))
+  (without-underflow
+    (multiple-value-bind (a b) (%two-states 'state-fidelity a b)
+      (%fidelity a b))))

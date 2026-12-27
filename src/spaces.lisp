@@ -252,9 +252,10 @@ WEIGHTS, as a fresh array.  There is at least one."
 (defun expectation (operator state)
   "The mean of the array OPERATOR in STATE, a density matrix or a vector: a complex
 double-float, or a rational number when both are rational."
-  (let* ((operator (%square-matrix 'expectation 'operator operator))
-         (state (%state-matrix 'expectation 'state state :dimension (matrix-rows operator))))
-    (trace-of-product operator state)))
+  (without-underflow
+    (let* ((operator (%square-matrix 'expectation 'operator operator))
+           (state (%state-matrix 'expectation 'state state :dimension (matrix-rows operator))))
+      (trace-of-product operator state))))
 
 ;;; ------------------------------------------------------------------
 ;;; Products of spaces

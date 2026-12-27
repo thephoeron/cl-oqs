@@ -46,11 +46,12 @@
   "The channel of the evolution under GENERATOR, in Lindblad form, from the time START to END.  The
 arguments are those of EVOLUTION-MATRIX.  Runge-Kutta steps aren't offered, since they can leave the
 set of channels."
-  (%check-lindblad 'evolution-channel generator)
-  (make-instance 'channel :dimension (generator-dimension generator)
-                          :matrix (matrix-of (evolution-matrix generator start end :method method :steps steps
-                                                                                   :tolerance tolerance
-                                                                                   :step-limit step-limit))))
+  (without-underflow
+    (%check-lindblad 'evolution-channel generator)
+    (make-instance 'channel :dimension (generator-dimension generator)
+                            :matrix (matrix-of (evolution-matrix generator start end :method method :steps steps
+                                                                                     :tolerance tolerance
+                                                                                     :step-limit step-limit)))))
 
 (defun %check-kraus (operator kraus)
   "KRAUS, a list of conses (WEIGHT . ARRAY), as conses of a number and a matrix."
@@ -107,25 +108,28 @@ rounding makes negative is left out."
   "Weighted Kraus matrices of CHANNEL: a fresh list of conses (W . K) of a positive number and an array,
 with CHANNEL the map S -> sum of W K S K*.  There are as few as possible, and rational ones for an exact
 channel.  The weights stay apart because their roots needn't be rational."
-  (loop for (weight . matrix) in (%kraus (%check-channel 'channel-kraus 'channel channel))
-        collect (cons weight (array-of matrix))))
+  (without-underflow
+    (loop for (weight . matrix) in (%kraus (%check-channel 'channel-kraus 'channel channel))
+          collect (cons weight (array-of matrix)))))
 
 (defun apply-channel (channel state)
   "What CHANNEL makes of STATE, a density matrix or a vector: a fresh array."
-  (let* ((size (channel-dimension (%check-channel 'apply-channel 'channel channel)))
-         (state (%state-matrix 'apply-channel 'state state :dimension size)))
-    (array-of (reshaped (product (%channel-map channel) (reshaped state (* size size) 1)) size size))))
+  (without-underflow
+    (let* ((size (channel-dimension (%check-channel 'apply-channel 'channel channel)))
+           (state (%state-matrix 'apply-channel 'state state :dimension size)))
+      (array-of (reshaped (product (%channel-map channel) (reshaped state (* size size) 1)) size size)))))
 
 (defun compose-channels (first &rest more)
   "The channel that does FIRST and then MORE, in the order in which they are given."
-  (let ((size (channel-dimension (%check-channel 'compose-channels 'first first))))
-    (dolist (channel more)
-      (unless (= size (channel-dimension (%check-channel 'compose-channels 'more channel)))
-        (error 'dimension-mismatch :operator 'compose-channels :expected (list size size)
-                                   :actual (list (channel-dimension channel) (channel-dimension channel)))))
-    (make-instance 'channel :dimension size
-                            :matrix (reduce (lambda (total channel) (product (%channel-map channel) total))
-                                            more :initial-value (%channel-map first)))))
+  (without-underflow
+    (let ((size (channel-dimension (%check-channel 'compose-channels 'first first))))
+      (dolist (channel more)
+        (unless (= size (channel-dimension (%check-channel 'compose-channels 'more channel)))
+          (error 'dimension-mismatch :operator 'compose-channels :expected (list size size)
+                                     :actual (list (channel-dimension channel) (channel-dimension channel)))))
+      (make-instance 'channel :dimension size
+                              :matrix (reduce (lambda (total channel) (product (%channel-map channel) total))
+                                              more :initial-value (%channel-map first))))))
 
 ;;; ------------------------------------------------------------------
 ;;; Fidelities
@@ -139,16 +143,17 @@ nothing is lost."
   "How close CHANNEL is to TARGET, a square array for the ideal gate U, or another channel: the fidelity
 of their Choi matrices over the dimension.  For a gate it is the sum of W |tr(U* K)|^2 / D^2 over the
 Kraus matrices of CHANNEL."
-  (%check-channel 'process-fidelity 'channel channel)
-  (let ((size (channel-dimension channel)))
-    (if (typep target 'channel)
-        (progn
-          (unless (= size (channel-dimension target))
-            (error 'dimension-mismatch :operator 'process-fidelity :expected (list size size)
-                                       :actual (list (channel-dimension target) (channel-dimension target))))
-          (/ (%fidelity (floating (%choi channel)) (floating (%choi target))) (* size size)))
-        (let ((column (reshaped (%matrix 'process-fidelity 'target target :dimension size) (* size size) 1)))
-          (/ (realpart (trace-of-product (adjoint column) (product (%choi channel) column))) (* size size))))))
+  (without-underflow
+    (%check-channel 'process-fidelity 'channel channel)
+    (let ((size (channel-dimension channel)))
+      (if (typep target 'channel)
+          (progn
+            (unless (= size (channel-dimension target))
+              (error 'dimension-mismatch :operator 'process-fidelity :expected (list size size)
+                                         :actual (list (channel-dimension target) (channel-dimension target))))
+            (/ (%fidelity (floating (%choi channel)) (floating (%choi target))) (* size size)))
+          (let ((column (reshaped (%matrix 'process-fidelity 'target target :dimension size) (* size size) 1)))
+            (/ (realpart (trace-of-product (adjoint column) (product (%choi channel) column))) (* size size)))))))
 
 (defun %unitary-matrix (operator name array &optional dimension)
   "ARRAY as a matrix, of DIMENSION when that is given, after a check that it is unitary."
@@ -164,10 +169,11 @@ Kraus matrices of CHANNEL."
   "The mean over all pure states V of the fidelity of what CHANNEL makes of V with what the gate TARGET, a
 unitary array, makes of it: (D F + P) / (D + 1), for the dimension D, the PROCESS-FIDELITY F and the
 probability P that nothing is lost."
-  (%check-channel 'average-fidelity 'channel channel)
-  (let ((size (channel-dimension channel)))
-    (%unitary-matrix 'average-fidelity 'target target size)
-    (/ (+ (* size (process-fidelity channel target)) (%survival channel)) (1+ size))))
+  (without-underflow
+    (%check-channel 'average-fidelity 'channel channel)
+    (let ((size (channel-dimension channel)))
+      (%unitary-matrix 'average-fidelity 'target target size)
+      (/ (+ (* size (process-fidelity channel target)) (%survival channel)) (1+ size)))))
 
 ;;; ------------------------------------------------------------------
 ;;; Channels on some of the levels
@@ -226,9 +232,10 @@ LEAKAGE says what becomes of it then.  :LOST drops it, so that the channel no lo
 That is right when a leak is noticed, and the run doesn't count.  A number of one of LEVELS returns it to
 that level, which is right for a readout that takes the outer levels for it.  With NIL a leak of more than
 TOLERANCE is an error, a LEAKED-WEIGHT, since neither is right without knowing."
-  (%check-channel 'restrict-channel 'channel channel)
-  (%check-real 'restrict-channel 'tolerance tolerance :least 0)
-  (%restricted 'restrict-channel channel levels leakage tolerance))
+  (without-underflow
+    (%check-channel 'restrict-channel 'channel channel)
+    (%check-real 'restrict-channel 'tolerance tolerance :least 0)
+    (%restricted 'restrict-channel channel levels leakage tolerance)))
 
 ;;; ------------------------------------------------------------------
 ;;; Exact channels
@@ -306,22 +313,23 @@ Returns four values: the list; a rational that bounds the probability of what wa
 that bounds the sum of the absolute values of the eigenvalues of the difference between what this channel
 and CHANNEL, on LEVELS, make of any state, also of a part of a larger system; and the largest probability
 with which a state leaks out of LEVELS, or is lost by CHANNEL when LEVELS is NIL."
-  (%check-channel 'exact-channel 'channel channel)
-  (%check-count 'exact-channel 'bits bits)
-  (%check-real 'exact-channel 'leakage-tolerance leakage-tolerance :least 0)
-  (unless (or levels (member leakage '(nil :lost)))
-    (%refuse 'exact-channel 'leakage leakage "NIL or :LOST when there are no LEVELS"))
-  (multiple-value-bind (channel leaked)
-      (if levels
-          (%restricted 'exact-channel channel levels leakage leakage-tolerance)
-          channel)
-    (let* ((size (channel-dimension channel))
-           (lost (%leaked-weight (%kraus channel) size)))
-      (when (and (> lost leakage-tolerance) (not (eq leakage :lost)))
-        (error 'leaked-weight :operator 'exact-channel :weight lost :tolerance leakage-tolerance))
-      (multiple-value-bind (kraus added) (%repaired (%rounded-kraus channel bits) size (eq leakage :lost))
-        (values (loop for (weight . matrix) in kraus collect (cons weight (array-of matrix)))
-                added
-                (* size (frobenius-norm (combination '(1 -1)
-                                                     (list (%map-of-kraus kraus size) (%channel-map channel)))))
-                (or leaked lost))))))
+  (without-underflow
+    (%check-channel 'exact-channel 'channel channel)
+    (%check-count 'exact-channel 'bits bits)
+    (%check-real 'exact-channel 'leakage-tolerance leakage-tolerance :least 0)
+    (unless (or levels (member leakage '(nil :lost)))
+      (%refuse 'exact-channel 'leakage leakage "NIL or :LOST when there are no LEVELS"))
+    (multiple-value-bind (channel leaked)
+        (if levels
+            (%restricted 'exact-channel channel levels leakage leakage-tolerance)
+            channel)
+      (let* ((size (channel-dimension channel))
+             (lost (%leaked-weight (%kraus channel) size)))
+        (when (and (> lost leakage-tolerance) (not (eq leakage :lost)))
+          (error 'leaked-weight :operator 'exact-channel :weight lost :tolerance leakage-tolerance))
+        (multiple-value-bind (kraus added) (%repaired (%rounded-kraus channel bits) size (eq leakage :lost))
+          (values (loop for (weight . matrix) in kraus collect (cons weight (array-of matrix)))
+                  added
+                  (* size (frobenius-norm (combination '(1 -1)
+                                                       (list (%map-of-kraus kraus size) (%channel-map channel)))))
+                  (or leaked lost)))))))

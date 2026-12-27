@@ -44,23 +44,24 @@ and another at t + s, up to the square of the rate of the jump.
 
 The other arguments are those of EVOLVE.  They hold for the evolution from START to each t, and again for
 that from t on, which starts from C S(t) A for the state S(t)."
-  (%check-generator 'two-time-means generator)
-  (%check-options 'two-time-means :tolerance tolerance :steps steps :step-limit step-limit)
-  (let* ((size (generator-dimension generator))
-         (operators (loop for (name . array) in (list (cons 'a a) (cons 'b b) (cons 'c c))
-                          collect (sparse-of (floating (%matrix 'two-time-means name array :dimension size)))))
-         (delays (%check-delays 'two-time-means delays))
-         (means (make-array (list (length times) (length delays)) :initial-element 0)))
-    (destructuring-bind (a b c) operators
-      (%follow 'two-time-means generator state times
-               (let ((times (%check-times 'two-time-means times start)))
-                 (lambda (number state)
-                   (let ((row (%means-after 'two-time-means generator (product c state a) b (nth number times)
-                                            delays method steps tolerance step-limit)))
-                     (dotimes (column (length row))
-                       (setf (aref means number column) (coerce (aref row column) '(complex double-float)))))))
-               start method steps tolerance step-limit))
-    means))
+  (without-underflow
+    (%check-generator 'two-time-means generator)
+    (%check-options 'two-time-means :tolerance tolerance :steps steps :step-limit step-limit)
+    (let* ((size (generator-dimension generator))
+           (operators (loop for (name . array) in (list (cons 'a a) (cons 'b b) (cons 'c c))
+                            collect (sparse-of (floating (%matrix 'two-time-means name array :dimension size)))))
+           (delays (%check-delays 'two-time-means delays))
+           (means (make-array (list (length times) (length delays)) :initial-element 0)))
+      (destructuring-bind (a b c) operators
+        (%follow 'two-time-means generator state times
+                 (let ((times (%check-times 'two-time-means times start)))
+                   (lambda (number state)
+                     (let ((row (%means-after 'two-time-means generator (product c state a) b (nth number times)
+                                              delays method steps tolerance step-limit)))
+                       (dotimes (column (length row))
+                         (setf (aref means number column) (coerce (aref row column) '(complex double-float)))))))
+                 start method steps tolerance step-limit))
+      means)))
 
 (defun %check-delays (operator delays)
   "DELAYS in double-floats: a list that never falls and starts at 0 or later."
@@ -105,22 +106,23 @@ What the system only scatters, |<V>|^2, is a line without width at the frequency
 values.  It is the second value.
 
 A generator that changes in time is taken as it is at TIME."
-  (%check-generator 'emission-spectrum generator)
-  (%check-list 'emission-spectrum 'frequencies frequencies)
-  (dolist (frequency frequencies) (%check-real 'emission-spectrum 'frequencies frequency))
-  (let* ((size (generator-dimension generator))
-         (exact (generator-exact-p generator))
-         (observable (%matrix 'emission-spectrum 'operator operator :dimension size))
-         (steady (matrix-of (%steady-state 'emission-spectrum generator time nil)))
-         (taking (product steady (adjoint observable)))
-         (amplitude (matrix-trace taking))
-         (right (reshaped (combination (list -1 amplitude) (list taking steady)) (* size size) 1))
-         (matrix (%without-steady-part (%superoperator generator (or time 0) exact) steady))
-         (values (loop for frequency in frequencies
-                       for value = (%resolvent-trace matrix frequency right observable)
-                       do (unless value
-                            (%refuse 'emission-spectrum 'frequencies frequency
-                                     "a frequency at which the system doesn't swing for ever"))
-                       collect (* 2 (realpart value)))))
-    (values (coerce values 'vector)
-            (realpart (* amplitude (conjugate amplitude))))))
+  (without-underflow
+    (%check-generator 'emission-spectrum generator)
+    (%check-list 'emission-spectrum 'frequencies frequencies)
+    (dolist (frequency frequencies) (%check-real 'emission-spectrum 'frequencies frequency))
+    (let* ((size (generator-dimension generator))
+           (exact (generator-exact-p generator))
+           (observable (%matrix 'emission-spectrum 'operator operator :dimension size))
+           (steady (matrix-of (%steady-state 'emission-spectrum generator time nil)))
+           (taking (product steady (adjoint observable)))
+           (amplitude (matrix-trace taking))
+           (right (reshaped (combination (list -1 amplitude) (list taking steady)) (* size size) 1))
+           (matrix (%without-steady-part (%superoperator generator (or time 0) exact) steady))
+           (values (loop for frequency in frequencies
+                         for value = (%resolvent-trace matrix frequency right observable)
+                         do (unless value
+                              (%refuse 'emission-spectrum 'frequencies frequency
+                                       "a frequency at which the system doesn't swing for ever"))
+                         collect (* 2 (realpart value)))))
+      (values (coerce values 'vector)
+              (realpart (* amplitude (conjugate amplitude)))))))

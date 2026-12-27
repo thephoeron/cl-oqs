@@ -63,7 +63,9 @@
 
 (defpackage #:cl-oqs/matrices
   (:use #:cl #:cl-oqs/conditions)
-  (:export ;; the kinds of matrix
+  (:export ;; numbers that are too small
+           #:without-underflow
+           ;; the kinds of matrix
            #:matrix
            #:matrix-rows
            #:matrix-columns

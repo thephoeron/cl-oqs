@@ -287,17 +287,19 @@ WORK as work space."
 
 (defmethod generator-action ((generator lindblad-generator) state &optional (time 0))
   "In rationals when GENERATOR and STATE are, and in floats otherwise."
-  (let* ((size (generator-dimension generator))
-         (state (%matrix 'generator-action 'state state :dimension size))
-         (exact (and (exact-p state) (generator-exact-p generator))))
-    (%check-real 'generator-action 'time time)
-    (array-of (funcall (%action generator exact) time (zero-matrix size size exact)
-                       (if exact state (floating state))))))
+  (without-underflow
+    (let* ((size (generator-dimension generator))
+           (state (%matrix 'generator-action 'state state :dimension size))
+           (exact (and (exact-p state) (generator-exact-p generator))))
+      (%check-real 'generator-action 'time time)
+      (array-of (funcall (%action generator exact) time (zero-matrix size size exact)
+                         (if exact state (floating state)))))))
 
 (defmethod generator-matrix ((generator generator) &optional (time 0))
   "In rationals when GENERATOR is, and in floats otherwise."
-  (%check-real 'generator-matrix 'time time)
-  (array-of (%superoperator generator time (generator-exact-p generator))))
+  (without-underflow
+    (%check-real 'generator-matrix 'time time)
+    (array-of (%superoperator generator time (generator-exact-p generator)))))
 
 (defun generator-hamiltonian (generator &optional (time 0))
   "The Hamiltonian of the Lindblad GENERATOR at TIME, as a fresh array."
@@ -320,16 +322,17 @@ of conses (RATE . OPERATOR) of a real number and a fresh array."
 jumps may still differ, since one generator can be split into them in many ways.  In floats the
 largest difference between their matrices may be TOLERANCE times the largest entry; when both are
 exact there may be none."
-  (%check-generator 'generators-equal-p a)
-  (%check-generator 'generators-equal-p b)
-  (%check-real 'generators-equal-p 'time time)
-  (%check-real 'generators-equal-p 'tolerance tolerance :least 0)
-  (and (= (generator-dimension a) (generator-dimension b))
-       (let* ((exact (and (generator-exact-p a) (generator-exact-p b)))
-              (first (%superoperator a time exact))
-              (second (%superoperator b time exact))
-              (difference (largest-entry (combination '(1 -1) (list first second)))))
-         (<= difference (if exact 0 (* tolerance (max (largest-entry first) (largest-entry second))))))))
+  (without-underflow
+    (%check-generator 'generators-equal-p a)
+    (%check-generator 'generators-equal-p b)
+    (%check-real 'generators-equal-p 'time time)
+    (%check-real 'generators-equal-p 'tolerance tolerance :least 0)
+    (and (= (generator-dimension a) (generator-dimension b))
+         (let* ((exact (and (generator-exact-p a) (generator-exact-p b)))
+                (first (%superoperator a time exact))
+                (second (%superoperator b time exact))
+                (difference (largest-entry (combination '(1 -1) (list first second)))))
+           (<= difference (if exact 0 (* tolerance (max (largest-entry first) (largest-entry second)))))))))
 
 ;;; ------------------------------------------------------------------
 ;;; Generators from a matrix of coefficients

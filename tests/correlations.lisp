@@ -81,7 +81,7 @@ drive, decays by itself, and Y and Z turn into each other.  In rationals for rat
 (deftest spectra-are-transforms
     (:suite correlations :trials 6 :claim "The spectrum is the Fourier transform of the correlation in the steady state, for drawn systems of three levels")
   (with-factors ((seed (integers 0 *seeds*)) (frequency (floats -2d0 2d0)))
-    (let* ((prng (make-prng seed)) (step 1/40) (count 2400)
+    (let* ((prng (make-prng seed)) (step 1/80) (count 4800)
            (g (make-lindblad-generator (drawn-hermitian prng 3 :floats t)
                                        (list (cons 1 (lowering-operator (make-levels 3))) (cons 1/2 (raising-operator (make-levels 3))))))
            (v (drawn-array prng 3 3 :floats t)) (steady (steady-state g))

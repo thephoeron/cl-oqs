@@ -122,26 +122,27 @@ RATE changes only the first.  The integrals are done by Gauss's rule on 2, 4, 8 
 breakpoints, until doubling the panels changes no figure by more than TOLERANCE.  A STEP-LIMIT-REACHED says that 128 panels weren't enough,
 as when a drive jumps at a time that isn't a breakpoint, or when a solver needs more than STEP-LIMIT steps.  END has to be late enough for
 the light to have ended, and nothing checks that."
-  (%check-generator 'pulse-figures generator)
-  (%check-real 'pulse-figures 'rate rate :least 0)
-  (%check-options 'pulse-figures :tolerance tolerance :step-limit step-limit)
-  (let ((operator (floating (%matrix 'pulse-figures 'operator operator :dimension (generator-dimension generator))))
-        (end (first (%check-times 'pulse-figures (list end) start)))
-        (start (%double start)))
-    (flet ((figures (count)
-             (multiple-value-bind (mean pairs overlap)
-                 (%pulse-integrals generator state operator start
-                                   (%panels (%parts-of-time generator start end) count)
-                                   (* 1d-2 tolerance) step-limit)
-               (unless (plusp mean)
-                 (%refuse 'pulse-figures 'operator (array-of operator) "an operator through which light comes out"))
-               (list mean (/ pairs (* mean mean)) (/ overlap (* mean mean))))))
-      (loop for count = 2 then (* 2 count)
-            for last = nil then now
-            for now = (figures count)
-            until (and last (every (lambda (a b) (<= (abs (- a b)) tolerance)) last now))
-            do (when (>= count +most-panels+) (error 'step-limit-reached :operator 'pulse-figures :time end :steps count))
-            finally (return (values (* rate (first now)) (second now) (third now)))))))
+  (without-underflow
+    (%check-generator 'pulse-figures generator)
+    (%check-real 'pulse-figures 'rate rate :least 0)
+    (%check-options 'pulse-figures :tolerance tolerance :step-limit step-limit)
+    (let ((operator (floating (%matrix 'pulse-figures 'operator operator :dimension (generator-dimension generator))))
+          (end (first (%check-times 'pulse-figures (list end) start)))
+          (start (%double start)))
+      (flet ((figures (count)
+               (multiple-value-bind (mean pairs overlap)
+                   (%pulse-integrals generator state operator start
+                                     (%panels (%parts-of-time generator start end) count)
+                                     (* 1d-2 tolerance) step-limit)
+                 (unless (plusp mean)
+                   (%refuse 'pulse-figures 'operator (array-of operator) "an operator through which light comes out"))
+                 (list mean (/ pairs (* mean mean)) (/ overlap (* mean mean))))))
+        (loop for count = 2 then (* 2 count)
+              for last = nil then now
+              for now = (figures count)
+              until (and last (every (lambda (a b) (<= (abs (- a b)) tolerance)) last now))
+              do (when (>= count +most-panels+) (error 'step-limit-reached :operator 'pulse-figures :time end :steps count))
+              finally (return (values (* rate (first now)) (second now) (third now))))))))
 
 ;;; ------------------------------------------------------------------
 ;;; For cl-photonic

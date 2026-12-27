@@ -124,16 +124,17 @@ TRAJECTORY with the state at TIMES, a list that never falls, and the jumps.  VEC
 SEED and RUN are integers that aren't negative.  The same pair always gives the same trajectory, and
 other pairs give independent ones, so any run of TRAJECTORY-MEANS can be made again alone.  TOLERANCE
 and STEP-LIMIT are as in EVOLVE.  Without jumps this solves Schrodinger's equation."
-  (multiple-value-bind (column times)
-      (%check-run 'run-trajectory generator vector times start seed run tolerance step-limit)
-    (let ((vectors '()) (jumps '()))
-      (%run generator column start times (make-source seed run)
-            (lambda (number state square)
-              (declare (ignore number))
-              (push (%column-vector (scaled (/ (sqrt square)) state)) vectors))
-            (lambda (time number) (push (cons time number) jumps))
-            tolerance step-limit)
-      (make-instance 'trajectory :times times :vectors (nreverse vectors) :jumps (nreverse jumps)))))
+  (without-underflow
+    (multiple-value-bind (column times)
+        (%check-run 'run-trajectory generator vector times start seed run tolerance step-limit)
+      (let ((vectors '()) (jumps '()))
+        (%run generator column start times (make-source seed run)
+              (lambda (number state square)
+                (declare (ignore number))
+                (push (%column-vector (scaled (/ (sqrt square)) state)) vectors))
+              (lambda (time number) (push (cons time number) jumps))
+              tolerance step-limit)
+        (make-instance 'trajectory :times times :vectors (nreverse vectors) :jumps (nreverse jumps))))))
 
 ;;; ------------------------------------------------------------------
 ;;; Means over runs
@@ -195,19 +196,20 @@ Returns three fresh arrays: the means, with a row for each time and a column for
 standard errors, in the same places; and the mean number of times that each of the generator's jumps came
 up to the last time.  The errors are estimated from the same runs, so they are too small when only a few
 of the runs have jumped."
-  (%check-lindblad 'trajectory-means generator)
-  (%check-count 'trajectory-means 'runs runs 2)
-  (let ((observables (%check-observables 'trajectory-means observables (generator-dimension generator))))
-    (multiple-value-bind (column times)
-        (%check-run 'trajectory-means generator vector times start seed 0 tolerance step-limit)
-      (let ((total (make-sums (length times) (length observables) (length (%jumps generator)))))
-        (loop for first from 0 below runs by +group-size+
-              do (%add-sums total (%sums-of-group generator column start times observables seed first
-                                                  (min +group-size+ (- runs first)) tolerance step-limit)))
-        (let ((means (make-array (list (length times) (length observables))))
-              (errors (make-array (list (length times) (length observables)))))
-          (dotimes (i (array-total-size means))
-            (let ((sum (row-major-aref (sums-values total) i)))
-              (setf (row-major-aref means i) (/ sum runs)
-                    (row-major-aref errors i) (%standard-error sum (row-major-aref (sums-squares total) i) runs))))
-          (values means errors (map 'vector (lambda (count) (/ count runs)) (sums-jumps total))))))))
+  (without-underflow
+    (%check-lindblad 'trajectory-means generator)
+    (%check-count 'trajectory-means 'runs runs 2)
+    (let ((observables (%check-observables 'trajectory-means observables (generator-dimension generator))))
+      (multiple-value-bind (column times)
+          (%check-run 'trajectory-means generator vector times start seed 0 tolerance step-limit)
+        (let ((total (make-sums (length times) (length observables) (length (%jumps generator)))))
+          (loop for first from 0 below runs by +group-size+
+                do (%add-sums total (%sums-of-group generator column start times observables seed first
+                                                    (min +group-size+ (- runs first)) tolerance step-limit)))
+          (let ((means (make-array (list (length times) (length observables))))
+                (errors (make-array (list (length times) (length observables)))))
+            (dotimes (i (array-total-size means))
+              (let ((sum (row-major-aref (sums-values total) i)))
+                (setf (row-major-aref means i) (/ sum runs)
+                      (row-major-aref errors i) (%standard-error sum (row-major-aref (sums-squares total) i) runs))))
+            (values means errors (map 'vector (lambda (count) (/ count runs)) (sums-jumps total)))))))))
