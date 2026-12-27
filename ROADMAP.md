@@ -15,6 +15,7 @@ own, and no code is written before Colin approves that plan.
 - [Decisions](#decisions)
 - [How results are checked](#how-results-are-checked)
 - [Release by release](#release-by-release)
+- [Linear algebra, now and later](#linear-algebra-now-and-later)
 - [What 1.0.0 freezes](#what-100-freezes)
 - [Outside the plan](#outside-the-plan)
 - [Premises and assumptions](#premises-and-assumptions)
@@ -61,7 +62,8 @@ D5.
 ## What this page corrects
 
 Four things in the pitch or the first build plan turned out wrong, incomplete
-or out of date when they were checked for this page.
+or out of date when they were checked for this page. The fifth is a decision that
+Colin made after the pitch was approved.
 
 1. **Smooth pulses had no safe route to a channel in v0.1.** The pitch uses the
    matrix exponential wherever a channel is wanted, but only for generators that
@@ -85,6 +87,11 @@ or out of date when they were checked for this page.
    expansions were more efficient and more reliable than Krylov ones for the
    non-Hermitian matrices of dissipative systems. M11 now starts with a trial of
    both.
+5. **No cl-grnm, and no matrix library shared with cl-dmrg and cl-photonic.** The
+   pitch wanted Nelder–Mead from cl-grnm for CRAB, and left open whether the three
+   libraries' matrix code would become one. On 2026-12-27 Colin ruled out both. The
+   linear algebra is written here, and moves to EigenLisp's standard libraries once
+   they provide it: see [Linear algebra, now and later](#linear-algebra-now-and-later).
 
 The pitch also planned two releases after v0.1, and put six unrelated items into
 the second. They are spread over 0.4.0 to 0.7.0 here, by what each needs. All six
@@ -149,7 +156,8 @@ two exponentials, 0.02 for three and 0.05 for Dormand–Prince.
 ## Decisions
 
 These are Colin's to make. Each has a pick, which stands for nothing until he
-takes it. D1 was open in the first build plan, and D2 to D9 are new.
+takes it. D1 was open in the first build plan, and the others are new. D6 and D7
+are [settled](#settled), so their numbers are missing from the table.
 
 | | Question | Needed before | Pick |
 | --- | --- | --- | --- |
@@ -159,11 +167,10 @@ takes it. D1 was open in the first build plan, and D2 to D9 are new.
 | **D1** | What happens to weight that leaks out of a qubit's two levels? | M5 | The caller must say |
 | **D9** | When does the library run on LispWorks? | M6 | At 0.1.0 and at 1.0.0 |
 | **D5** | In which order do 0.2.0 to 0.7.0 come? | M7 | As in the table |
-| **D6** | May the control system depend on cl-grnm? | M10 | Yes, in a system of its own |
+| **D10** | Is control a system of its own, or a package in the main one? | M9 | A package |
 | **D8** | Do Bloch–Redfield equations belong before 1.0.0? | M16 | Yes |
-| **D7** | Does the matrix code become a library shared with cl-dmrg and cl-photonic? | M17 | Look then; no lean now |
 
-Only D4 is needed to start. D5 to D8 can wait until their milestones come up.
+Only D4 is needed to start. D5, D8 and D10 can wait until their milestones come up.
 
 **D1, leakage.** open-blackfire's operations act on qubits, so the third level of
 a transmon has to go somewhere. With P the projection on the qubit, each Kraus
@@ -200,21 +207,14 @@ other choice is to cut a smooth pulse into constant pieces, which is of order 2.
 **D4, ordinary arrays.** The library keeps matrices as two vectors of
 double-floats, as cl-dmrg does. *Pick:* functions take and return ordinary
 two-dimensional arrays, as open-blackfire's do, and the split storage stays
-internal. Then the matrix package never becomes part of the promise of 1.0.0, and
-D7 can go either way without breaking anyone's code. The cost is one copy at each
-crossing.
+internal. Then the matrix package never becomes part of the promise of 1.0.0. The
+cost is one copy at each crossing. The later move to EigenLisp makes the case
+stronger: with internal storage the move breaks nobody's code whenever it comes, and
+with the storage exported, a move after 1.0.0 would need 2.0.0.
 
 **D5, the order.** *Pick:* correlations first, since cl-photonic can use them at
 once, then control, then larger systems. Threads come after the loops that they are
 to run. Weak coupling is last of the features because the library needs it least.
-
-**D6, cl-grnm.** CRAB needs a direct search, and cl-grnm is Nelder–Mead in pure
-Lisp, MIT, in Quicklisp, last released in 2018. *Pick:* a separate system,
-`cl-oqs/control`, that depends on it, so the core depends on CL-ISAAC alone.
-
-**D7, shared matrix code.** The approval of the pitch left this until this library
-and cl-dmrg have both had a first release. This page only adds the last good
-moment: before 0.8.0, when the interface is settled.
 
 **D8, Bloch–Redfield.** *Pick:* keep it, since it is the one feature that tests
 whether D2 was done right, and a fault there is cheap to mend before 1.0.0 and dear
@@ -223,6 +223,24 @@ after it. If it is left out, 0.7.0 falls away, and it could still come in 1.1.0.
 **D9, LispWorks.** CI has no LispWorks, so a run there is Colin's to make, with one
 command. *Pick:* once before 0.1.0 is tagged and once before 1.0.0, and at other
 releases only if he wants to.
+
+**D10, where control lives.** This page first gave control a system of its own, only to
+keep cl-grnm out of the core. That reason is gone. *Pick:* a package, `cl-oqs/control`,
+in the main system, with its names also exported from `cl-oqs`, as cl-photonic does with
+its layers. One system is simpler to load, test and freeze. The other choice saves some
+loading time for someone who never shapes a pulse. Threads keep a system of their own,
+because of lparallel.
+
+### Settled
+
+Colin decided these on 2026-12-27.
+
+- **D6: cl-grnm is not used.** It is a direct search and not a linear algebra library, so
+  EigenLisp's linear algebra alone wouldn't replace it. CRAB's direct search is therefore
+  written here too, from the published method and not from cl-grnm's code.
+- **D7: no matrix library shared by the three.** This library builds the linear algebra it
+  needs, and moves it to EigenLisp's standard libraries later. What cl-dmrg and cl-photonic do
+  is for their own roadmaps.
 
 ## How results are checked
 
@@ -251,7 +269,8 @@ Each release also states what it does *not* guarantee, next to what it does.
 *Adds.* Everything in the pitch's v0.1, and evolution under smooth pulses by
 commutator-free exponentials (D3).
 
-*Depends on.* CL-ISAAC. The tests need cl-falsify, and an optional test system needs
+*Depends on.* CL-ISAAC, and nothing else. The linear algebra is its own, behind one internal
+package. The tests need cl-falsify, and an optional test system needs
 open-blackfire and hyperlattices. cl-falsify, CL-ISAAC and hyperlattices are in the
 Quicklisp dist of 2026-12-26, and open-blackfire is not.
 
@@ -284,6 +303,8 @@ release.
   their reported bound, and run in open-blackfire unchanged;
 - one trajectory repeated alone is the same, and the sums over trajectories are
   added in an order that doesn't depend on how they were run;
+- no file outside the matrix package touches the storage of a matrix, and that package has a
+  test suite of its own;
 - the benchmark's problems run, with our times beside the published ones.
 
 The README then names a **stable surface**: the generator's constructor,
@@ -324,25 +345,28 @@ the two visibilities agree within the tolerance.
 
 ### 0.3.0, control
 
-*Adds.* The system `cl-oqs/control`:
+*Adds.* The package `cl-oqs/control`:
 
 - **GRAPE** for closed and open systems, with the exact derivative of each slice and a
   quasi-Newton step, bounds on the amplitudes, and a penalty on leakage.
 - **CRAB,** a few smooth functions with a direct search over their coefficients.
 
-*Depends on.* 0.1.0, and cl-grnm under D6. No portable quasi-Newton library was found,
-so that step is written here.
+*Depends on.* 0.1.0, and nothing outside it. The quasi-Newton step and the direct search are
+both written here, in an internal package apart from the matrices.
 
 *Milestones.* M9 GRAPE; M10 CRAB.
 
 *Checked by.* The gradient against finite differences, and on small rational cases the
 derivative of the generator exactly. A transmon's X gate of 10 ns, from the pitch's
-trial. Every optimised pulse is run again through 0.1.0's solvers, and the fidelity
+trial. The direct search on published test functions whose minima are known. Every optimised
+pulse is run again through 0.1.0's solvers, and the fidelity
 reported is the one found there.
 
 *Risks.* Both methods stop at a local optimum. The documentation says that a result is
-the best found and not the best there is, and gives the seed of every start. Slices and
-a smooth pulse are different things, so a pulse can lose fidelity when it is smoothed.
+the best found and not the best there is, and gives the seed of every start. The original
+Nelder–Mead method can also stop where there is no optimum at all, and variants that are
+proved to converge exist. M10's plan chooses one. Slices and a smooth pulse are different
+things, so a pulse can lose fidelity when it is smoothed.
 
 *Done when* the trial's gate reaches an infidelity below 10⁻⁹ without decay, and with
 decay the reported fidelity agrees with a separate evolution.
@@ -368,7 +392,7 @@ reported.
 
 *Risks.* This is the least certain release. Iterative solvers for these matrices often
 fail without a good preconditioner. Nation (2015) had the best results with incomplete LU
-factors after a reordering, and no portable Lisp library for that is known here. An
+factors after a reordering. That preconditioner would have to be written here as well. An
 iterative solver also can't tell that a steady state is the only one, so it says that it
 didn't check. Each part starts with a trial, and is dropped with a note if it doesn't
 beat the dense method at any size that matters.
@@ -444,8 +468,8 @@ constant in time are covered.
 ### 0.8.0, one interface
 
 *Adds nothing.* Seven releases will have named things at different times. This one reads
-every exported name, argument and condition together, renames what doesn't fit, takes out
-what nobody needs, and settles D7.
+every exported name, argument and condition together, renames what doesn't fit, and takes out
+what nobody needs. It also checks that no exported name shows how a matrix is stored.
 
 *Milestone.* M17.
 
@@ -474,7 +498,71 @@ milestones missed, and then the freeze.
 6. The optional tests pass with the versions of open-blackfire, hyperlattices and
    cl-photonic that are current then.
 
-Nothing in the gate depends on anyone outside Colin's own projects.
+Nothing in the gate depends on anyone outside Colin's own projects. EigenLisp's libraries are
+not in the gate either: 1.0.0 is complete with the linear algebra written here.
+
+## Linear algebra, now and later
+
+The library writes the linear algebra it needs, in portable Common Lisp. When EigenLisp, another
+project of Colin's, has linear algebra in its standard libraries, this library moves to it and
+drops its own. EigenLisp's libraries have no date, so **no release waits for the move**.
+
+### What is kept apart now
+
+- **One internal package,** `cl-oqs/matrices`, holds all of it: storage, products, the linear solve,
+  LDL\*, the exponential and the Hermitian eigensolver from M1, and later the actions of
+  exponentials, the iterative solvers and their preconditioners from 0.4.0.
+- **A written contract.** Each function of that package that the rest may call has its arguments, its
+  result, its errors and its guarantee written down. The rest of the library calls these and nothing
+  else, and never reads or writes an entry of the stored form.
+- **Whole operations.** The contract speaks of a product, a solve or a step's update into a given
+  target, not of entries. If EigenLisp stores matrices differently, the cost is then a conversion for
+  each operation and not for each entry.
+- **Conditions of its own.** Errors reach the user as this library's conditions, whatever signalled
+  them inside.
+- **The optimisers in another package.** The quasi-Newton step and the direct search are no linear
+  algebra. Whether EigenLisp will have such things isn't known, so they stay unless it does.
+
+### How the same tests check both
+
+The contract has a test suite of its own, which M1 writes and which takes the package under test as
+given. It runs against the code here, and later against EigenLisp's behind a thin adapter.
+
+- *Where the answer is unique,* results are compared: products, unique solutions and
+  exponentials, to a tolerance in floats, and all but the exponentials exactly in rationals.
+- *Where it isn't,* properties are tested: that the factors of LDL\* rebuild the matrix, that
+  eigenvectors are orthonormal and rebuild it. Pivots can come in another order and eigenvectors with
+  another phase, so comparing them would fail a correct library.
+- *After the move* the old code goes to the tests, as the reference that the new one is compared with.
+  cl-photonic keeps its replaced kernels in the same way.
+
+Tests of the storage itself go with the old code. All others must pass unchanged. The last digits of a float may change, and so may
+which exact channel is returned, both of which [1.0.0 leaves free](#what-100-freezes).
+
+### When it happens
+
+The move is one pull request, ME in the build plan, between two releases. It starts when a released
+version of EigenLisp's libraries
+
+1. loads on every Lisp on which CI passes then, without EigenLisp itself;
+2. passes the contract's tests;
+3. isn't slower on this library's benchmark by more than a margin that ME's plan states;
+4. has a licence that an MIT library can depend on, and starts no threads that it wasn't asked for.
+
+A part that fails, say exact rationals, stays here, and the rest can still move.
+
+| EigenLisp's linear algebra arrives | What follows |
+| --- | --- |
+| Before M17 | ME runs between two releases, and the review in M18 reads the new code |
+| During M17 or M18 | ME waits until after 1.0.0, so that the review reads code that isn't about to go |
+| After 1.0.0 | ME goes into a 1.x release. SemVer counts a new dependency behind an unchanged interface as compatible, so it needs no 2.0.0, if D4 kept the storage internal |
+| Not at all | Nothing changes. The code here stays and is maintained |
+
+### What isn't known
+
+No description of EigenLisp's linear algebra was found for this page, and the plan rests on nothing it
+might offer. Unknown are its names, how it stores matrices, whether it computes with rationals, whether
+it can write into a given matrix, whether it has sparse matrices, and how fast it is on other Lisps.
 
 ## What 1.0.0 freezes
 
@@ -492,7 +580,8 @@ After 1.0.0, a change to any of these needs 2.0.0:
 
 These stay free to change:
 
-- the matrix package and everything else that isn't exported;
+- the matrix package and everything else that isn't exported, and with it whose linear algebra runs
+  inside;
 - speed, the number of steps, and the last digits of a floating-point result;
 - which exact channel is returned among the many that describe the same map;
 - which trajectory belongs to a seed. Within one version on one Lisp it is always the same.
@@ -523,6 +612,9 @@ drive can be run like any other.
 | open-blackfire takes operations that add up to less than 1 | the pitch | **Verified** in the source of 0.7.0. Its documentation treats the rest as runs known to have failed. |
 | With the identity among the operators, the positivity test on a coefficient matrix refuses valid generators | the pitch | **Verified by hand.** The coefficients [[0, a], [a\*, 1]] on 1 and a jump F have a negative determinant, yet the terms with a only add a Hamiltonian. |
 | Krylov exponentials are the method for larger systems | the pitch | **Unverified,** and one published comparison speaks against it. |
+| EigenLisp's linear algebra will be portable and run on every Lisp | Colin's | **Unverified.** It is his own plan for his own project. Nothing published was found, so ME tests it before it relies on it. |
+| Native linear algebra makes cl-grnm unnecessary | Claude's reading of his decision | **Disputed in part.** cl-grnm's source is a direct search with a little linear algebra to serve it, so a replacement for the search has to be written as well. |
+| A new dependency behind the same interface needs no major version | Claude's | **Verified** in the questions and answers of SemVer 2.0.0. |
 | The later releases are independent enough to reorder | Claude's | **Partly verified.** It follows from what each milestone uses in this plan. No code exists to confirm it. |
 
 Assumptions, for Colin to correct:
@@ -530,8 +622,10 @@ Assumptions, for Colin to correct:
 1. Six feature releases before 1.0.0 are wanted, and not a 1.0.0 straight after the core.
 2. The order of the later releases follows what his other libraries can use first.
 3. Threads use lparallel, as in cl-photonic.
-4. The features and tasks of M7 to M18 are a first cut. Each milestone's own plan may change
-   them.
+4. The features and tasks of M7 to M18 and of ME are a first cut. Each milestone's own plan may
+   change them.
+5. Ruling out cl-grnm means writing the direct search here, and not leaving out CRAB.
+6. ME concerns this library only.
 
 ## Not verified
 
@@ -542,6 +636,9 @@ Assumptions, for Colin to correct:
   itself. The fourth-order weights that control the step were not part of that trial.
 - **arXiv against print:** no published text was compared with its arXiv version, except where the
   table below says that arXiv itself calls it the published one.
+- **EigenLisp's linear algebra:** see [what isn't known](#what-isnt-known).
+- **Nelder–Mead's failures and the variants that converge:** from the README of cl-grnm, read on
+  2026-12-27. The papers behind it were not read. M10's plan starts with them.
 - **Order 3 with midpoint steps:** seen in one trial and argued from the error of a
   single step, not proved.
 - **Other Lisps:** no trial has run on anything but SBCL.
@@ -573,6 +670,7 @@ changed: arXiv now names a journal for the paper on large open systems by A. San
 | Steppers in Kraus form | Y. Cao and J. Lu, as in the pitch | Table of methods read as well |
 | Figures for the benchmark | [QuantumOptics.jl-benchmarks](https://github.com/qojulia/QuantumOptics.jl-benchmarks), branch `results-v0.4`; the source of its [site](https://github.com/qojulia/QuantumOptics.jl-website); A. Mercurio and others, as in the pitch, figure 8 | |
 | What is in Quicklisp | The release index of the dist of 2026-12-26 | |
+| What a new dependency means for a version | [Semantic Versioning 2.0.0](https://semver.org/), the question on updating one's own dependencies | |
 
 Colin's own libraries were read on their main branches on the same day: open-blackfire 0.7.0,
 cl-photonic 0.8.0, hyperlattices 2.4.0, and the plans of cl-dmrg and cl-fermion.

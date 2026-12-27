@@ -43,6 +43,7 @@ Floating-point results are compared by tolerance, exact ones by equality.
 | M16, weak coupling | M6 |
 | M17, one interface | M13, M15 and M16 |
 | M18, full code review and 1.0.0 | M17 |
+| ME, the move to EigenLisp's linear algebra | EigenLisp's libraries; no milestone waits for ME |
 
 M6 stands for the release of 0.1.0. One pull request is open at a time, so
 milestones that could run side by side still go one after another.
@@ -55,11 +56,18 @@ milestones that could run side by side still go one after another.
 - **v0.1** holds solvers, trajectories, steady states and channels.
   Correlations and control come after it.
 - **Matrix code** stays here, in a package of its own, with cl-dmrg's storage
-  of real and imaginary parts in separate vectors. Whether it is shared with
-  cl-dmrg and cl-photonic is decided after the first releases of this library
-  and cl-dmrg.
+  of real and imaginary parts in separate vectors.
 - **Exact mode** is in v0.1.
 - **Open chains** get a line on cl-dmrg's roadmap, and nothing here.
+
+Settled since, on 2026-12-27:
+
+- **D6, no cl-grnm.** The direct search for CRAB is written here.
+- **D7, no matrix library shared with cl-dmrg and cl-photonic.** The linear
+  algebra is written here, and moves to EigenLisp's standard libraries once they
+  have it. ME plans the move, and
+  [the roadmap](ROADMAP.md#linear-algebra-now-and-later) says why nothing waits
+  for it.
 
 ## Open decisions
 
@@ -76,9 +84,8 @@ each pick were taken, and change if it isn't.
   approval of the pitch didn't answer it.
 - **D9, when to run on LispWorks** (before M6).
 - **D5, the order of the releases after v0.1** (before M7).
-- **D6, a dependency on cl-grnm for the control system** (before M10).
+- **D10, control as a package or as a system of its own** (before M9).
 - **D8, Bloch–Redfield equations before 1.0.0** (before M16).
-- **D7, one library for the matrix code** (before M17).
 
 ## M1. Matrices and spaces
 
@@ -86,8 +93,8 @@ each pick were taken, and change if it isn't.
 
 - Add `cl-oqs.asd`, with Claude as `:author`, Colin as `:maintainer`, the MIT
   licence and a SemVer version.
-- Define the main package, the package for matrix code, and the condition
-  hierarchy.
+- Define the main package, the internal package `cl-oqs/matrices` for all
+  linear algebra, and the condition hierarchy.
 
 ### F1.2 Test harness and continuous integration
 
@@ -136,6 +143,17 @@ each pick were taken, and change if it isn't.
   cut off at a stated level.
 - Tensor products and partial traces.
 - Ladder, number, spin and Pauli operators.
+
+### F1.8 The contract of the matrix package
+
+- Write down, for each function that the rest of the library may call, its
+  arguments, result, errors and guarantee. Whole operations only, never access
+  to an entry, with a target to write into where a step must not allocate.
+- A test suite for the contract that takes the package under test as given. It
+  compares results where the answer is unique, and tests properties where it
+  isn't, as with pivots and eigenvectors.
+- Test that no other file names the storage or an internal symbol of the
+  package.
 
 ## M2. Generators and exact mode
 
@@ -327,14 +345,16 @@ don't repeat that.
 
 ### F9.1 Goals and pulses
 
-- The system `cl-oqs/control`.
+- The package `cl-oqs/control`, in the main system, with its names also exported
+  from `cl-oqs` (D10).
 - Goals: reach a state, a unitary on some of the levels, or a channel.
 - Pulses in slices, with bounds on the amplitudes and a penalty on leakage.
 
 ### F9.2 The gradient and the search
 
 - The exact derivative of each slice, for closed and open systems.
-- A quasi-Newton step within the bounds.
+- A quasi-Newton step within the bounds, in an internal package for optimisers
+  apart from the matrices.
 - Test the gradient against finite differences, and the X gate of the pitch's
   trial.
 - Run every result again through the solvers of v0.1, and report the fidelity
@@ -342,10 +362,18 @@ don't repeat that.
 
 ## M10. CRAB (0.3.0)
 
-### F10.1 Search over a few functions
+### F10.1 A direct search
 
-- Pulses as sums of a few smooth functions, with Nelder–Mead from cl-grnm over
-  their coefficients (D6).
+- Read the papers on Nelder–Mead and on its variants that are proved to
+  converge, and choose one in this milestone's plan.
+- Write it from the published method, beside the quasi-Newton step.
+- Test it on published functions whose minima are known, and on one where the
+  original method is known to fail.
+
+### F10.2 Search over a few functions
+
+- Pulses as sums of a few smooth functions, with the direct search over their
+  coefficients.
 - The seed of every start, returned with the result.
 - Documentation of both methods that says a result is the best found and not
   the best there is.
@@ -362,6 +390,7 @@ don't repeat that.
 - The action on a state, with an estimate of its error, for constant and for
   driven generators.
 - Test against the dense exponential wherever both fit in memory.
+- Put it in the matrix package, and add it to the contract and its tests.
 
 ## M12. Positive steppers and iterative steady states (0.4.0)
 
@@ -372,7 +401,8 @@ don't repeat that.
 
 ### F12.2 Iterative steady states
 
-- A trial of iterative solvers with preconditioners. Leave the feature out,
+- A trial of iterative solvers with preconditioners, all written in the matrix
+  package and added to the contract. Leave the feature out,
   with a note, if none beats the dense solve at any size that matters.
 - Report the residual every time, and say that uniqueness wasn't checked.
 - Target: dimension 100, to be confirmed or changed after the trial.
@@ -429,7 +459,7 @@ don't repeat that.
   approval.
 - Rename what doesn't fit and take out what nobody needs, with the old and the
   new name in the CHANGELOG.
-- Settle D7.
+- Check that no exported name shows how a matrix is stored.
 
 ## M18. Full code review and 1.0.0
 
@@ -444,3 +474,33 @@ don't repeat that.
 
 - Go through [the gate](ROADMAP.md#100-review-and-freeze) point by point.
 - Set the version to 1.0.0. Colin makes the tag.
+
+## ME. The move to EigenLisp's linear algebra (no fixed release)
+
+ME starts when EigenLisp's standard libraries have linear algebra in a released
+version. It runs between two releases, never during M17 or M18, and may come
+after 1.0.0. If it never comes, nothing here changes.
+
+### FE.1 Entry check
+
+- Read the interface of EigenLisp's linear algebra, which isn't known yet, and
+  list what of the contract it covers.
+- Load it on every Lisp on which CI passes, without EigenLisp itself.
+- Run the contract's tests and this library's benchmark against it, through a
+  thin adapter package, and put the
+  results and any part that should stay here to Colin before going on.
+
+### FE.2 The swap
+
+- Rewrite the inside of `cl-oqs/matrices` to call EigenLisp's functions, and
+  change no other file of the library.
+- Turn its errors into this library's conditions.
+- Pass the contract's tests and the whole suite. Only tests of the storage
+  itself may go.
+
+### FE.3 Clean-up
+
+- Move the replaced code to the tests, as the reference.
+- Name the new dependency in the README and the CHANGELOG, with the times before
+  and after.
+- A version by SemVer: the interface stays as it is, so no major version.
