@@ -169,8 +169,9 @@ are [settled](#settled), so their numbers are missing from the table.
 | **D5** | In which order do 0.2.0 to 0.7.0 come? | M7 | As in the table |
 | **D10** | Is control a system of its own, or a package in the main one? | M9 | A package |
 | **D8** | Do Bloch–Redfield equations belong before 1.0.0? | M16 | Yes |
+| **D11** | How much speed may the move to EigenLisp cost on other Lisps? | ME | Up to twice the time on SBCL, with one code path |
 
-Only D4 is needed to start. D5, D8 and D10 can wait until their milestones come up.
+Only D4 is needed to start. D5, D8, D10 and D11 can wait until their milestones come up.
 
 **D1, leakage.** open-blackfire's operations act on qubits, so the third level of
 a transmon has to go somewhere. With P the projection on the qubit, each Kraus
@@ -230,6 +231,21 @@ in the main system, with its names also exported from `cl-oqs`, as cl-photonic d
 its layers. One system is simpler to load, test and freeze. The other choice saves some
 loading time for someone who never shapes a pulse. Threads keep a system of their own,
 because of lparallel.
+
+**D11, speed on other Lisps after the move.** EigenLisp's libraries put their heavy
+optimisations into EigenLisp Core only. Elsewhere they give the same interface and results, and
+promise no speed. How that compares with the code here on SBCL can't be known yet: that code
+is portable Lisp as well. There are three ways to go:
+
+- *Move, whatever it costs,* and report the times.
+- *Keep both:* EigenLisp's code on Core, and the code here on other Lisps. That is fastest
+  everywhere, but the code here never goes away, and every fix is needed twice.
+- *Move when the cost is bearable,* and wait for a later version of EigenLisp's libraries when it
+  isn't.
+
+*Pick:* the third, with one code path, and a limit of twice the time on SBCL for any problem of
+the benchmark. The factor is a judgement and not a measurement. Waiting costs nothing, since no
+release depends on the move.
 
 ### Settled
 
@@ -505,7 +521,8 @@ not in the gate either: 1.0.0 is complete with the linear algebra written here.
 
 The library writes the linear algebra it needs, in portable Common Lisp. When EigenLisp, another
 project of Colin's, has linear algebra in its standard libraries, this library moves to it and
-drops its own. EigenLisp's libraries have no date, so **no release waits for the move**.
+drops its own. EigenLisp's libraries have no date, so **no release waits for the move**. This
+library is a prospective user of them, and asks nothing of them here.
 
 ### What is kept apart now
 
@@ -521,7 +538,11 @@ drops its own. EigenLisp's libraries have no date, so **no release waits for the
 - **Conditions of its own.** Errors reach the user as this library's conditions, whatever signalled
   them inside.
 - **The optimisers in another package.** The quasi-Newton step and the direct search are no linear
-  algebra. Whether EigenLisp will have such things isn't known, so they stay unless it does.
+  algebra, and the specification of EigenLisp's libraries doesn't list optimisation, so they stay.
+- **The Runge–Kutta stepper on its own.** It knows vectors and a function, and no physics.
+  EigenLisp's libraries are to have solvers for ordinary differential equations, so the stepper may
+  be able to move as well. That is a possibility and not part of ME: it would need steps that don't
+  allocate, and values between steps to find the time of a jump.
 
 ### How the same tests check both
 
@@ -544,10 +565,15 @@ which exact channel is returned, both of which [1.0.0 leaves free](#what-100-fre
 The move is one pull request, ME in the build plan, between two releases. It starts when a released
 version of EigenLisp's libraries
 
-1. loads on every Lisp on which CI passes then, without EigenLisp itself;
-2. passes the contract's tests;
-3. isn't slower on this library's benchmark by more than a margin that ME's plan states;
-4. has a licence that an MIT library can depend on, and starts no threads that it wasn't asked for.
+1. loads on every Lisp on which CI passes then, without EigenLisp Core;
+2. passes the contract's tests on each of them, and on EigenLisp Core;
+3. is at least as fast as the code here on EigenLisp Core, on this library's benchmark;
+4. stays within the limit of D11 on SBCL, with the times on every other Lisp measured and reported;
+5. starts no threads that it wasn't asked for.
+
+The first two matter because EigenLisp plans to check portability mostly by reading the code against
+a profile of each Lisp, and to run its tests on one or two besides Core. On the others, this library's
+tests may be the first that run.
 
 A part that fails, say sparse matrices, stays here, and the rest can still move. Exact rationals are
 planned for EigenLisp too, so exact mode is expected to move with the rest. ME tests that like
@@ -562,10 +588,16 @@ everything else.
 
 ### What isn't known
 
-Colin plans for EigenLisp's linear algebra to cover exact rationals as well as floats. No published
-description of it was found for this page, and the plan rests on nothing it might offer. Unknown are its
-names, how it stores matrices, whether it can write into a given matrix, whether it has sparse matrices,
-and how fast it is on other Lisps.
+[EigenLisp's specification](https://github.com/EigenLisp/design-specification) is public. It plans the
+libraries as conforming code with faster paths for EigenLisp Core, under the MIT licence, with exact
+results the same on every Lisp and a stated error bound for each composite algorithm. That
+linear algebra covers exact rationals as well as floats is Colin's plan, which the specification doesn't
+spell out.
+
+The specification gives no dates, and nothing in detail about linear algebra. Unknown are its names, how
+it stores matrices, whether it can write into a given matrix, whether it has sparse matrices, and how
+fast it is on other Lisps. Whether it follows MAGICL's interface or has its own is noted there as still
+to be decided.
 
 ## What 1.0.0 freezes
 
@@ -615,7 +647,8 @@ drive can be run like any other.
 | open-blackfire takes operations that add up to less than 1 | the pitch | **Verified** in the source of 0.7.0. Its documentation treats the rest as runs known to have failed. |
 | With the identity among the operators, the positivity test on a coefficient matrix refuses valid generators | the pitch | **Verified by hand.** The coefficients [[0, a], [a\*, 1]] on 1 and a jump F have a negative determinant, yet the terms with a only add a Hamiltonian. |
 | Krylov exponentials are the method for larger systems | the pitch | **Unverified,** and one published comparison speaks against it. |
-| EigenLisp's linear algebra will be portable, run on every Lisp, and cover exact rationals as well as floats | Colin's | **Unverified.** It is his own plan for his own project. Nothing published was found, so ME tests it before it relies on it. |
+| EigenLisp's linear algebra will be portable, run on every Lisp, and cover exact rationals as well as floats | Colin's | **Verified as a plan, unverified as a fact.** EigenLisp's specification plans portable libraries with the same exact results on every Lisp. It doesn't mention rational linear algebra. No such code was found, so ME tests all of it. |
+| The move costs no speed | an earlier version of this page, as a condition | **Disputed.** The specification promises speed on EigenLisp Core only. See D11. |
 | Native linear algebra makes cl-grnm unnecessary | Claude's reading of his decision | **Disputed in part.** cl-grnm's source is a direct search with a little linear algebra to serve it, so a replacement for the search has to be written as well. |
 | A new dependency behind the same interface needs no major version | Claude's | **Verified** in the questions and answers of SemVer 2.0.0. |
 | The later releases are independent enough to reorder | Claude's | **Partly verified.** It follows from what each milestone uses in this plan. No code exists to confirm it. |
@@ -673,6 +706,7 @@ changed: arXiv now names a journal for the paper on large open systems by A. San
 | Steppers in Kraus form | Y. Cao and J. Lu, as in the pitch | Table of methods read as well |
 | Figures for the benchmark | [QuantumOptics.jl-benchmarks](https://github.com/qojulia/QuantumOptics.jl-benchmarks), branch `results-v0.4`; the source of its [site](https://github.com/qojulia/QuantumOptics.jl-website); A. Mercurio and others, as in the pitch, figure 8 | |
 | What is in Quicklisp | The release index of the dist of 2026-12-26 | |
+| What EigenLisp's libraries are to be | [EigenLisp's design specification](https://github.com/EigenLisp/design-specification/blob/d7fe24d3573aa9847fd259d7c6abb245fb9be6cf2eb28149885ec44aab430ae5/plan/phases/4-libraries.md) at d7fe24d of 2026-12-27: phase 4, dependencies, decisions and the notes on numerical libraries | |
 | What a new dependency means for a version | [Semantic Versioning 2.0.0](https://semver.org/), the question on updating one's own dependencies | |
 
 Colin's own libraries were read on their main branches on the same day: open-blackfire 0.7.0,

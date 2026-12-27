@@ -86,6 +86,8 @@ each pick were taken, and change if it isn't.
 - **D5, the order of the releases after v0.1** (before M7).
 - **D10, control as a package or as a system of its own** (before M9).
 - **D8, Bloch–Redfield equations before 1.0.0** (before M16).
+- **D11, how much speed the move to EigenLisp may cost on other Lisps** (before
+  ME).
 
 ## M1. Matrices and spaces
 
@@ -197,6 +199,8 @@ each pick were taken, and change if it isn't.
   unboxed vectors, with no allocation per step on SBCL.
 - Read Dormand and Prince's 1980 paper, or a source that reprints the
   coefficients, and compare them with those used in the trials.
+- Keep the stepper apart from the physics: it takes vectors and a function. It
+  may be able to move to EigenLisp's solvers one day.
 - Test that the error falls with the order the method predicts.
 
 ### F3.2 Exponential propagation
@@ -483,12 +487,15 @@ after 1.0.0. If it never comes, nothing here changes.
 
 ### FE.1 Entry check
 
-- Read the interface of EigenLisp's linear algebra, which isn't known yet, and
-  list what of the contract it covers.
-- Load it on every Lisp on which CI passes, without EigenLisp itself.
-- Run the contract's tests and this library's benchmark against it, through a
-  thin adapter package, and put the
-  results and any part that should stay here to Colin before going on.
+- Read the interface of EigenLisp's linear algebra, which isn't specified yet,
+  and list what of the contract it covers.
+- Load it on every Lisp on which CI passes, without EigenLisp Core.
+- Run the contract's tests against it on each of them and on EigenLisp Core,
+  through a thin adapter package.
+- Run the benchmark. On Core it has to be at least as fast as the code here, and
+  on SBCL within the limit of D11. Report the times on every other Lisp.
+- Put the results, and any part that should stay here, to Colin before going
+  on.
 
 ### FE.2 The swap
 
