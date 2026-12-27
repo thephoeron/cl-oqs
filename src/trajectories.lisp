@@ -193,7 +193,8 @@ gives, with vectors in place of matrices.
 
 Returns three fresh arrays: the means, with a row for each time and a column for each observable; their
 standard errors, in the same places; and the mean number of times that each of the generator's jumps came
-up to the last time."
+up to the last time.  The errors are estimated from the same runs, so they are too small when only a few
+of the runs have jumped."
   (%check-lindblad 'trajectory-means generator)
   (%check-count 'trajectory-means 'runs runs 2)
   (let ((observables (%check-observables 'trajectory-means observables (generator-dimension generator))))
@@ -203,7 +204,7 @@ up to the last time."
         (loop for first from 0 below runs by +group-size+
               do (%add-sums total (%sums-of-group generator column start times observables seed first
                                                   (min +group-size+ (- runs first)) tolerance step-limit)))
-        (let ((means (make-array (list (length times) (length observables)))) 
+        (let ((means (make-array (list (length times) (length observables))))
               (errors (make-array (list (length times) (length observables)))))
           (dotimes (i (array-total-size means))
             (let ((sum (row-major-aref (sums-values total) i)))

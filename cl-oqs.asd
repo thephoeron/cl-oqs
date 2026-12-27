@@ -13,7 +13,7 @@
   :homepage "https://github.com/thephoeron/cl-oqs"
   :source-control (:git "https://github.com/thephoeron/cl-oqs.git")
   :bug-tracker "https://github.com/thephoeron/cl-oqs/issues"
-  :depends-on ("cl-isaac")
+  :depends-on ((:version "cl-isaac" "2.0.0"))
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
@@ -26,7 +26,9 @@
                              (:file "spaces")
                              (:file "generators")
                              (:file "evolution")
-                             (:file "trajectories"))))
+                             (:file "trajectories")
+                             (:file "states")
+                             (:file "channels"))))
   :in-order-to ((asdf:test-op (asdf:test-op "cl-oqs/tests"))))
 
 ;;; cl-falsify is in the Quicklisp dist of 2026-12-26 and later.
@@ -49,6 +51,22 @@
                (:file "generators")
                (:file "integrators")
                (:file "evolution")
-               (:file "trajectories"))
+               (:file "trajectories")
+               (:file "states")
+               (:file "channels"))
   :perform (asdf:test-op (op c)
              (uiop:symbol-call '#:cl-falsify '#:test-system "CL-OQS/TESTS:ALL")))
+
+;;; Exact channels and steady states in two other libraries.  open-blackfire isn't in Quicklisp: clone
+;;; https://github.com/thephoeron/open-blackfire into ~/quicklisp/local-projects/ first.
+(asdf:defsystem "cl-oqs/blackfire-tests"
+  :description "Tests of what CL-OQS hands to OPEN-BLACKFIRE and HYPERLATTICES."
+  :version "0.0.1"
+  :author "Claude (Anthropic)"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :license "MIT"
+  :depends-on ("cl-oqs/tests" "hyperlattices" "open-blackfire")
+  :pathname "tests/"
+  :components ((:file "blackfire"))
+  :perform (asdf:test-op (op c)
+             (uiop:symbol-call '#:cl-falsify '#:test-system "CL-OQS/BLACKFIRE-TESTS:ALL")))

@@ -17,3 +17,5 @@
 (defsuite integrators :parent all :documentation "Runge-Kutta steps.")
 (defsuite evolution :parent all :documentation "Evolution in time, and steady states.")
 (defsuite trajectories :parent all :documentation "Quantum trajectories.")
+(defsuite states :parent all :documentation "Entropy, and distances between states.")
+(defsuite channels :parent all :documentation "Channels, their forms and exact ones.")

@@ -31,7 +31,9 @@
      (several-steady-states-count several-steady-states-smallest-kept several-steady-states-largest-dropped)
      "2 independent states are steady, so there is no single one.")
     (no-steady-state (:smallest-kept nil) (no-steady-state-smallest-kept)
-     "no steady state was found."))
+     "no steady state was found.")
+    (leaked-weight (:weight 1/50 :tolerance 1/100) (leaked-weight-weight leaked-weight-tolerance)
+     "a state leaves the levels with a probability of up to 1/50, and at most 1/100 is accepted without saying what becomes of it.  Give :LEAKAGE :LOST when such a run is noticed and doesn't count, or the level that it is taken for."))
   "For each condition that can be signalled: its type, the arguments that make one, the readers
 that give their values back in order, and its report.")
 

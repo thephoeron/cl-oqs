@@ -29,11 +29,11 @@
 (deftest a-run-can-be-made-again
     (:suite trajectories :trials 10 :claim "The same seed and run give the same trajectory to the last bit, another run another, and its vectors have norm 1")
   (with-factors ((seed (integers 0 *seeds*)) (run (integers 0 1000)))
-    (let ((times '(0 1 2 4)) (g (driven-atom 3)))
+    (let ((times '(0 1 2 40)) (g (driven-atom 3)))
       (flet ((made (run) (run-trajectory g #(1 0) times :seed seed :run run)))
         (let ((a (made run)) (b (made run)) (c (made (1+ run))))
           (expect (typep a 'trajectory))
-          (expect-equal '(0d0 1d0 2d0 4d0) (trajectory-times a))
+          (expect-equal '(0d0 1d0 2d0 40d0) (trajectory-times a))
           (expect (equalp (trajectory-vectors a) (trajectory-vectors b)))
           (expect-equal (trajectory-jumps a) (trajectory-jumps b))
           (expect (not (equalp (trajectory-vectors a) (trajectory-vectors c))))
@@ -71,21 +71,23 @@
           (expect-equal '() (trajectory-jumps run))
           (expect (every (lambda (x i) (close-p x (aref column i 0) 1d-8)) (first (trajectory-vectors run)) '(0 1 2))))))))
 
-(defun within-errors-p (value expected error)
-  "True when VALUE lies within five and a half standard errors of EXPECTED: with this many
-comparisons a right answer fails about once in a million runs."
-  (<= (abs (- value expected)) (+ 1d-6 (* 5.5d0 error))))
+(defun within-errors-p (value expected error runs)
+  "True when VALUE, a mean over RUNS of numbers up to 1, lies within five and a half standard errors of
+EXPECTED: with this many comparisons a right answer fails about once in a million runs.  The ERROR is
+estimated from the same runs, and comes out too small when what makes them differ is rare, so the weight
+of five runs is added."
+  (<= (abs (- value expected)) (+ (/ 5 runs) (* 5.5d0 error))))
 
 (deftest means-follow-the-master-equation
     (:suite trajectories :trials 3 :claim "Means over runs agree with the master equation within their standard errors, for constant and for changing generators, and so do the numbers of jumps with the integral of their rates")
   (with-factors ((seed (integers 0 *seeds*)))
     (dolist (g (list (driven-atom 2)
                      (pulsed-atom (lambda (time) (1+ (sin (* 4 time)))))))
-      (let ((times '(1/2 1 2)) (observables (list *upper* *lower* (pauli-operator :y))))
+      (let ((times '(1 3/2 2)) (observables (list *upper* *lower* (pauli-operator :y))))
         (multiple-value-bind (means errors counts) (trajectory-means g #(1 0) times observables :runs 600 :seed seed)
           (let ((exact (evolve-means g #(1 0) times observables)))
             (dotimes (i (array-total-size exact))
-              (expect (within-errors-p (row-major-aref means i) (row-major-aref exact i) (row-major-aref errors i))))
+              (expect (within-errors-p (row-major-aref means i) (row-major-aref exact i) (row-major-aref errors i) 600)))
             (expect-equal 'double-float (type-of (aref means 0 0)))
             (expect (complexp (aref means 0 1))))
           ;; each count is a sum of indicators with a variance not far above its mean here

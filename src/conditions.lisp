@@ -20,6 +20,7 @@
 ;;;;       step-limit-reached
 ;;;;       several-steady-states
 ;;;;       no-steady-state
+;;;;       leaked-weight
 
 (in-package #:cl-oqs/conditions)
 
@@ -167,3 +168,17 @@ short that they don't change the time."))
                      (no-steady-state-smallest-kept condition))))
   (:documentation "Signalled when no state is steady to within the tolerance.  Every generator in
 Lindblad form has one, so then the tolerance is too small."))
+
+(define-condition leaked-weight (oqs-error)
+  ((weight :initarg :weight :reader leaked-weight-weight
+           :documentation "The largest probability with which a state is lost.")
+   (tolerance :initarg :tolerance :reader leaked-weight-tolerance
+              :documentation "The largest that passes without a word on what becomes of it."))
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "a state leaves the levels with a probability of up to ~S, and at most ~S is ~
+                             accepted without saying what becomes of it.  Give :LEAKAGE :LOST when such a ~
+                             run is noticed and doesn't count, or the level that it is taken for."
+                     (leaked-weight-weight condition) (leaked-weight-tolerance condition))))
+  (:documentation "Signalled when a channel on some of the levels of a system would lose weight to the
+others, and the caller hasn't said what becomes of it."))

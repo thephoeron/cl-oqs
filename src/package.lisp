@@ -51,7 +51,10 @@
            #:several-steady-states-smallest-kept
            #:several-steady-states-largest-dropped
            #:no-steady-state
-           #:no-steady-state-smallest-kept))
+           #:no-steady-state-smallest-kept
+           #:leaked-weight
+           #:leaked-weight-weight
+           #:leaked-weight-tolerance))
 (setf (documentation (find-package '#:cl-oqs/conditions) t)
       "The condition hierarchy of CL-OQS, shared by its packages.")
 
@@ -189,6 +192,9 @@ nothing outside this package sees.  Internal to the library.")
            #:several-steady-states-largest-dropped
            #:no-steady-state
            #:no-steady-state-smallest-kept
+           #:leaked-weight
+           #:leaked-weight-weight
+           #:leaked-weight-tolerance
            ;; spaces and operators
            #:hilbert-space
            #:space-dimension
@@ -246,7 +252,25 @@ nothing outside this package sees.  Internal to the library.")
            #:trajectory-vectors
            #:trajectory-jumps
            #:run-trajectory
-           #:trajectory-means))
+           #:trajectory-means
+           ;; entropy and distances
+           #:state-entropy
+           #:trace-distance
+           #:state-fidelity
+           ;; channels
+           #:channel
+           #:channel-dimension
+           #:evolution-channel
+           #:make-channel
+           #:channel-matrix
+           #:channel-choi
+           #:channel-kraus
+           #:apply-channel
+           #:compose-channels
+           #:process-fidelity
+           #:average-fidelity
+           #:restrict-channel
+           #:exact-channel))
 (setf (documentation (find-package '#:cl-oqs) t)
       "Open quantum systems in continuous time: master equations, quantum
 trajectories, steady states, and the exact noise channel of a driven gate.")
