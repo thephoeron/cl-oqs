@@ -3,6 +3,13 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
 the [stable surface](README.md#stable-surface) promises.
 
+## 0.4.0
+
+- `:method :exponential-action`: exponentials applied to a state in a Krylov space, for stiff systems that are too large for the
+  matrix of the evolution.
+- `:method :kraus` and `:second-order-kraus`: steps that keep every state positive at any length, without that matrix.
+- `steady-state-by-iteration`: steady states of systems with a hundred levels and more, with the condition `not-converged`.
+
 ## 0.3.0
 
 - The package `cl-oqs/control`, whose names `cl-oqs` exports as well.

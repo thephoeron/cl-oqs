@@ -25,3 +25,4 @@
 (defsuite sources :parent all :documentation "The figures of pulsed photon sources.")
 (defsuite optimisers :parent all :documentation "Searches for the least value of a function.")
 (defsuite control :parent all :documentation "Pulses that make a system do what is wanted.")
+(defsuite large-steps :parent all :documentation "Methods for larger systems.")

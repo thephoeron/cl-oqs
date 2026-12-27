@@ -1,0 +1,112 @@
+;;;; tests/large-steps.lisp
+
+;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
+;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
+
+(in-package #:cl-oqs/tests)
+
+(defparameter *large-methods* '(:exponential-action :kraus :second-order-kraus)
+  "The methods that need no matrix on states.")
+
+(defun fed-cavity (levels)
+  "A cavity of so many LEVELS with the drive 1/2 and a loss at the rate 1, and its space."
+  (let* ((space (make-oscillator levels)) (a (lowering-operator space)))
+    (values (make-lindblad-generator (plain-sum 1/2 a 1/2 (raising-operator space)) (list (cons 1 a))) space)))
+
+(defun final (generator state time &rest options)
+  "The state at TIME."
+  (first (apply #'evolve generator state (list time) options)))
+
+(defun apart (a b)
+  "The largest difference of the entries of A and B."
+  (loop for i below (array-total-size a) maximize (abs (- (row-major-aref a i) (row-major-aref b i)))))
+
+(deftest one-state-by-every-method
+    (:suite large-steps :claim "The methods for larger systems agree with the others, for generators that are constant, that jump, and that change all the time")
+  (let ((steps (make-lindblad-generator (cons (lambda (time) (if (< 1/3 time 1) 2 0)) (pauli-operator :x)) (list (cons 1/2 *lower*))
+                                        :breakpoints '(1/3 1) :piecewise-constant t)))
+    (loop for (generator state) in (list (list (driven-atom 2) #(1 0)) (list (pulsed-atom) #(1 0)) (list steps #2A((1/2 1/4) (1/4 1/2)))
+                                         (list (pulsed-atom (lambda (time) (expt (sin (* 5 time)) 2))) #(0 1))
+                                         (list (fed-cavity 7) (vector 0 1 0 0 0 0 0)))
+          for expected = (evolve generator state '(1/2 1/2 2) :tolerance 1d-11)
+          do (dolist (method *large-methods*)
+               (let ((tolerance (if (eq method :second-order-kraus) 1d-5 1d-8)))
+                 (loop for a in expected for b in (evolve generator state '(1/2 1/2 2) :method method :tolerance tolerance)
+                       do (expect (< (apart a b) (* 5 tolerance)) (format nil "~S" method))))))))
+
+(deftest orders-of-the-large-steps
+    (:suite large-steps :claim "The error of the steps goes as the length to the fourth power, or to the second, also for generators that change in time")
+  (let ((g (pulsed-atom (lambda (time) (+ 1 (sin time))))))
+    (flet ((order (method steps)
+             (let ((best (final g #(1 0) 2 :tolerance 1d-12)))
+               (log (/ (apart best (final g #(1 0) 2 :method method :steps steps :tolerance 1d-12))
+                       (apart best (final g #(1 0) 2 :method method :steps (* 2 steps) :tolerance 1d-12)))
+                    2))))
+      (dolist (steps '(8 16))
+        (expect (< 3.5d0 (order :exponential-action steps) 4.5d0))
+        (expect (< 3.5d0 (order :kraus steps) 4.6d0))
+        (expect (< 1.7d0 (order :second-order-kraus steps) 2.4d0))))))
+
+(deftest states-of-kraus-steps
+    (:suite large-steps :trials 12 :claim "Steps in Kraus form keep a state positive with the trace 1 after many steps, and however long the steps are")
+  (with-factors ((seed (integers 0 *seeds*)) (steps (one-of '(1 2 40))) (method (one-of '(:kraus :second-order-kraus))) (time (one-of '(1 9))))
+    (let ((prng (make-prng seed)))
+      (loop for (generator size) in (list (list (hasty-atom) 2) (list (fed-cavity 5) 5))
+            do (let ((state (final generator (drawn-state prng size) time :method method :steps steps)))
+                 (expect (close-p 1 (plain-trace state) 1d-12))
+                 (expect (state-positive-p state :tolerance 1d-13)))))))
+
+(deftest a-stiff-system
+    (:suite large-steps :claim "A rate a thousand times faster than the rest doesn't make the steps shorter once its work is done")
+  (let* ((space (make-levels 3)) (g (make-lindblad-generator (plain-sum 1/2 (transition-operator space 0 1) 1/2 (transition-operator space 1 0))
+                                                             (list (cons 1000 (transition-operator space 0 2)) (cons 1/10 (transition-operator space 0 1))))))
+    (dolist (method '(:exponential-action :kraus))
+      (expect (< (apart (final g #(1 0 0) 3 :tolerance 1d-10) (final g #(1 0 0) 3 :method method :tolerance 1d-8 :step-limit 1000)) 1d-7)))))
+
+(deftest a-rate-that-comes-and-goes
+    (:suite large-steps :claim "Where the mixed rates of a step would be negative the step takes the exponential at the middle, and the result is right")
+  (let ((g (hasty-atom)))
+    (expect-equal nil (nth-value 1 (cl-oqs::%mixed-action g '(0.7d0 1d0) '(1 -1/10))))
+    (expect (nth-value 1 (cl-oqs::%mixed-action g '(0.7d0 1d0) '(-1/10 1))))
+    (expect (< (apart (final g #(0 1) 2 :tolerance 1d-10) (final g #(0 1) 2 :method :exponential-action :tolerance 1d-7)) 2d-6))))
+
+(deftest generators-of-any-kind
+    (:suite large-steps :claim "A generator that isn't in Lindblad form takes the action of an exponential, and no steps in Kraus form")
+  (let ((g (make-instance 'plain-generator :dimension 2 :hamiltonian (plain-sum 1/2 (pauli-operator :x)) :jumps (list (cons 1 *lower*)))))
+    (expect (< (apart (final (driven-atom 1) #(1 0) 1 :tolerance 1d-11) (final g #(1 0) 1 :method :exponential-action)) 1d-7))
+    (expect-signals unsupported-generator (final g #(1 0) 1 :method :kraus))
+    (expect-signals unsupported-generator (steady-state-by-iteration g))
+    (expect-signals argument-error (two-time-means g #(1 0) '(1) '(1) *lower* *lower* *lower* :method :kraus))))
+
+(deftest steady-states-by-iteration
+    (:suite large-steps :claim "The iteration finds the steady state that elimination finds, for losses, drives and dark states, and reports the rate that is left")
+  (loop for generator in (list (driven-atom 3) (fed-cavity 8) (make-lindblad-generator nil (list (cons 1 (lowering-operator (make-oscillator 6)))))
+                               (cl-oqs/benchmark::driven-oscillator 12))
+        do (multiple-value-bind (state rate count) (steady-state-by-iteration generator)
+             (expect (< (apart (steady-state generator) state) 1d-8))
+             (expect (close-p 1 (plain-trace state) 1d-13))
+             (expect (< 1 count 150))
+             (let ((change (generator-action generator state)))
+               (expect (close-p rate (sqrt (loop for i below (array-total-size change) sum (expt (abs (row-major-aref change i)) 2))) 1d-12)))))
+  ;; a rate that is far from 0 is reported as it is
+  (multiple-value-bind (state rate) (steady-state-by-iteration (fed-cavity 9) :tolerance 1d-2 :dimension 1)
+    (let ((change (generator-action (fed-cavity 9) state)))
+      (expect (< 1d-7 rate))
+      (expect (close-p rate (sqrt (loop for i below (array-total-size change) sum (expt (abs (row-major-aref change i)) 2))) 1d-12))))
+  ;; at one time of a generator that changes
+  (let ((g (pulsed-atom)))
+    (expect (< (apart (steady-state g :time 1) (steady-state-by-iteration g :time 1)) 1d-8))
+    (expect-signals argument-error (steady-state-by-iteration g))))
+
+(deftest iterations-that-fail
+    (:suite large-steps :claim "An iteration that isn't done says how far it came, and steps have a limit")
+  (handler-case (progn (steady-state-by-iteration (fed-cavity 12) :limit 5 :dimension 3) (expect nil))
+    (not-converged (condition)
+      (expect (> (not-converged-residual condition) (not-converged-tolerance condition)))
+      (expect (<= 5 (not-converged-steps condition) 9))))
+  (dolist (method *large-methods*)
+    (expect-signals step-limit-reached (evolve (pulsed-atom) #(1 0) '(2) :method method :tolerance 1d-12 :step-limit 3)))
+  (loop for (name . options) in '((tolerance :tolerance 0) (dimension :dimension 0) (limit :limit 1/2))
+        do (handler-case (progn (apply #'steady-state-by-iteration (driven-atom 1) options) (expect-equal name 'no-error))
+             (argument-error (condition) (expect-equal (symbol-name name) (symbol-name (argument-error-name condition)))))))

@@ -28,6 +28,7 @@ graph BT
   no-steady-state --> oqs-error
   leaked-weight --> oqs-error
   no-such-source --> oqs-error
+  not-converged --> oqs-error
 ```
 
 | Condition | What to do about it |
@@ -42,3 +43,4 @@ graph BT
 | `no-steady-state` | The `:tolerance` is too small for floats |
 | `leaked-weight` | Say what becomes of [what leaks](channels.md#leakage) |
 | `no-such-source` | The light has more in it than a main photon and one extra. Use the [figures](sources.md) themselves |
+| `not-converged` | Give a larger `:dimension` or `:limit`, or a larger tolerance |

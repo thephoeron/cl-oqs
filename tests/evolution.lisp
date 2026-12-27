@@ -406,7 +406,9 @@ time, whose matrix is FINE."
 
 (deftest as-many-times-as-anyone-likes
     (:suite evolution :claim "A list of times can be longer than the most arguments of a call on some Lisps")
-  (expect-equal '(5000 1) (array-dimensions (evolve-means (driven-atom 1) #(1 0) (make-list 5000 :initial-element 0) (list *lower*)))))
+  (let ((means (evolve-means (driven-atom 1) #(1 0) (make-list 5000 :initial-element 0) (list (identity-operator (qubit))))))
+    (expect-equal '(5000 1) (array-dimensions means))
+    (expect (close-p 1 (aref means 4999 0)))))
 
 (deftest numbers-too-small-for-a-double-float
     (:suite evolution :claim "A pulse whose tails are too small for a double-float, and a state that is gone, are 0 and no error on any Lisp")

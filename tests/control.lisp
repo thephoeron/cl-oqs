@@ -149,11 +149,13 @@
 (deftest amplitudes-at-their-bounds
     (:suite control :claim "When the bounds allow no half turn in the time, the pulse is at the bound throughout")
   (let ((problem (make-control-problem nil (list (plain-sum 1/2 (pauli-operator :x)) (plain-sum 1/2 (pauli-operator :y)))
-                                       (make-state-goal #(1 0) #(0 1)) :bounds (list '(-1 . 1) nil))))
+                                       (make-state-goal #(1 0) #(0 1)) :bounds (list nil '(-1 . 1)))))
     (multiple-value-bind (pulse cost) (optimise-slices problem (make-sliced-pulse 2 #2A((1/2 1/10) (1/3 0) (1/9 0) (1/2 0))))
-      ;; the second control has no bound, so it finishes the turn
+      ;; the first control has no bound, so it finishes the turn
       (expect (< (abs cost) 1d-9))
-      (expect (> (abs (aref (pulse-amplitudes pulse) 0 1)) -1))))
+      (let ((amplitudes (pulse-amplitudes pulse)))
+        (expect (> (loop for slice below 4 maximize (abs (aref amplitudes slice 0))) 1))
+        (expect (loop for slice below 4 always (<= -1 (aref amplitudes slice 1) 1))))))
   (let ((problem (make-control-problem nil (list (plain-sum 1/2 (pauli-operator :x))) (make-state-goal #(1 0) #(0 1)) :bounds '(-1 . 1))))
     (multiple-value-bind (pulse cost report) (optimise-slices problem (make-sliced-pulse 2 #2A((1/2) (1/3) (1/9) (1/2))))
       (expect-equal :flat (getf report :ended-by))
@@ -171,6 +173,12 @@
       (expect (close-p cost (getf report :search-cost) 1d-6))
       (expect (<= -4 (pulse-amplitude pulse 0 3/2) 4))
       (expect (close-p 0 (pulse-amplitude pulse 0 3) 1d-12))
+      ;; with too few evaluations more starts still can't be worse than one
+      (flet ((search-cost (starts)
+               (let ((report (nth-value 2 (optimise-functions problem 3 1 :seed 2 :starts starts :target 0 :evaluations 20 :steps 8))))
+                 (expect-equal :evaluations (getf report :ended-by))
+                 (getf report :search-cost))))
+        (expect (<= (search-cost 6) (search-cost 1))))
       (expect (equalp (pulse-coefficients pulse)
                       (pulse-coefficients (optimise-functions problem 3 2 :seed 2 :starts 4 :size 1 :target 1d-7))))
       ;; the run that found it, made again by itself

@@ -287,3 +287,25 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
                (multiple-value-bind (problem pulse) (sliced-gate size)
                  (let ((state (first (evolve (pulse-generator problem pulse) (basis-vector (make-levels size) 0) '(10) :tolerance tolerance))))
                    (list (pulse-cost problem pulse :tolerance tolerance) (realpart (aref state 1 1)) (realpart (aref state 2 2)))))))
+
+;;; ------------------------------------------------------------------
+;;; Larger systems
+
+(add-problem "jaynes-cummings-iterated" "0.4.0" '(5 10 25 50)
+             (lambda (size tolerance)
+               (multiple-value-bind (generator state n) (jaynes-cummings size)
+                 (declare (ignore state))
+                 (let ((steady (steady-state-by-iteration generator :tolerance (or tolerance 1d-10))))
+                   (list (realpart (expectation n steady)) (realpart (+ (aref steady 0 0) (aref steady 1 1))))))))
+
+(add-problem "oscillator-by-actions" "0.4.0" '(8 20 50)
+             (lambda (size tolerance) (oscillator-means size :exponential-action tolerance)))
+
+(add-problem "oscillator-by-kraus" "0.4.0" '(8)
+             ;; the error of a state counts up to SIZE times in the number, so it is to be smaller
+             (lambda (size tolerance) (oscillator-means size :kraus (/ tolerance size))))
+
+(defun oscillator-means (size method tolerance)
+  "What the problem \"oscillator\" asks for, by METHOD."
+  (multiple-value-bind (generator state n) (driven-oscillator size)
+    (entries (evolve-means generator state (loop for k from 0 below 100 by 11 collect (nth k (paper-times))) (list n) :method method :tolerance tolerance))))

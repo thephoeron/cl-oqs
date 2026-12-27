@@ -196,3 +196,16 @@ others, and the caller hasn't said what becomes of it."))
                      (no-such-source-reason condition) (no-such-source-value condition))))
   (:documentation "Signalled when the light of a system isn't that of a source with a main photon and at
 times one extra photon in each pulse."))
+
+(define-condition not-converged (oqs-error)
+  ((residual :initarg :residual :reader not-converged-residual
+             :documentation "How far from solved the problem was in the end.")
+   (tolerance :initarg :tolerance :reader not-converged-tolerance
+              :documentation "How close it should have been.")
+   (steps :initarg :steps :reader not-converged-steps
+          :documentation "The number of steps that were taken."))
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "~D steps led to a residual of ~S and not to the ~S that was asked for."
+                     (not-converged-steps condition) (not-converged-residual condition) (not-converged-tolerance condition))))
+  (:documentation "Signalled when an iteration ends before it is as close to the solution as it should be."))

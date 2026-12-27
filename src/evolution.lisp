@@ -53,6 +53,16 @@
 ;;; ------------------------------------------------------------------
 ;;; Runge-Kutta steps
 
+(defun %hermitian-parts-action (parts size)
+  "X and its own adjoint, for X the sum of G S and half of the jumps, with the G and the jumps of PARTS, in floats.  The
+result is its own adjoint to the last digit, which matters: the rounding error in a state that isn't would grow, at the rate
+of the largest jump."
+  (let ((work (zero-matrix size size)))
+    (lambda (time target state)
+      (%add-effective parts time target 1 state)
+      (%add-jumps parts time target 1/2 state work)
+      (add-adjoint target))))
+
 (defgeneric %hermitian-action (generator)
   (:documentation "A function like that of %ACTION, in floats, for a target of zeros and a state that
 is its own adjoint.")
@@ -60,16 +70,8 @@ is its own adjoint.")
     "The one for any state."
     (%action generator nil))
   (:method ((generator lindblad-generator))
-    "X and its own adjoint, for X the sum of G S and half of the jumps.  The result is its own adjoint
-to the last digit, which matters: the rounding error in a state that isn't would grow, at the rate of
-the largest jump."
-    (let* ((parts (%lindblad-parts generator nil))
-           (size (generator-dimension generator))
-           (work (zero-matrix size size)))
-      (lambda (time target state)
-        (%add-effective parts time target 1 state)
-        (%add-jumps parts time target 1/2 state work)
-        (add-adjoint target)))))
+    "From its parts."
+    (%hermitian-parts-action (%lindblad-parts generator nil) (generator-dimension generator))))
 
 (defun %derivative (action time-dependence)
   "ACTION, a function of a time, a target and a state, as the integrator calls it, with a clock."
@@ -112,9 +114,10 @@ is all that a generator needs that doesn't change between breakpoints."
                          :one-exponential)
                      *exponential-schemes*)
               (%refuse operator 'method method
-                       (format nil "~{~S~^, ~}~@[ or ~S~]"
-                               (cons :exponential (mapcar #'first *exponential-schemes*))
-                               (and (member operator '(evolve evolve-means)) :runge-kutta)))))))
+                       (format nil "one of ~{~S~^, ~}"
+                               (append (cons :exponential (mapcar #'first *exponential-schemes*))
+                                       (and (member operator '(evolve evolve-means two-time-means)) '(:exponential-action :runge-kutta))
+                                       (and (member operator '(evolve evolve-means)) '(:kraus :second-order-kraus)))))))))
 
 (defgeneric %rates-hold-p (generator times rows)
   (:documentation "True when each row of weights in ROWS combines the rates of GENERATOR at TIMES into
@@ -246,11 +249,16 @@ step of order 4 wouldn't be a channel, because a rate changes fast, it is one of
   "Call REPORT with the number of each of TIMES, double-floats, and the state then, a dense float matrix
 that it may read until it returns, from the Hermitian float matrix STATE at START.  Exponentials take
 any STATE."
-  (if (eq method :runge-kutta)
-      (%runge-kutta generator state start times report tolerance step-limit)
-      (%by-exponentials generator state start times report
-                        (%scheme operator method (generator-time-dependence generator))
-                        steps tolerance step-limit)))
+  (cond ((eq method :runge-kutta)
+         (%runge-kutta generator state start times report tolerance step-limit))
+        ((eq method :exponential-action)
+         (%by-actions operator generator state start times report steps tolerance step-limit))
+        ;; steps in Kraus form are for states only
+        ((and (member method '(:kraus :second-order-kraus)) (member operator '(evolve evolve-means)))
+         (%by-kraus-steps operator generator state start times report (if (eq method :kraus) 4 2) steps tolerance step-limit))
+        (t (%by-exponentials generator state start times report
+                             (%scheme operator method (generator-time-dependence generator))
+                             steps tolerance step-limit))))
 
 (defun %follow (operator generator state times report start method steps tolerance step-limit)
   "Check the arguments of OPERATOR and call REPORT as %PROPAGATE does."
@@ -270,6 +278,14 @@ in each step, as a part of each entry.  Such a step keeps the trace, but it can 
 negative.  Or METHOD is one of those of EVOLUTION-MATRIX, which also says what STEPS and TOLERANCE
 mean then.  Those keep states positive, and don't mind rates of very different sizes, but the matrix
 of the evolution has as many entries as the fourth power of the dimension.
+
+Three more methods need memory for a few dozen states only, for larger systems.  Each step is made again as two halves, and halved until the
+two agree to within its share of TOLERANCE, or there are STEPS equal steps between breakpoints.
+
+- :EXPONENTIAL-ACTION applies the exponentials of :TWO-EXPONENTIALS to the state without making them.  A generator that is constant between
+  breakpoints takes one for each part.
+- :KRAUS, of order 4, and :SECOND-ORDER-KRAUS, for generators in Lindblad form.  Every step is a sum of terms A S A*, so no state gets
+  a negative probability beyond rounding, however long the steps.
 
 Signals STEP-LIMIT-REACHED when more than STEP-LIMIT steps would be needed."
   (without-underflow
@@ -339,11 +355,15 @@ found, it signals NO-STEADY-STATE.  A generator that changes in time has a stead
     (when tolerance (%check-real 'steady-state 'tolerance tolerance :least 0))
     (%steady-state 'steady-state generator time tolerance)))
 
-(defun %steady-state (operator generator time tolerance)
-  "What STEADY-STATE returns, with its errors in the name of OPERATOR."
+(defun %check-steady-time (operator generator time)
+  "Refuse a TIME that isn't a real, and none for a GENERATOR that depends on it."
   (when time (%check-real operator 'time time))
   (unless (or time (eq :constant (generator-time-dependence generator)))
-    (%refuse operator 'time time "a time, since the generator depends on it"))
+    (%refuse operator 'time time "a time, since the generator depends on it")))
+
+(defun %steady-state (operator generator time tolerance)
+  "What STEADY-STATE returns, with its errors in the name of OPERATOR."
+  (%check-steady-time operator generator time)
   (let* ((size (generator-dimension generator))
          (matrix (%superoperator generator (or time 0) (generator-exact-p generator)))
          (factors (if tolerance (factorise matrix :tolerance tolerance) (factorise matrix)))

@@ -257,11 +257,9 @@ WORK as work space."
              (add-product target (* scale value) work adjoint)))
   target)
 
-(defmethod %action ((generator lindblad-generator) exact)
-  "G S + S G*, and the jumps, for any matrix S."
-  (let* ((parts (%lindblad-parts generator exact))
-         (size (generator-dimension generator))
-         (work (zero-matrix size size exact)))
+(defun %parts-action (parts size exact)
+  "G S + S G*, and the jumps, for any matrix S and the G and jumps of PARTS: a function like that of %ACTION."
+  (let ((work (zero-matrix size size exact)))
     (lambda (time target state)
       (%add-effective parts time target 1 state)
       ;; S G* is the adjoint of G S*
@@ -269,6 +267,10 @@ WORK as work space."
       (%add-effective parts time work 1 (adjoint state))
       (add-scaled target 1 (adjoint work))
       (%add-jumps parts time target 1 state work))))
+
+(defmethod %action ((generator lindblad-generator) exact)
+  "From its parts."
+  (%parts-action (%lindblad-parts generator exact) (generator-dimension generator) exact))
 
 (defmethod %superoperator ((generator lindblad-generator) time exact)
   "By Kronecker products."

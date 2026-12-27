@@ -41,8 +41,9 @@ for their parameters, and no code was copied.
 | `jaynes-cummings-pairs` | the same as `jaynes-cummings` | the same | the same | The real parts of ⟨a†(t) n(t+s) a(t)⟩, for t = 1 and then 2, each at the delays s = 0, 1, … 5 |
 | `jaynes-cummings-spectrum` | the same | the same | | In the steady state, the integral over all s of e^{iws} ⟨a†(0) a(s)⟩, at the frequencies w = -4, -1, 0, 1, 2, 3 and 5 |
 | `source` | π / (½ √(2π)) exp(-8 (t - 2)²) (σ₋ + σ₋†) | 1, σ₋; 0.1, \|e⟩⟨e\| | g | For the light of σ₋ between the times 0 and 20: the mean number of photons m; twice the integral over t < u of ⟨σ₋†(t) σ₋†(u) σ₋(u) σ₋(t)⟩, over m²; and twice that of \|⟨σ₋†(t) σ₋(u)⟩\|², over m² |
-
 | `slices` | -0.3π a†² a² + A_k (a + a†)/2 + B_k i (a - a†)/2 in the slice k of 20 between the times 0 and 10, with A_k = 0.49 sin(π (k + ½)/20) and B_k = 0.1 sin(π (k + ½)/10) | 0.001, a | see the last column | 1 less the average fidelity with \|0⟩⟨1\| + \|1⟩⟨0\| on the lower two of [N] levels, where leaving them counts as lost; and from \|0⟩ the probabilities of the levels 1 and 2 at the end |
+| `jaynes-cummings-iterated` | the same as `jaynes-cummings` | the same | | In the steady state, found by iteration, ⟨n⟩ and the probability of no photon |
+| `oscillator-by-actions`, `oscillator-by-kraus` | the same as `oscillator` | the same | the same | The same, by exponentials applied to the state, and by steps in Kraus form at a tolerance that is [N] times smaller. The other libraries solve the problem in their usual way |
 
 **The particle.** The line runs from -5 to 5 with the points x_j = -5 + 10 j / N, j from 0 below N. The momenta are
 q_m = -πN/10 + 2π m / 10, m from 0 below N, and the matrix of p has the entries Σ_m q_m exp(i q_m (x_j - x_k)) / N, made
@@ -69,6 +70,9 @@ counted, on one thread (`OMP_NUM_THREADS=1`, `JULIA_NUM_THREADS=1` and `BLAS.set
 - **QuantumToolbox.jl.** `mesolve`, with a tuple of operators and functions for the cavity in time, `steadystate` with its
   default solver, and `mcsolve` with `EnsembleSerial()` and `keep_runs_results`. `correlation_3op_2t`, with a `QobjEvo` for the
   source, and `spectrum` with its default solver.
+- **Steady states by iteration.** QuTiP: `steadystate(H, c_ops, method='iterative-gmres', use_precond=True, drop_tol=1e-4, fill_factor=20)`
+  with `rtol` as the tolerance and `atol` a thousandth of it. QuantumOptics.jl: `steadystate.iterative(H, J)`, scaled to the trace 1.
+  QuantumToolbox.jl: `steadystate(H, c_ops; solver=SteadyStateLinearSolver())` with `reltol` as the tolerance and `abstol` a hundredth of it.
 
 For the slices, solve from one slice to the next, from each of the four matrices with a single 1 on the lower two levels.
 
@@ -76,7 +80,7 @@ For the source, none of the three has the figures ready-made. Take the integral 
 any rule for a pulse that is 0 at both ends, and that over the delay by Gauss's rule with 8 nodes on 16 panels up to a delay of 4 and 8
 more up to 20.
 
-## Results of 0.3.0
+## Results of 0.4.0
 
 The largest difference between a number of CL-OQS and the same one of the other library, over all sizes, with relative
 tolerances of 1e-10 on both sides. For the trajectories it is in standard errors of the difference, over 20 numbers for each size
@@ -103,8 +107,11 @@ e^{-18}, makes the 4e-9 in the last row.
 | `jaynes-cummings-spectrum` | 8e-15 | none | 1e-14 |
 | `source` | 4e-9 | 4e-9 | 4e-9 |
 | `slices` | 2e-10 | 8e-13 | 8e-13 |
+| `jaynes-cummings-iterated` | 3e-11 | 3e-11 | 3e-11 |
+| `oscillator-by-actions` | 4e-11 | 6e-11 | 6e-11 |
+| `oscillator-by-kraus` | 4e-11 | 6e-11 | 6e-11 |
 
-## Times of 0.3.0
+## Times of 0.4.0
 
 Measured on 2026-12-27 on one thread of an Intel Xeon at 2.3 GHz, a virtual machine with nothing else running: CL-OQS on
 SBCL 2.6.11, QuTiP 5.4.0, QuantumOptics.jl 1.2.10 and QuantumToolbox.jl 0.52.0. Each cell has the time at a relative tolerance of 1e-6, and
@@ -112,39 +119,52 @@ the largest error that came out, against the same library at 1e-11. For the traj
 
 | Problem | Size | CL-OQS | QuTiP | QuantumOptics.jl | QuantumToolbox.jl |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `cavity` | 20 | 6.0 ms, 1e-8 | 11.8 ms, 6e-8 | 2.1 ms, 5e-9 | 2.2 ms, 5e-9 |
-| `cavity` | 40 | 36.0 ms, 1e-8 | 70.9 ms, 1e-7 | 13.7 ms, 8e-9 | 15.0 ms, 8e-9 |
+| `cavity` | 20 | 5.7 ms, 1e-8 | 11.8 ms, 6e-8 | 2.1 ms, 5e-9 | 2.2 ms, 5e-9 |
+| `cavity` | 40 | 34.7 ms, 1e-8 | 70.9 ms, 1e-7 | 13.7 ms, 8e-9 | 15.0 ms, 8e-9 |
 | `cavity` | 80 | 0.25 s, 3e-8 | 0.40 s, 3e-7 | 93.5 ms, 9e-9 | 0.11 s, 9e-9 |
-| `cavity-in-time` | 20 | 40.8 ms, 8e-10 | 23.4 ms, 9e-8 | 28.9 ms, 6e-10 | 26.9 ms, 6e-10 |
-| `cavity-in-time` | 40 | 0.15 s, 1e-9 | 0.12 s, 2e-7 | 81.9 ms, 7e-10 | 93.1 ms, 7e-10 |
-| `jaynes-cummings` | 10 | 7.6 ms, 4e-7 | 8.6 ms, 2e-7 | 2.1 ms, 2e-7 | 1.9 ms, 2e-7 |
-| `jaynes-cummings` | 20 | 41.6 ms, 6e-7 | 35.6 ms, 8e-7 | 11.0 ms, 4e-7 | 10.1 ms, 4e-7 |
-| `jaynes-cummings` | 40 | 0.34 s, 5e-7 | 0.22 s, 9e-7 | 95.5 ms, 4e-7 | 0.13 s, 4e-7 |
+| `cavity-in-time` | 20 | 38.7 ms, 8e-10 | 23.4 ms, 9e-8 | 28.9 ms, 6e-10 | 26.9 ms, 6e-10 |
+| `cavity-in-time` | 40 | 0.14 s, 1e-9 | 0.12 s, 2e-7 | 81.9 ms, 7e-10 | 93.1 ms, 7e-10 |
+| `jaynes-cummings` | 10 | 7.1 ms, 4e-7 | 8.6 ms, 2e-7 | 2.1 ms, 2e-7 | 1.9 ms, 2e-7 |
+| `jaynes-cummings` | 20 | 40.8 ms, 6e-7 | 35.6 ms, 8e-7 | 11.0 ms, 4e-7 | 10.1 ms, 4e-7 |
+| `jaynes-cummings` | 40 | 0.33 s, 5e-7 | 0.22 s, 9e-7 | 95.5 ms, 4e-7 | 0.13 s, 4e-7 |
 | `jaynes-cummings-steady` | 5 | 1.7 ms | 0.72 ms | 8.7 ms | 0.20 ms |
 | `jaynes-cummings-steady` | 10 | 53.0 ms | 1.1 ms | 0.18 s | 0.73 ms |
-| `particle` | 20 | 85.3 ms, 4e-10 | 0.72 s, 9e-9 | 10.5 ms, 1e-9 | 0.11 s, 1e-9 |
-| `particle` | 40 | 2.38 s, 2e-7 | 65 s, 3e-6 | 0.21 s, 2e-7 | 8.85 s, 2e-7 |
-| `oscillator` | 20 | 10.9 ms, 1e-8 | 20.6 ms, 3e-10 | 3.6 ms, 1e-8 | 3.4 ms, 1e-8 |
+| `particle` | 20 | 78.7 ms, 4e-10 | 0.72 s, 9e-9 | 10.5 ms, 1e-9 | 0.11 s, 1e-9 |
+| `particle` | 40 | 2.20 s, 2e-7 | 65 s, 3e-6 | 0.21 s, 2e-7 | 8.85 s, 2e-7 |
+| `oscillator` | 20 | 10.4 ms, 1e-8 | 20.6 ms, 3e-10 | 3.6 ms, 1e-8 | 3.4 ms, 1e-8 |
 | `oscillator` | 50 | 0.16 s, 8e-9 | 0.24 s, 9e-10 | 49.5 ms, 3e-9 | 41.9 ms, 3e-9 |
 | `oscillator-steady` | 10 | 1.8 ms | 0.56 ms | 10.8 ms | 0.28 ms |
 | `oscillator-steady` | 20 | 55.0 ms | 1.3 ms | 0.19 s | 1.3 ms |
-| `oscillator-trajectories` | 20 | 0.34 s, 2e-1 | 0.67 s, 2e-1 | 0.26 s, 2e-1 | 90.6 ms, 2e-1 |
+| `oscillator-trajectories` | 20 | 0.30 s, 2e-1 | 0.67 s, 2e-1 | 0.26 s, 2e-1 | 90.6 ms, 2e-1 |
 | `oscillator-trajectories` | 50 | 0.50 s, 2e-1 | 0.81 s, 2e-1 | 0.19 s, 2e-1 | 0.13 s, 2e-1 |
 | `gate` | 2 | 1.0 ms, 7e-9 | 2.0 ms, 8e-7 | none | none |
-| `jaynes-cummings-pairs` | 4 | 4.8 ms, 2e-7 | 3.3 ms, 2e-7 | 0.75 ms, 1e-7 | 0.46 ms, 1e-7 |
-| `jaynes-cummings-pairs` | 10 | 23.6 ms, 5e-7 | 9.9 ms, 3e-7 | 3.1 ms, 4e-7 | 2.7 ms, 4e-7 |
-| `jaynes-cummings-pairs` | 20 | 0.13 s, 1e-6 | 41.9 ms, 1e-6 | 14.2 ms, 7e-7 | 12.4 ms, 7e-7 |
-| `jaynes-cummings-spectrum` | 3 | 2.1 ms | 1.7 ms | none | 0.58 ms |
-| `jaynes-cummings-spectrum` | 8 | 0.20 s | 60.7 ms | none | 55.8 ms |
+| `jaynes-cummings-pairs` | 4 | 2.9 ms, 2e-7 | 3.3 ms, 2e-7 | 0.75 ms, 1e-7 | 0.46 ms, 1e-7 |
+| `jaynes-cummings-pairs` | 10 | 13.0 ms, 5e-7 | 9.9 ms, 3e-7 | 3.1 ms, 4e-7 | 2.7 ms, 4e-7 |
+| `jaynes-cummings-pairs` | 20 | 74.7 ms, 1e-6 | 41.9 ms, 1e-6 | 14.2 ms, 7e-7 | 12.4 ms, 7e-7 |
+| `jaynes-cummings-spectrum` | 3 | 1.4 ms | 1.7 ms | none | 0.58 ms |
+| `jaynes-cummings-spectrum` | 8 | 0.13 s | 60.7 ms | none | 55.8 ms |
 | `source` | 2 | 0.42 s, 2e-9 | 1.34 s, 1e-6 | 50.5 ms, 2e-7 | 0.13 s, 6e-8 |
-| `slices` | 3 | 1.4 ms, 2e-8 | 37.2 ms, 1e-6 | 1.7 ms, 3e-9 | 0.98 ms, 3e-9 |
-| `slices` | 5 | 10.4 ms, 2e-9 | 39.3 ms, 1e-6 | 2.2 ms, 6e-10 | 1.9 ms, 6e-10 |
+| `slices` | 3 | 1.3 ms, 2e-8 | 37.2 ms, 1e-6 | 1.7 ms, 3e-9 | 0.98 ms, 3e-9 |
+| `slices` | 5 | 10.2 ms, 2e-9 | 39.3 ms, 1e-6 | 2.2 ms, 6e-10 | 1.9 ms, 6e-10 |
+| `jaynes-cummings-iterated` | 5 | 1.0 ms | 1.1 ms, 6e-16 | 0.09 ms, 1e-11 | 0.08 ms, 3e-9 |
+| `jaynes-cummings-iterated` | 10 | 6.9 ms | 1.6 ms, 3e-16 | 0.46 ms, 1e-7 | 0.28 ms, 1e-8 |
+| `jaynes-cummings-iterated` | 25 | 0.15 s | 4.3 ms, 6e-7 | 6.3 ms, 4e-7 | 1.7 ms, 1e-9 |
+| `jaynes-cummings-iterated` | 50 | 0.59 s | 15.1 ms, 5e-8 | 48.4 ms, 2e-5 | 6.5 ms, 2e-7 |
+| `oscillator-by-actions` | 8 | 10.2 ms, 6e-9 | none | none | none |
+| `oscillator-by-actions` | 20 | 41.6 ms, 4e-8 | 20.6 ms, 3e-10 | 3.6 ms, 1e-8 | 3.4 ms, 1e-8 |
+| `oscillator-by-actions` | 50 | 0.51 s, 7e-9 | 0.24 s, 9e-10 | 49.5 ms, 3e-9 | 41.9 ms, 3e-9 |
+| `oscillator-by-kraus` | 8 | 0.22 s, 3e-7 | none | none | none |
 
 - CL-OQS and QuantumOptics.jl keep the state as a matrix and work with products of matrices. QuTiP and QuantumToolbox.jl make one
   matrix on states. For the particle, whose momentum is a full matrix, that one is large and has few zeros.
 - For steady states QuTiP and QuantumToolbox.jl factorise a sparse matrix. CL-OQS eliminates a full one with complete
   pivoting, which also tells whether the steady state is the only one, and works in rationals.
-- Against 0.2.0, run problem by problem in the same session, no time changed by more than 3 percent.
+- For steady states by iteration, the other three do each step with sparse matrices on states, helped by an incomplete factorisation of one
+  (QuTiP and QuantumToolbox.jl) or not at all. CL-OQS undoes the losses with products of full matrices of the size of the state. That
+  takes many times as long here, and memory that grows with the square of the dimension only.
+- `oscillator-by-actions` and `oscillator-by-kraus` are there for their results. The other libraries' times beside them are those of `oscillator`,
+  which their usual solvers and that of CL-OQS do faster: it isn't stiff.
+- Against 0.3.0, run problem by problem in the same session, no time grew by more than 2 percent.
 - Speed is the subject of [version 0.5.0](../ROADMAP.md#050-speed).
 
 ## The search for a pulse

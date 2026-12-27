@@ -16,10 +16,10 @@
   "The package that is held to the contract.")
 
 (defun call (name &rest arguments)
-  "The values of the operation NAME of the package under test on ARGUMENTS."
+  "The values of the operation NAME of the package under test on ARGUMENTS, called as the library calls it."
   (multiple-value-bind (symbol status) (find-symbol (symbol-name name) *matrix-package*)
     (unless (eq status :external) (error "~A isn't exported from ~A." name *matrix-package*))
-    (apply symbol arguments)))
+    (cl-oqs/matrices:without-underflow (apply symbol arguments))))
 
 (defun dense (array)
   "A dense matrix with the entries of ARRAY."

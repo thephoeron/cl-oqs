@@ -302,6 +302,36 @@ no-such-source-reason condition
 A sentence that says what is wrong with it.
 ```
 
+### Condition `not-converged`
+
+```text
+Signalled when an iteration ends before it is as close to the solution as it should be.
+```
+
+### Generic function `not-converged-residual`
+
+```text
+not-converged-residual condition
+
+How far from solved the problem was in the end.
+```
+
+### Generic function `not-converged-tolerance`
+
+```text
+not-converged-tolerance condition
+
+How close it should have been.
+```
+
+### Generic function `not-converged-steps`
+
+```text
+not-converged-steps condition
+
+The number of steps that were taken.
+```
+
 ## Spaces and operators
 
 ### Class `hilbert-space`
@@ -692,6 +722,14 @@ negative.  Or METHOD is one of those of EVOLUTION-MATRIX, which also says what S
 mean then.  Those keep states positive, and don't mind rates of very different sizes, but the matrix
 of the evolution has as many entries as the fourth power of the dimension.
 
+Three more methods need memory for a few dozen states only, for larger systems.  Each step is made again as two halves, and halved until the
+two agree to within its share of TOLERANCE, or there are STEPS equal steps between breakpoints.
+
+- :EXPONENTIAL-ACTION applies the exponentials of :TWO-EXPONENTIALS to the state without making them.  A generator that is constant between
+  breakpoints takes one for each part.
+- :KRAUS, of order 4, and :SECOND-ORDER-KRAUS, for generators in Lindblad form.  Every step is a sum of terms A S A*, so no state gets
+  a negative probability beyond rounding, however long the steps.
+
 Signals STEP-LIMIT-REACHED when more than STEP-LIMIT steps would be needed.
 ```
 
@@ -740,6 +778,20 @@ there is no doubt.
 
 When more than one state is steady, it signals SEVERAL-STEADY-STATES and picks none.  When none is
 found, it signals NO-STEADY-STATE.  A generator that changes in time has a steady state only at a TIME.
+```
+
+### Function `steady-state-by-iteration`
+
+```text
+steady-state-by-iteration generator &key (time nil) (tolerance 1.0d-10) (dimension 100) (limit 5000)
+
+A steady state of GENERATOR, in Lindblad form, for systems that are too large for STEADY-STATE: a density matrix as a fresh array, in
+floats.  The second value is the Frobenius norm of the rate at which it still changes, and the third how often the generator was applied.
+
+The memory is that of about DIMENSION + 30 states, and not of the matrix on states.  It stops when the second value is
+TOLERANCE times the largest column sum of the Hamiltonian and the losses, or signals a NOT-CONVERGED when LIMIT applications didn't lead
+there, or when they make no more progress.  A larger DIMENSION helps then.  It doesn't check whether this is the only steady state.
+A generator that changes in time is taken as it is at TIME.
 ```
 
 ### Function `state-positive-p`

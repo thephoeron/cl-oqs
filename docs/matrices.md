@@ -464,6 +464,31 @@ dense matrix whose columns are orthonormal eigenvectors in the same order, by Ja
 method.
 ```
 
+## Maps that are functions
+
+### Function `exponential-action`
+
+```text
+exponential-action action state length &key (tolerance 1.0d-10) (dimension 24) (limit 100000)
+
+The exponential of LENGTH times the map ACTION, of the dense float matrix STATE, as a fresh matrix.  LENGTH is cut into
+steps, in each of which the estimated error is at most its share of TOLERANCE.  DIMENSION is the most applications of ACTION
+for each step.  The second value is the number of them in all, or NIL, with NIL for the first value too, when there would
+be more than LIMIT.
+```
+
+### Function `solve-by-iteration`
+
+```text
+solve-by-iteration action right start &key (tolerance 1.0d-10) (dimension 40) (limit 2000)
+
+The matrix X, near START, for which ACTION of X is RIGHT, by the method of generalised minimal residuals (Saad and Schultz 1986,
+SIAM J. Sci. Stat. Comput. 7, 856), started again after every DIMENSION applications of ACTION.  It ends when the
+norm of the residual is TOLERANCE times that of RIGHT, after LIMIT applications, or when a round brings
+less than a hundredth of an improvement.  Returns X, the norm of its residual over that of RIGHT, and the
+number of applications.
+```
+
 ## Steps without garbage
 
 ### Function `make-numbers`

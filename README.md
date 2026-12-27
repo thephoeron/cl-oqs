@@ -13,15 +13,16 @@ that lose energy and coherence to their surroundings while they evolve. It puts 
 clock inside the gate. Where a circuit simulator applies noise between ideal gates,
 this library works out what the noise does while the pulse is still playing.
 
-**Status: version 0.3.0.** See the [changelog](CHANGELOG.md), and the [roadmap](ROADMAP.md) for what comes next.
+**Status: version 0.4.0.** See the [changelog](CHANGELOG.md), and the [roadmap](ROADMAP.md) for what comes next.
 
 ## What it does
 
 - **[Master equations](docs/evolution.md)** of the Lindblad form, with Hamiltonians and rates that can change
-  in time, by adaptive Runge-Kutta steps or by exponentials that keep every state positive.
+  in time, by adaptive Runge-Kutta steps or by [methods that keep every state positive](docs/evolution.md#larger-systems).
 - **[Quantum trajectories](docs/trajectories.md)**, where pure states evolve and jump at random, and any one
   run can be made again from its seed.
-- **[Steady states](docs/evolution.md#steady-states)**, exactly in rationals when the input is rational.
+- **[Steady states](docs/evolution.md#steady-states)**, exactly in rationals when the input is rational, or by iteration for
+  systems of a hundred levels and more.
 - **[Light](docs/correlations.md)** that a system sends out: averages at two times, spectra, and the
   [figures of a photon source](docs/sources.md), for [cl-photonic](https://github.com/thephoeron/cl-photonic).
 - **[Pulses](docs/control.md)** that make a system reach a state, a gate or a channel, by the gradient (GRAPE) or by a direct search (CRAB).

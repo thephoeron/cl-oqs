@@ -57,7 +57,11 @@
            #:leaked-weight-tolerance
            #:no-such-source
            #:no-such-source-value
-           #:no-such-source-reason))
+           #:no-such-source-reason
+           #:not-converged
+           #:not-converged-residual
+           #:not-converged-tolerance
+           #:not-converged-steps))
 (setf (documentation (find-package '#:cl-oqs/conditions) t)
       "The condition hierarchy of CL-OQS, shared by its packages.")
 
@@ -120,6 +124,9 @@
            #:exponential
            #:exponential-derivative
            #:hermitian-eigen
+           ;; maps that are functions
+           #:exponential-action
+           #:solve-by-iteration
            ;; steps without garbage
            #:make-numbers
            #:combine-into
@@ -215,6 +222,10 @@ nothing outside this package sees.  Internal to the library.")
            #:no-such-source
            #:no-such-source-value
            #:no-such-source-reason
+           #:not-converged
+           #:not-converged-residual
+           #:not-converged-tolerance
+           #:not-converged-steps
            ;; spaces and operators
            #:hilbert-space
            #:space-dimension
@@ -265,6 +276,7 @@ nothing outside this package sees.  Internal to the library.")
            #:evolve-means
            #:evolution-matrix
            #:steady-state
+           #:steady-state-by-iteration
            #:state-positive-p
            ;; averages at two times, and spectra
            #:two-time-means

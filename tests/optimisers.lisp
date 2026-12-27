@@ -138,3 +138,12 @@
       (flet ((calls (size) (nth-value 2 (cl-oqs/optimisers:minimise-by-simplex (lambda (x) (values (bowl x))) (doubles 3) (doubles 1) :least-size size))))
         (expect (< (calls 1/2) 35))
         (expect (< (calls 1/2) (calls 1d-3) (calls 1d-6)))))))
+
+(deftest a-bound-can-turn-a-step-uphill
+    (:suite optimisers :claim "When a bound cuts off the part of a step that goes down, a shorter step is tried until one gains")
+  (flet ((sum (x) (values (reduce #'+ x) (doubles 1 1))))
+    ;; down along (-2, 1), but the first number can fall by 1/2 only
+    (multiple-value-bind (point value)
+        (cl-oqs/optimisers::%search-along #'sum (doubles 0 0) 0d0 (doubles 1 1) (doubles -2 1) 1d0 (doubles -1/2 -9) (doubles 9 9))
+      (expect (< value 0))
+      (expect (<= -1/2 (aref point 0) 0)))))

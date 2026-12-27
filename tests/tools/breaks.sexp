@@ -123,9 +123,7 @@
 ("operators on several factors ignore their order" "src/spaces.lisp"
  "(cons (%number (loop for place in places collect (nth place digits)) own)" "(cons (%number (loop for place in (sort (copy-list places) #'<) collect (nth place digits)) own)" spaces)
 ("a partial trace keeps the wrong factors" "src/spaces.lisp"
- "(if (member place places)
-                 (setf after" "(if (not (member place places))
-                 (setf after" spaces)
+ "do (if (member place places)" "do (if (not (member place places))" spaces)
 
 ;;; ------------------------------------------------------------------
 ;;; Generators
@@ -148,9 +146,7 @@
  "(defun generators-equal-p (a b &key (time 0) (tolerance 1d-12))" "(defun generators-equal-p (a b &key (time 0) (tolerance 1d-12)) \"\" (declare (ignorable a b time tolerance)) t)
 (defun %unused (a b &key (time 0) (tolerance 1d-12))" generators)
 ("a negative part of the coefficients passes" "src/generators.lisp"
- "(when (minusp rate)
-                (error 'not-positive" "(when (eql rate :never)
-                (error 'not-positive" generators)
+ "do (when (minusp rate)" "do (when (eql rate :never)" generators)
 ("operators with a trace pass" "src/generators.lisp"
  "when (> (abs trace) limit)" "when (> (abs trace) (+ limit 1000000))" generators)
 ("the coefficients are conjugated" "src/generators.lisp"
@@ -192,11 +188,14 @@
 ("half of the jumps is missing" "src/evolution.lisp"
  "(%add-jumps parts time target 1/2 state work)" "(%add-jumps parts time target 1/4 state work)" evolution comparison)
 ("rounding errors aren't kept Hermitian" "src/evolution.lisp"
- "    (let* ((parts (%lindblad-parts generator nil))
-           (size (generator-dimension generator))
-           (work (zero-matrix size size)))" "    (let* ((parts (%lindblad-parts generator nil))
-           (size (generator-dimension generator))
-           (work (return-from %hermitian-action (%action generator nil))))" evolution)
+ "(%hermitian-parts-action (%lindblad-parts generator nil) (generator-dimension generator))" "(%action generator nil)" evolution)
+("only generators in Lindblad form evolve" "src/evolution.lisp"
+ "\"The one for any state.\"
+    (%action generator nil)" "\"\" (lambda (time target state) (declare (ignore time state)) target)" evolution)
+("only so many times are looked at" "src/evolution.lisp"
+ "never falls\" start)))
+  (mapcar #'%double times))" "never falls\" start)))
+  (mapcar #'%double (subseq times 0 (min 4000 (length times)))))" evolution)
 ("a node of the exponentials is off" "src/evolution.lisp"
  "(s (sqrt 0.15d0))" "(s (sqrt 0.16d0))" evolution)
 ("breakpoints are ignored by the exponentials" "src/evolution.lisp"
@@ -380,3 +379,47 @@
  "(unless value" "(when (null (setf value (or value 0)))" correlations)
 ("the search forgets the jumps" "src/control.lisp"
  "(make-lindblad-generator (%drift problem) (%problem-jumps problem))" "(make-lindblad-generator (%drift problem) '())" control)
+("the error of a Krylov step isn't tested" "src/krylov.lisp"
+ "until (or closed (<=" "until (or closed t (<=" contract)
+("a basis that isn't made orthogonal" "src/krylov.lisp"
+ "(add-scaled image (- part) member)" "(add-scaled image (* -0.99 part) member)" contract)
+("a closed space goes on" "src/krylov.lisp"
+ "(when (<= norm (* 1d-14 size))" "(when (< norm 0)" contract)
+("applications of a Krylov step aren't counted" "src/krylov.lisp"
+ "(incf count size)
+             (let ((norm (frobenius-norm state)))" "(incf count)
+             (let ((norm (frobenius-norm state)))" contract)
+("a limit of applications that is never reached" "src/krylov.lisp"
+ "(when (>= count limit) (return (values nil nil)))" "" contract)
+("rotations without the phase" "src/krylov.lisp"
+ "(sine (/ (* b (conjugate phase)) r))" "(sine (/ b r))" contract)
+("the search for a residual never gives up" "src/krylov.lisp"
+ "(and last (> norm (* 0.99d0 last)))" "" contract)
+("the residual isn't over the norm of the right side" "src/krylov.lisp"
+ "(return (values solution (/ norm whole) count))" "(return (values solution norm count))" contract)
+("Gauss's rule at the ends" "src/large-steps.lisp"
+ "(let ((r (/ (sqrt 3d0) 6)))" "(let ((r 1/2))" large-steps)
+("a Kraus step without the jumps after the first" "src/large-steps.lisp"
+ "(%kraus-map parts propagator (1- order) from" "(%kraus-map parts propagator (min 1 (1- order)) from" large-steps)
+("a Kraus step without its trace" "src/large-steps.lisp"
+ "(scaled (/ trace (realpart (matrix-trace own))) own)" "own" large-steps)
+("propagators of another length are taken" "src/large-steps.lisp"
+ "(* 1d-12 length)" "(* 10 length)" large-steps)
+("the error of an adapted step isn't tested" "src/large-steps.lisp"
+ "(cond ((<= error share)" "(cond (t" large-steps)
+("steps have no limit" "src/large-steps.lisp"
+ "(when (> (incf count) step-limit)" "(when (> (incf count) (* 1000 step-limit))" large-steps)
+("breakpoints aren't seen by the large steps" "src/large-steps.lisp"
+ "in (%parts-of-time generator now time)" "in (list (cons now time))" large-steps)
+("a mixture with a negative rate is taken" "src/large-steps.lisp"
+ "(notany #'minusp rates)" "t" large-steps)
+("the mixture forgets the constant part" "src/large-steps.lisp"
+ "(cons (reduce #'+ weights)" "(cons (/ (reduce #'+ weights) 2)" large-steps)
+("the losses are undone by the first term alone" "src/large-steps.lisp"
+ "(add-scaled x 1 (product power x adjoint))" "(list x power adjoint)" large-steps)
+("the steady state of another time" "src/large-steps.lisp"
+ "(time (or time 0)) (loss" "(time 0) (loss" large-steps)
+("a rate that is left isn't tested" "src/large-steps.lisp"
+ "(unless (<= rate goal)" "(when (null rate)" large-steps)
+("a rate that isn't the one that is left" "src/large-steps.lisp"
+ "(values (array-of state) rate count)" "(values (array-of state) (* 2 rate) count)" large-steps)

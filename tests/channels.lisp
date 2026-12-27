@@ -205,7 +205,9 @@
     (let ((kraus (exact-channel (make-channel (list (cons 0.99d0 #2A((1 0) (0 1))))) :bits 3 :leakage :lost)))
       (expect (<= (aref (weighted-square kraus) 0 0) 1)))
     (expect-equal nil (exact-channel (make-channel '((0 . #2A((1 0) (0 1))))) :leakage :lost)
-                  :description "nothing is left")))
+                  :description "nothing is left")
+    (expect-equal nil (exact-channel (make-channel '((3 . #2A((1 0) (0 1))))) :leakage :lost)
+                  :description "a map that gives more than it takes is no channel, and no small change makes it one")))
 
 (deftest arguments-of-channels
     (:suite channels :claim "Wrong arguments are errors that name the operator and the argument")

@@ -26,10 +26,15 @@ evolution between two times, and `evolution-channel` the [channel](channels.md).
 | `:exponential`, the default of `evolution-matrix` | Three exponentials for each step, of order 4, without a commutator (Alvermann, Fehske and Littlewood 2012) | Channels, rates of very different sizes, a state that has to stay positive |
 | `:two-exponentials` | Two for each step, of order 4 | The same with less work for each step, but larger errors |
 | `:one-exponential` | One for each step, at its middle, of order 2 | Comparison |
+| `:exponential-action` | The exponentials of `:two-exponentials`, applied to the state in a Krylov space of up to 24 matrices, without the matrix of the evolution | Rates of very different sizes in a system that is too large for `:exponential`; small tolerances |
+| `:second-order-kraus`, `:kraus` | Steps of order 2 or 4 that are a sum of terms A S A\* ([Cao and Lu 2025](https://doi.org/10.1007/s10915-024-02707-x)) | A state that has to stay positive in a system that is too large for `:exponential` |
 
-The exponentials work on the matrix of the evolution, which has as many entries as the fourth power of the
+The last three are for `evolve` and `evolve-means` only.
+
+The first three exponentials work on the matrix of the evolution, which has as many entries as the fourth power of the
 dimension. That is a limit in practice at a dimension of about 20 to 30. When the generator is constant, or
-constant between its breakpoints, they are exact and take no steps.
+constant between its breakpoints, they are exact and take no steps. Runge-Kutta steps and the last three methods hold only
+matrices of the size of the state.
 
 ## What each guarantees
 
@@ -45,7 +50,21 @@ fast within a step, the mixture may not be a channel. The library tests each ste
 rate, and takes the exponential at the middle, of order 2, where the test fails. The result is still a channel, and
 only the order is lower there.
 
-**A function with a jump** in time spoils both unless its times are in
+**The action of an exponential** has the error that its estimate allows, for which `:tolerance` is a sum over the steps. States
+stay positive to that, not to rounding. A step whose mixture has a negative rate takes the exponential at the middle at once,
+since the test needs the matrix that this method avoids.
+
+**Steps in Kraus form** can't give a negative probability, however long the step is and whatever its error. The trace isn't
+kept by the formula, so each step ends by dividing by it. Their price is work: one step of order 4 applies the jumps 14 times and dense propagators 29 times, so other
+methods are faster where they do as well. Rates have to be 0 or more.
+
+```lisp
+(defparameter *long-steps*
+  (evolve *atom* #(1 0) '(40) :method :kraus :steps 4))
+(plusp (realpart (aref (first *long-steps*) 1 1)))   ; => T
+```
+
+**A function with a jump** in time spoils all of them unless its times are in
 [`:breakpoints`](generators.md#coefficients-that-change-in-time). A pulse that is much shorter than the time asked
 for can be missed altogether, as in any adaptive solver. Name a time near it in `:breakpoints` then.
 
@@ -74,3 +93,26 @@ that counted as 0. If they are close to each other, don't trust the count, or gi
 
 The matrix has as many entries as the fourth power of the dimension, so this too is for dimensions up to
 about 30.
+
+### Larger systems
+
+`steady-state-by-iteration` needs memory for about 130 states instead. It starts from what the losses alone do to a state, which
+it can undo quickly, and improves on that in a Krylov space (GMRES). It is in floats, and for generators in Lindblad form.
+
+```lisp
+(defparameter *space* (make-oscillator 40))
+(defparameter *cavity*
+  (make-lindblad-generator (operator-combination '(1 1) (list (raising-operator *space*) (lowering-operator *space*)))
+                           (list (cons 1 (lowering-operator *space*)))))
+(defparameter *light* (steady-state-by-iteration *cavity*))
+
+;; a driven cavity with loss holds |2 i|^2 = 4 photons
+(format nil "~,6F" (realpart (expectation (number-operator *space*) *light*)))   ; => "4.000000"
+```
+
+The second value is how fast the state still changes, and the third how often the generator was applied. Three things to know:
+
+- It doesn't say whether there is another steady state. It returns one of them.
+- When it can't reach the tolerance it signals a `not-converged`, and returns nothing. A larger `:dimension` can help.
+- A small second value bounds the error only through the slowest rate at which the system relaxes. If something in the system
+  decays at the rate g, an error can be about the second value over g.
