@@ -50,22 +50,34 @@ works in rationals too."
                    (* part part rest rest last))))
 
 (defstruct (stepper (:copier nil) (:predicate nil)
-                    (:constructor %make-stepper (derivative state trial error output stages)))
-  "The state of an integration and the work space of a step."
+                    (:constructor %make-stepper
+                        (derivative state trial error output stages
+                         &key times report crossing change step-limit tolerances)))
+  "An integration under way: what was asked for, how far it is, and the work space of a step."
   (derivative nil :type function :read-only t)
   (state nil)
   (trial nil)
   (error nil :read-only t)
   (output nil :read-only t)
   (stages #() :type simple-vector :read-only t)
+  (times '())
+  (report nil :read-only t)
+  (crossing nil :read-only t)
+  (change nil :read-only t)
+  (step-limit 0 :read-only t)
+  (tolerances nil :read-only t)
   (rows (map 'simple-vector #'%as-numbers *rows*) :type simple-vector :read-only t)
   (difference (%as-numbers (mapcar #'- (append (seventh *rows*) '(0)) *lower-order-weights*))
    :read-only t)
   (weights (make-numbers 7) :read-only t)
   (clock (make-numbers 1) :read-only t)
   (size (make-numbers 1) :read-only t)
+  (number 0 :type fixnum)
+  (time 0d0 :type double-float)
+  (step nil)
   (steps 0 :type fixnum)
-  (rejected 0 :type fixnum))
+  (rejected 0 :type fixnum)
+  (rejected-p nil))
 
 (defun %as-numbers (list)
   "The members of LIST in a vector of double-floats."
@@ -75,14 +87,13 @@ works in rationals too."
           do (setf (aref numbers i) (coerce value 'double-float)))
     numbers))
 
-(defun make-stepper (derivative state)
-  "A stepper that starts at STATE, a dense float matrix, which it copies.  DERIVATIVE is a function of
-a clock, a target and a state: it adds the derivative at the time in the clock, a vector with one
-double-float, to the target."
+(defun make-stepper (derivative state &rest options)
+  "A stepper that starts at STATE, a dense float matrix, which it copies.  The arguments are those of
+INTEGRATE."
   (let ((stages (make-array 7)))
     (dotimes (i 7) (setf (svref stages i) (zero-like state)))
-    (%make-stepper derivative (copy-of state) (zero-like state) (zero-like state) (zero-like state)
-                   stages)))
+    (apply #'%make-stepper derivative (copy-of state) (zero-like state) (zero-like state)
+           (zero-like state) stages options)))
 
 (defun %stage (stepper number time state)
   "Compute the stage NUMBER at TIME and STATE."
@@ -121,19 +132,14 @@ first stage is there already."
                            stages number)
              (%stage stepper number (%inside (+ time (* step node)) low high) trial))))
 
-(defun %error-of-step (stepper step tolerances)
+(defun %error-of-step (stepper step)
   "The size of the error of the step just computed, in the work space."
   (declare (type double-float step))
   (clear (stepper-error stepper))
   (combine-into (stepper-error stepper) (stepper-error stepper)
                 (%weigh stepper (stepper-difference stepper) step 7) (stepper-stages stepper) 7)
   (error-size (stepper-size stepper) (stepper-error stepper) (stepper-state stepper)
-              (stepper-trial stepper) tolerances))
-
-(defun %accept (stepper)
-  "Make the result of the step the state, and its last stage the first one of the next."
-  (rotatef (stepper-state stepper) (stepper-trial stepper))
-  (rotatef (svref (stepper-stages stepper) 0) (svref (stepper-stages stepper) 6)))
+              (stepper-trial stepper) (stepper-tolerances stepper)))
 
 (defun %dense-output (stepper part step)
   "The state at PART of the step just computed, whose length is STEP, before it is accepted."
@@ -141,12 +147,12 @@ first stage is there already."
                 (%weigh stepper (%as-numbers (dense-weights-at part)) step 7)
                 (stepper-stages stepper) 7))
 
-(defun %first-step (stepper low high tolerances)
+(defun %first-step (stepper low high)
   "A first step for the part of time from LOW to HIGH, by Hairer's rule: such that the state changes
 by a hundredth of its size, or less when the derivative changes fast."
   (flet ((size (matrix)
            (aref (error-size (stepper-size stepper) matrix (stepper-state stepper) (stepper-state stepper)
-                             tolerances)
+                             (stepper-tolerances stepper))
                  0)))
     (let* ((state (size (stepper-state stepper)))
            (slope (size (svref (stepper-stages stepper) 0)))
@@ -163,65 +169,112 @@ by a hundredth of its size, or less when the derivative changes fast."
         (min (- high low) (* 100 first)
              (if (<= steepest 1d-15) (max 1d-6 (* 1d-3 first)) (expt (/ 1d-2 steepest) 1/5)))))))
 
-(defun %limit-reached (stepper time)
-  "Signal STEP-LIMIT-REACHED at TIME."
-  (error 'step-limit-reached :time time :steps (stepper-steps stepper)))
+(defun %limit-reached (stepper)
+  "Signal STEP-LIMIT-REACHED at the time of STEPPER."
+  (error 'step-limit-reached :time (stepper-time stepper) :steps (stepper-steps stepper)))
 
-(defun integrate (derivative state times report &key breakpoints (relative 1d-8) (absolute 1d-10)
-                                                  (step-limit 1000000))
+(defun %report-until (stepper limit state-at)
+  "Report every time that is still wanted up to LIMIT, with the state that the function STATE-AT gives
+for it."
+  (loop while (and (stepper-times stepper) (<= (first (stepper-times stepper)) limit))
+        do (funcall (stepper-report stepper) (stepper-number stepper)
+                    (funcall state-at (pop (stepper-times stepper))))
+           (incf (stepper-number stepper))))
+
+(defun %part-of-step (stepper time length)
+  "The state at TIME, inside the step of LENGTH just computed."
+  (%dense-output stepper (/ (- time (stepper-time stepper)) length) length))
+
+(defun %time-of-crossing (stepper length)
+  "The part of the step of LENGTH just computed at which the crossing function falls to 0.  It is
+positive at the beginning of the step, and not at its end."
+  (let ((low 0d0) (high 1d0))
+    ;; halving finds the place to the last digits that matter, however the function bends
+    (loop repeat 40
+          for middle = (/ (+ low high) 2)
+          do (if (plusp (funcall (stepper-crossing stepper) (%dense-output stepper middle length)))
+                 (setf low middle)
+                 (setf high middle)))
+    high))
+
+(defun %stop-at-crossing (stepper length low high)
+  "End the step of LENGTH just computed where the crossing function falls to 0, and change the state
+there."
+  (let* ((part (%time-of-crossing stepper length))
+         (then (min high (+ (stepper-time stepper) (* part length)))))
+    (%report-until stepper then (lambda (time) (%part-of-step stepper time length)))
+    (copy-into (stepper-state stepper) (%dense-output stepper part length))
+    (funcall (stepper-change stepper) then (stepper-state stepper))
+    (setf (stepper-time stepper) then)
+    (%stage stepper 0 (%inside then low high) (stepper-state stepper))))
+
+(defun %accept-step (stepper length factor high)
+  "Go on to the end of the step of LENGTH just computed, which is HIGH when that is very near, and
+choose the next step by FACTOR."
+  (let* ((last (= length (- high (stepper-time stepper))))
+         (next (if last high (+ (stepper-time stepper) length))))
+    (%report-until stepper next
+                   (lambda (time)
+                     (if (= time next) (stepper-trial stepper) (%part-of-step stepper time length))))
+    (rotatef (stepper-state stepper) (stepper-trial stepper))
+    (rotatef (svref (stepper-stages stepper) 0) (svref (stepper-stages stepper) 6))
+    (let ((new (* length (if (stepper-rejected-p stepper) (min 1 factor) factor))))
+      ;; a step cut short at a breakpoint says little about the next
+      (setf (stepper-step stepper) (if last (max new (stepper-step stepper)) new)
+            (stepper-time stepper) next
+            (stepper-rejected-p stepper) nil))))
+
+(defun %reject-step (stepper length factor)
+  "Stay, and try a shorter step than LENGTH next."
+  (incf (stepper-rejected stepper))
+  (setf (stepper-rejected-p stepper) t
+        (stepper-step stepper) (* length (min 0.9d0 factor))))
+
+(defun %one-step (stepper low high)
+  "Try one step in the part of time from LOW to HIGH, and take it when its error is small enough."
+  (let ((time (stepper-time stepper)) (step (stepper-step stepper)))
+    (when (or (>= (stepper-steps stepper) (stepper-step-limit stepper))
+              (<= (+ time (/ step 10)) time))
+      (%limit-reached stepper))
+    (incf (stepper-steps stepper))
+    (let ((length (if (>= (+ time (* 1.01d0 step)) high) (- high time) step)))
+      (%try-step stepper time length low high)
+      (let* ((size (aref (%error-of-step stepper length) 0))
+             (factor (max 0.2d0 (min 5d0 (* 0.9d0 (expt (max size 1d-10) -0.2d0))))))
+        (cond ((> size 1)
+               (%reject-step stepper length factor))
+              ((and (stepper-crossing stepper)
+                    (not (plusp (funcall (stepper-crossing stepper) (stepper-trial stepper)))))
+               (%stop-at-crossing stepper length low high))
+              (t (%accept-step stepper length factor high)))))))
+
+(defun integrate (derivative state times report
+                  &key breakpoints (relative 1d-8) (absolute 1d-10) (step-limit 1000000) crossing change)
   "Follow STATE, a dense float matrix, from the first of TIMES, a list of double-floats that never
-fall, to the last.  DERIVATIVE is as in MAKE-STEPPER.  REPORT is called with the number of each time,
-from 0 on, and the state then, which it may read until it returns.  A step ends at each of
-BREAKPOINTS, a rising list, and the derivative is only asked for between them.  The estimated error
+fall, to the last.  DERIVATIVE is a function of a clock, a target and a state: it adds the derivative at
+the time in the clock, a vector with one double-float, to the target.  REPORT is called with the number
+of each time, from 0 on, and the state then, which it may read until it returns.  A step ends at each
+of BREAKPOINTS, a rising list, and the derivative is only asked for between them.  The estimated error
 of each step stays below 1 in the measure of ERROR-SIZE with the tolerances ABSOLUTE and RELATIVE.
-Returns the numbers of steps taken and rejected.  Signals STEP-LIMIT-REACHED when STEP-LIMIT steps
-aren't enough, or when a step would be too short to change the time."
-  (let* ((stepper (make-stepper derivative state))
-         (tolerances (%as-numbers (list absolute relative)))
-         (time (first times))
+Returns the numbers of steps tried and rejected.  Signals STEP-LIMIT-REACHED when STEP-LIMIT steps
+aren't enough, or when a step would be too short to change the time.
+
+CROSSING, when it is given, is a function of the state whose value is positive to begin with.  At the
+time when it falls to 0 the function CHANGE is called with that time and the state, which it changes in
+place so that CROSSING is positive again, and the integration goes on from there."
+  (let* ((stepper (make-stepper derivative state
+                                :times times :report report :crossing crossing :change change
+                                :step-limit step-limit :tolerances (%as-numbers (list absolute relative))))
+         (start (first times))
          (end (car (last times)))
-         (number 0)
-         (step nil))
-    (flet ((report-until (limit part-of)
-             ;; every time up to LIMIT, with PART-OF giving its place in the step
-             (loop while (and times (<= (first times) limit))
-                   do (funcall report number (funcall part-of (pop times)))
-                      (incf number))))
-      (report-until time (lambda (now) (declare (ignore now)) (stepper-state stepper)))
-      (loop for (low high) on (append (list time)
-                                      (remove-if-not (lambda (point) (< time point end)) breakpoints)
-                                      (list end))
-            while (and high (< low high))
-            do (setf time low)
-               (%stage stepper 0 (%inside low low high) (stepper-state stepper))
-               (setf step (min (- high low)
-                               (or step (%first-step stepper low high tolerances))))
-               (loop with rejected = nil
-                     while (< time high)
-                     do (when (or (>= (stepper-steps stepper) step-limit)
-                                  (<= (+ time (/ step 10)) time))
-                          (%limit-reached stepper time))
-                        (incf (stepper-steps stepper))
-                        (let* ((last (>= (+ time (* 1.01d0 step)) high))
-                               (length (if last (- high time) step)))
-                          (%try-step stepper time length low high)
-                          (let* ((size (aref (%error-of-step stepper length tolerances) 0))
-                                 (factor (max 0.2d0 (min 5d0 (* 0.9d0 (expt (max size 1d-10) -0.2d0))))))
-                            (cond ((<= size 1)
-                                   (let ((next (if last high (+ time length))))
-                                     (report-until next
-                                                   (lambda (now)
-                                                     (if (= now next)
-                                                         (stepper-trial stepper)
-                                                         (%dense-output stepper (/ (- now time) length)
-                                                                        length))))
-                                     (%accept stepper)
-                                     (setf time next
-                                           step (let ((next (* length (if rejected (min 1 factor) factor))))
-                                                  ;; a step cut short at a breakpoint says little
-                                                  (if last (max step next) next))
-                                           rejected nil)))
-                                  (t (incf (stepper-rejected stepper))
-                                     (setf rejected t
-                                           step (* length (min 0.9d0 factor)))))))))
-      (values (stepper-steps stepper) (stepper-rejected stepper)))))
+         (points (remove-if-not (lambda (point) (< start point end)) breakpoints)))
+    (%report-until stepper start (constantly (stepper-state stepper)))
+    (loop for (low high) on (append (list start) points (list end))
+          while (and high (< low high))
+          do (setf (stepper-time stepper) low)
+             (%stage stepper 0 (%inside low low high) (stepper-state stepper))
+             (setf (stepper-step stepper)
+                   (min (- high low) (or (stepper-step stepper) (%first-step stepper low high))))
+             (loop while (< (stepper-time stepper) high)
+                   do (%one-step stepper low high)))
+    (values (stepper-steps stepper) (stepper-rejected stepper))))

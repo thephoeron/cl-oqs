@@ -8,6 +8,7 @@
 ;;;;
 ;;;;   cl-oqs/conditions   what the library signals; CL-OQS exports all of it too
 ;;;;   cl-oqs/matrices     internal: all of the linear algebra, behind a contract
+;;;;   cl-oqs/random       internal: random numbers, a source for each run
 ;;;;   cl-oqs/integrators  internal: Runge-Kutta steps, which know no physics
 ;;;;   cl-oqs              spaces, generators, solvers and channels
 ;;;;
@@ -117,11 +118,26 @@
       "The linear algebra of CL-OQS: whole operations on matrices whose storage
 nothing outside this package sees.  Internal to the library.")
 
+(defpackage #:cl-oqs/random
+  (:use #:cl)
+  (:import-from #:cl-isaac
+                #:make-isaac-ctx
+                #:isaac-ctx-randrsl
+                #:rand32
+                #:scramble)
+  (:export #:seed
+           #:run-number
+           #:make-source
+           #:random-part))
+(setf (documentation (find-package '#:cl-oqs/random) t)
+      "Random numbers from CL-ISAAC, a source for each run.  Internal to the library.")
+
 (defpackage #:cl-oqs/integrators
   (:use #:cl #:cl-oqs/conditions)
   (:import-from #:cl-oqs/matrices
                 #:zero-like
                 #:copy-of
+                #:copy-into
                 #:clear
                 #:make-numbers
                 #:combine-into
@@ -134,6 +150,11 @@ nothing outside this package sees.  Internal to the library.")
   (:use #:cl #:cl-oqs/conditions #:cl-oqs/matrices)
   (:import-from #:cl-oqs/integrators
                 #:integrate)
+  (:import-from #:cl-oqs/random
+                #:seed
+                #:run-number
+                #:make-source
+                #:random-part)
   (:export ;; the conditions, from CL-OQS/CONDITIONS
            #:oqs-condition
            #:oqs-condition-operator
@@ -218,7 +239,14 @@ nothing outside this package sees.  Internal to the library.")
            #:evolve-means
            #:evolution-matrix
            #:steady-state
-           #:state-positive-p))
+           #:state-positive-p
+           ;; trajectories
+           #:trajectory
+           #:trajectory-times
+           #:trajectory-vectors
+           #:trajectory-jumps
+           #:run-trajectory
+           #:trajectory-means))
 (setf (documentation (find-package '#:cl-oqs) t)
       "Open quantum systems in continuous time: master equations, quantum
 trajectories, steady states, and the exact noise channel of a driven gate.")

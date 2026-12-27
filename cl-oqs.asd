@@ -13,18 +13,20 @@
   :homepage "https://github.com/thephoeron/cl-oqs"
   :source-control (:git "https://github.com/thephoeron/cl-oqs.git")
   :bug-tracker "https://github.com/thephoeron/cl-oqs/issues"
-  :depends-on ()
+  :depends-on ("cl-isaac")
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
                              (:file "conditions")
                              (:file "matrices")
                              (:file "factors")
+                             (:file "random")
                              (:file "integrators")
                              (:file "arguments")
                              (:file "spaces")
                              (:file "generators")
-                             (:file "evolution"))))
+                             (:file "evolution")
+                             (:file "trajectories"))))
   :in-order-to ((asdf:test-op (asdf:test-op "cl-oqs/tests"))))
 
 ;;; cl-falsify is in the Quicklisp dist of 2026-12-26 and later.
@@ -46,6 +48,7 @@
                (:file "spaces")
                (:file "generators")
                (:file "integrators")
-               (:file "evolution"))
+               (:file "evolution")
+               (:file "trajectories"))
   :perform (asdf:test-op (op c)
              (uiop:symbol-call '#:cl-falsify '#:test-system "CL-OQS/TESTS:ALL")))

@@ -392,4 +392,4 @@ time, whose matrix is FINE."
          (g (make-lindblad-generator n (list (cons 1/10 n))))
          (state (first (evolve g (table 24 24 (constantly 1/24)) '(20) :tolerance 1d-6))))
     (expect (close-p state (plain-adjoint state) 1d-16))
-    (expect (close-p state (table 24 24 (lambda (i j) (* 1/24 (exp (complex (- (expt (- i j) 2.0d0)) (* -20 (- i j))))))) 1d-4))))
+    (expect (close-p state (table 24 24 (lambda (i j) (* 1/24 (exp (complex (- (float (expt (- i j) 2) 1d0)) (* -20d0 (- i j))))))) 1d-4))))
