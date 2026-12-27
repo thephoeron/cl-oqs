@@ -68,7 +68,8 @@ Settled since, on 2026-12-27:
 - **D3, commutator-free exponentials** for smooth pulses in v0.1.
 - **D1, leakage out of a qubit:** an error, until the caller says that the
   weight is lost or names the level that it returns to.
-- **D9, a run on LispWorks** before 0.1.0 and before 1.0.0.
+- **D9, LispWorks at the end:** one stop for the run and its fixes, in M19. Until
+  then every release says that it is untested there.
 - **D5, the order of the releases** after v0.1, as in the table above.
 - **D10, control as a package** in the main system.
 - **D8, Bloch–Redfield equations** before 1.0.0.
@@ -105,9 +106,8 @@ Settled since, on 2026-12-27:
 - Add a GitHub Actions workflow on Linux for the seven Lisps Colin's other
   libraries use (SBCL, CCL, ECL, ABCL, Clasp, CLISP, CMUCL), with only SBCL
   required to pass and every result visible.
-- Write a script that runs the tests on LispWorks, for Colin to run, since CI
-  has no LispWorks.
-- List each implementation, version and result in the README.
+- List each implementation, version and result in the README, with LispWorks as
+  untested (D9).
 
 ### F1.3 Storage and products
 
@@ -324,7 +324,6 @@ Settled since, on 2026-12-27:
 
 - Confirm full branch coverage, or list each branch not reached with the
   reason.
-- Record a run on LispWorks, made by Colin with one command (D9).
 - Set the release version to 0.1.0 by SemVer. Colin makes the tag.
 
 From here on, every release ends as this one does, with documentation, a
@@ -513,7 +512,17 @@ below don't repeat that.
 - Check that every guarantee in the documentation has a test that has been shown
   able to fail.
 
-### F19.2 Release
+### F19.2 LispWorks
+
+- Write a script that runs the tests on LispWorks with one command, for Colin to
+  run, since CI has no LispWorks.
+- Fix what fails there, with a test for each fault that the suite had missed.
+  Run it again until everything passes, and run all of CI again as well.
+- Release a 0.9.0 first if a fix breaks the interface of 0.8.0.
+- Test `cl-oqs/parallel` there too.
+- List LispWorks in the README with its version and result.
+
+### F19.3 Release
 
 - Go through [the gate](ROADMAP.md#100-review-and-freeze) point by point.
 - Set the version to 1.0.0. Colin makes the tag.

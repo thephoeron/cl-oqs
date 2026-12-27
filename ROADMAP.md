@@ -35,7 +35,7 @@ own, and no code is written before Colin approves that plan.
 | **0.6.0** | Continuously measured systems and their records | M15, M16 | 0.2.0 |
 | **0.7.0** | Baths in weak coupling, by Bloch–Redfield equations | M17 | 0.1.0 |
 | **0.8.0** | One consistent interface, and no new feature | M18 | all of the above |
-| **1.0.0** | The full code review, and a frozen interface | M19 | 0.8.0 |
+| **1.0.0** | The full code review, LispWorks, and a frozen interface | M19 | 0.8.0 |
 
 What waits for what is a partial order. This is its Hasse diagram, with later
 releases higher up:
@@ -170,11 +170,11 @@ build plan, and the others came up in this one.
 | **D2** | The class of generators leaves room for ones that aren't of Lindblad form | M2 |
 | **D3** | Smooth pulses get commutator-free exponentials in 0.1.0 | M3 |
 | **D1** | The caller says what happens to weight that leaks out of a qubit's two levels | M5 |
-| **D9** | The library runs on LispWorks before 0.1.0 and before 1.0.0 | M6 |
 | **D5** | 0.2.0 to 0.7.0 come in the order of [the releases](#the-releases) | M7 |
 | **D10** | Control is a package in the main system | M9 |
 | **D6** | cl-grnm is not used | M10 |
 | **D8** | Bloch–Redfield equations come before 1.0.0 | M17 |
+| **D9** | LispWorks is tested at the end, and fixes for it wait until then | M19 |
 | **D7** | The linear algebra is written here, and moves to EigenLisp later | M1, ME |
 | **D11** | EigenLisp becomes the main Lisp once it can support that move | ME |
 | **D12** | A first profile in 0.1.0, serial speed in 0.5.0 before threads, and the benchmark at every release | M6, M13 |
@@ -228,9 +228,10 @@ to run. Weak coupling is last of the features because the library needs it least
 **D8, Bloch–Redfield.** It stays, since it is the one feature that tests whether D2 was
 done right, and a fault there is cheap to mend before 1.0.0 and dear after it.
 
-**D9, LispWorks.** CI has no LispWorks, so a run there is Colin's to make, with one
-command: once before 0.1.0 is tagged and once before 1.0.0, and at other releases only
-if he wants to.
+**D9, LispWorks.** CI has no LispWorks, so a run there is Colin's to make, with one command.
+It comes at the end, in M19, together with every fix that LispWorks needs. No earlier release
+stops for it, and each says that it is untested there. The cost is that faults on LispWorks
+show late and all at once. One that changes the interface leads to a 0.9.0 before 1.0.0.
 
 **D10, where control lives.** This page first gave control a system of its own, only to
 keep cl-grnm out of the core. That reason is gone, so it is a package, `cl-oqs/control`,
@@ -279,7 +280,8 @@ The results of other libraries come on top of these and replace none of them.
 The tests use cl-falsify, with recorded seeds. Every exported symbol is tested,
 branch coverage is measured on SBCL, and each test is shown able to fail by a
 deliberate break. CI runs on SBCL, CCL, ECL, ABCL, Clasp, CLISP and CMUCL; SBCL
-has to pass, and every result is listed. Tests read CR LF and LF alike.
+has to pass, and every result is listed. LispWorks is listed as untested until M19 (D9).
+Tests read CR LF and LF alike.
 
 Each release also states what it does *not* guarantee, next to what it does.
 
@@ -504,7 +506,8 @@ spectrum and the slices of a pulse. The core starts no thread.
 of cl-photonic 0.6.0, where the core hands out numbered tasks and lparallel only runs them.
 
 *Where lparallel loads.* cl-photonic's tests pass with it on SBCL, CCL, ECL, ABCL and Clasp, in CI,
-and on LispWorks by hand. CLISP and CMUCL run the same code on one thread, with a warning:
+and on LispWorks by hand. This library's own run on LispWorks waits for M19. CLISP and
+CMUCL run the same code on one thread, with a warning:
 
 - *CLISP,* as CI installs it, is built without threads.
 - *CMUCL* can't compile bordeaux-threads 0.9.4, the version in Quicklisp, which lparallel needs. That
@@ -582,22 +585,25 @@ the old name and the new one.
 
 ### 1.0.0, review and freeze
 
-*Adds nothing.* A full review of the code, the tests and the documentation, to find what the
-milestones missed, and then the freeze.
+*Adds nothing but LispWorks.* A full review of the code, the tests and the documentation, to find
+what the milestones missed. Then the run on LispWorks and the fixes for it, and then the freeze.
 
 *Milestone.* M19.
+
+*Risk.* LispWorks may need changes in many places at once, since nothing will have run there before.
+A fix inside the code goes in under the same interface, and all of CI runs again.
 
 *The gate.* All of these have to hold:
 
 1. The review is done, and each fault it found is fixed or listed.
-2. The interface of 0.8.0 came through the review without a breaking change. If it didn't,
-   there is a 0.9.0 first, and this point starts again.
+2. The interface of 0.8.0 came through the review and the fixes for LispWorks without a breaking
+   change. If it didn't, there is a 0.9.0 first, and this point starts again.
 3. Every exported symbol is documented and tested, and each branch that no test reaches is
    listed with its reason.
 4. Every guarantee in the documentation has a test that has been shown able to fail.
 5. SBCL passes in CI, and EigenLisp too if ME has come first. The result on each of the other
-   Lisps is listed, and the LispWorks run under D9 is on record. The comparison with the other libraries has
-   been run on this version.
+   Lisps is listed. The tests pass on LispWorks, in a run of this version with the fixes in it (D9).
+   The comparison with the other libraries has been run on this version.
 6. The optional tests pass with the versions of open-blackfire, hyperlattices and
    cl-photonic that are current then.
 
