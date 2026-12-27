@@ -56,7 +56,7 @@ graph BT
 ```
 
 Two releases can change places, with their numbers, when no upward path leads from
-one to the other, as with 0.3.0 and 0.6.0. The numbers give the order proposed in
+one to the other, as with 0.3.0 and 0.6.0. The numbers give the order settled in
 D5.
 
 ## What this page corrects
@@ -155,22 +155,22 @@ two exponentials, 0.02 for three and 0.05 for Dormand–Prince.
 
 ## Decisions
 
-These are Colin's to make. Each has a pick, which stands for nothing until he
-takes it. D1 was open in the first build plan, and the others are new. D6, D7
-and D11 are [settled](#settled), so their numbers are missing from the table.
+Colin settled all of these on 2026-12-27, and none is left open. D1 was open in the first
+build plan, and the others came up in this one.
 
-| | Question | Needed before | Pick |
-| --- | --- | --- | --- |
-| **D4** | Do matrices cross the interface as ordinary arrays? | **M1** | Yes |
-| **D2** | Does the class of generators leave room for ones that aren't of Lindblad form? | M2 | Yes |
-| **D3** | Do smooth pulses get commutator-free exponentials in 0.1.0? | M3 | Yes |
-| **D1** | What happens to weight that leaks out of a qubit's two levels? | M5 | The caller must say |
-| **D9** | When does the library run on LispWorks? | M6 | At 0.1.0 and at 1.0.0 |
-| **D5** | In which order do 0.2.0 to 0.7.0 come? | M7 | As in the table |
-| **D10** | Is control a system of its own, or a package in the main one? | M9 | A package |
-| **D8** | Do Bloch–Redfield equations belong before 1.0.0? | M16 | Yes |
-
-Only D4 is needed to start. D5, D8 and D10 can wait until their milestones come up.
+| | Decision | First needed in |
+| --- | --- | --- |
+| **D4** | Matrices cross the interface as ordinary arrays | M1 |
+| **D2** | The class of generators leaves room for ones that aren't of Lindblad form | M2 |
+| **D3** | Smooth pulses get commutator-free exponentials in 0.1.0 | M3 |
+| **D1** | The caller says what happens to weight that leaks out of a qubit's two levels | M5 |
+| **D9** | The library runs on LispWorks before 0.1.0 and before 1.0.0 | M6 |
+| **D5** | 0.2.0 to 0.7.0 come in the order of [the releases](#the-releases) | M7 |
+| **D10** | Control is a package in the main system | M9 |
+| **D6** | cl-grnm is not used | M10 |
+| **D8** | Bloch–Redfield equations come before 1.0.0 | M16 |
+| **D7** | The linear algebra is written here, and moves to EigenLisp later | M1, ME |
+| **D11** | EigenLisp becomes the main Lisp once it can support that move | ME |
 
 **D1, leakage.** open-blackfire's operations act on qubits, so the third level of
 a transmon has to go somewhere. With P the projection on the qubit, each Kraus
@@ -188,61 +188,57 @@ describes such runs as ones that are known to have failed, like a lost photon. A
 transmon's leak usually goes unnoticed, so dropping it would make the noise look
 better than it is. The second is right only for a readout that reports the outer
 level as r. Neither follows a leaked qubit into the next gate, which no channel on
-two levels can do. *Pick:* `exact-channel` has no default. When more than a stated
+two levels can do. *So* `exact-channel` has no default. When more than a stated
 tolerance leaks, it signals an error that names the leaked weight, until the
 caller says `:lost` or names the level.
 
 **D2, room in the class of generators.** Trajectories, channels and `exact-channel`
 need the Lindblad form. Evolution, steady states and correlations need only a
 linear map that acts on states, and a Bloch–Redfield generator (0.7.0) is such a
-map and nothing more. *Pick:* a class `generator` that says how it acts, and under
+map and nothing more. *So* there is a class `generator` that says how it acts, and under
 it `lindblad-generator`, with a Hamiltonian and jumps. What needs the Lindblad form
 specialises on the subclass. This costs one class now. Added after 0.1.0, it would
 change the class hierarchy.
 
 **D3, commutator-free exponentials.** The case is made [above](#what-this-page-corrects).
-*Pick:* the methods with two and with three exponentials, both of order 4. The
-other choice is to cut a smooth pulse into constant pieces, which is of order 2.
+*So* 0.1.0 has the methods with two and with three exponentials, both of order 4. The
+other choice was to cut a smooth pulse into constant pieces, which is of order 2.
 
 **D4, ordinary arrays.** The library keeps matrices as two vectors of
-double-floats, as cl-dmrg does. *Pick:* functions take and return ordinary
+double-floats, as cl-dmrg does. Its functions take and return ordinary
 two-dimensional arrays, as open-blackfire's do, and the split storage stays
 internal. Then the matrix package never becomes part of the promise of 1.0.0. The
 cost is one copy at each crossing. The later move to EigenLisp makes the case
 stronger: with internal storage the move breaks nobody's code whenever it comes, and
 with the storage exported, a move after 1.0.0 would need 2.0.0.
 
-**D5, the order.** *Pick:* correlations first, since cl-photonic can use them at
+**D5, the order.** Correlations come first, since cl-photonic can use them at
 once, then control, then larger systems. Threads come after the loops that they are
 to run. Weak coupling is last of the features because the library needs it least.
 
-**D8, Bloch–Redfield.** *Pick:* keep it, since it is the one feature that tests
-whether D2 was done right, and a fault there is cheap to mend before 1.0.0 and dear
-after it. If it is left out, 0.7.0 falls away, and it could still come in 1.1.0.
+**D8, Bloch–Redfield.** It stays, since it is the one feature that tests whether D2 was
+done right, and a fault there is cheap to mend before 1.0.0 and dear after it.
 
 **D9, LispWorks.** CI has no LispWorks, so a run there is Colin's to make, with one
-command. *Pick:* once before 0.1.0 is tagged and once before 1.0.0, and at other
-releases only if he wants to.
+command: once before 0.1.0 is tagged and once before 1.0.0, and at other releases only
+if he wants to.
 
 **D10, where control lives.** This page first gave control a system of its own, only to
-keep cl-grnm out of the core. That reason is gone. *Pick:* a package, `cl-oqs/control`,
+keep cl-grnm out of the core. That reason is gone, so it is a package, `cl-oqs/control`,
 in the main system, with its names also exported from `cl-oqs`, as cl-photonic does with
-its layers. One system is simpler to load, test and freeze. The other choice saves some
-loading time for someone who never shapes a pulse. Threads keep a system of their own,
+its layers. One system is simpler to load, test and freeze. Threads keep a system of their own,
 because of lparallel.
 
-### Settled
+**D6, no cl-grnm.** It is a direct search and not a linear algebra library, so EigenLisp's
+linear algebra alone wouldn't replace it. CRAB's direct search is therefore written here too,
+from the published method and not from cl-grnm's code.
 
-Colin decided these on 2026-12-27.
+**D7, no matrix library shared by the three.** This library builds the linear algebra it
+needs, and moves it to EigenLisp's standard libraries later. What cl-dmrg and cl-photonic do
+is for their own roadmaps.
 
-- **D6: cl-grnm is not used.** It is a direct search and not a linear algebra library, so
-  EigenLisp's linear algebra alone wouldn't replace it. CRAB's direct search is therefore
-  written here too, from the published method and not from cl-grnm's code.
-- **D7: no matrix library shared by the three.** This library builds the linear algebra it
-  needs, and moves it to EigenLisp's standard libraries later. What cl-dmrg and cl-photonic do
-  is for their own roadmaps.
-- **D11: EigenLisp becomes the main Lisp** in CI and for the benchmark, once it can support the
-  move. Speed on other Lisps then doesn't hold the move back, and there is one code path.
+**D11, EigenLisp as the main Lisp.** It joins CI and the benchmark once it can support the
+move. Speed on other Lisps then doesn't hold the move back, and there is one code path.
 
 ## How results are checked
 
@@ -602,13 +598,12 @@ drive can be run like any other.
 Assumptions, for Colin to correct:
 
 1. Six feature releases before 1.0.0 are wanted, and not a 1.0.0 straight after the core.
-2. The order of the later releases follows what his other libraries can use first.
-3. Threads use lparallel, as in cl-photonic.
-4. The features and tasks of M7 to M18 and of ME are a first cut. Each milestone's own plan may
+2. Threads use lparallel, as in cl-photonic.
+3. The features and tasks of M7 to M18 and of ME are a first cut. Each milestone's own plan may
    change them.
-5. Ruling out cl-grnm means writing the direct search here, and not leaving out CRAB.
-6. ME concerns this library only.
-7. After ME the other Lisps stay in CI as they are now. Whether SBCL still has to pass beside
+4. Ruling out cl-grnm means writing the direct search here, and not leaving out CRAB.
+5. ME concerns this library only.
+6. After ME the other Lisps stay in CI as they are now. Whether SBCL still has to pass beside
    EigenLisp is for ME's own plan.
 
 ## Not verified
@@ -663,4 +658,4 @@ cl-photonic 0.8.0, hyperlattices 2.4.0, and the plans of cl-dmrg and cl-fermion.
 ## About this roadmap
 
 Written by Claude (Anthropic), who also ran the trials. "the Phoeron" Colin J.E. Lupton orchestrates and
-maintains the project, and makes the decisions listed here.
+maintains the project, and made the decisions listed here.

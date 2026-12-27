@@ -62,6 +62,15 @@ milestones that could run side by side still go one after another.
 
 Settled since, on 2026-12-27:
 
+- **D4, ordinary arrays** at the interface, with the storage internal.
+- **D2, a general class of generators,** with the Lindblad ones under it.
+- **D3, commutator-free exponentials** for smooth pulses in v0.1.
+- **D1, leakage out of a qubit:** an error, until the caller says that the
+  weight is lost or names the level that it returns to.
+- **D9, a run on LispWorks** before 0.1.0 and before 1.0.0.
+- **D5, the order of the releases** after v0.1, as in the table above.
+- **D10, control as a package** in the main system.
+- **D8, Bloch–Redfield equations** before 1.0.0.
 - **D6, no cl-grnm.** The direct search for CRAB is written here.
 - **D7, no matrix library shared with cl-dmrg and cl-photonic.** The linear
   algebra is written here, and moves to EigenLisp's standard libraries once they
@@ -71,23 +80,7 @@ Settled since, on 2026-12-27:
 - **D11, EigenLisp as the main Lisp** in CI and for the benchmark, once it can
   support the move.
 
-## Open decisions
-
-These are Colin's to make. [The roadmap](ROADMAP.md#decisions) gives the
-choices, a pick for each and the reason. The features below are written as if
-each pick were taken, and change if it isn't.
-
-- **D4, ordinary arrays at the interface** (before M1).
-- **D2, room for generators that aren't of Lindblad form** (before M2).
-- **D3, commutator-free exponentials for smooth pulses in v0.1** (before M3).
-- **D1, leakage out of a qubit** (before M5): open-blackfire's operations act
-  on qubits, so a third level has to be folded into them. Either the leaked
-  weight counts as a failed run, or it is returned to a stated level. The
-  approval of the pitch didn't answer it.
-- **D9, when to run on LispWorks** (before M6).
-- **D5, the order of the releases after v0.1** (before M7).
-- **D10, control as a package or as a system of its own** (before M9).
-- **D8, Bloch–Redfield equations before 1.0.0** (before M16).
+[The roadmap](ROADMAP.md#decisions) gives the reasons. No decision is open.
 
 ## M1. Matrices and spaces
 

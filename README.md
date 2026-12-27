@@ -20,7 +20,7 @@ noise does while the pulse is still playing.
   feasibility trials, portability approach, assumptions and the sources
   checked so far.
 - [ROADMAP.md](ROADMAP.md): every release up to a stable 1.0.0, with what each
-  adds, risks and has to show, and the decisions still open.
+  adds, risks and has to show, and the decisions behind it.
 - [BUILD-PLAN.md](BUILD-PLAN.md): the implementation plan as milestones,
   features and tasks.
 - [SURVEY.md](SURVEY.md): the novelty survey (metadata only) of prior art
