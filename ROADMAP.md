@@ -6,9 +6,10 @@ must be true before it counts as done. [PITCH.md](PITCH.md) is the approved
 pitch, and stays as it was approved. [BUILD-PLAN.md](BUILD-PLAN.md) breaks the
 same releases into milestones, features and tasks.
 
-**Status: a plan. No code exists yet.** Nothing here is a promise of a date.
-Each milestone still starts with a draft pull request and a short plan of its
-own, and no code is written before Colin approves that plan.
+**Status: being built.** Colin approved the whole plan on 2026-12-27, to be built in
+one pass on one pull request, whose text holds the choices made on the way and the
+commit of each release. The [changelog](CHANGELOG.md) says what is done. Nothing here
+is a promise of a date.
 
 - [The releases](#the-releases)
 - [What this page corrects](#what-this-page-corrects)
@@ -151,8 +152,11 @@ trial showed this, on the same pulse:
 
 A kink or a jump in a rate spoils the order of every method, unless a step ends
 there. Without the check the channels of this trial were still completely positive as
-a whole, but nothing guarantees that. M3's own plan will weigh another way: keep
-order 4, test the finished channel, and use the midpoint only when that fails.
+a whole, but nothing guarantees that.
+
+*What was built* keeps order 4 there. When a combined rate is negative, the library
+tests the Choi matrix of that step's channel, and takes the midpoint only when it has
+a negative eigenvalue. So every channel is still completely positive.
 
 The first trial also had a case in which the rates and the detuning swung together
 with a period of 1.3 ns. Up to 16 steps, longer than that period or close to it, no
@@ -391,8 +395,7 @@ release.
 - decay, dephasing, the driven atom and the damped driven cavity agree with their
   exact solutions within the tolerance asked for;
 - a channel of a smooth pulse has no negative Choi eigenvalue beyond rounding, and
-  the error falls with order 4 when no step needs the midpoint exponential, and
-  with order 3 when some do;
+  the error falls with order 4, also where a rate vanishes;
 - exact channels add up to exactly 1, or to the stated weight under D1, stay within
   their reported bound, and run in open-blackfire unchanged;
 - one trajectory repeated alone is the same, and the sums over trajectories are

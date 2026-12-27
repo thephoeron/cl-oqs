@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ startsWith(github.event.head_commit.message, 'Release') }}
+  group: ci-${{ github.ref }}-${{ startsWith(github.event.head_commit.message, 'Release') && github.sha || 'work' }}
   cancel-in-progress: true
 
 jobs:

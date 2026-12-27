@@ -61,7 +61,58 @@ counted, on one thread (`OMP_NUM_THREADS=1`, `JULIA_NUM_THREADS=1` and `BLAS.set
 - **QuantumToolbox.jl.** `mesolve`, with a tuple of operators and functions for the cavity in time, `steadystate` with its
   default solver, and `mcsolve` with `EnsembleSerial()` and `keep_runs_results`.
 
-@TABLES@
+## Results of 0.1.0
+
+The largest difference between a number of CL-OQS and the same one of the other library, over all sizes, with relative
+tolerances of 1e-10 on both sides. For the trajectories it is in standard errors of the difference, over 20 numbers for each size
+that aren't independent of each other. `none` means that the library wasn't asked: QuantumOptics.jl and QuantumToolbox.jl have no
+channels in this form.
+
+| Problem | QuTiP | QuantumOptics.jl | QuantumToolbox.jl |
+| --- | ---: | ---: | ---: |
+| `cavity` | 5e-11 | 3e-11 | 3e-11 |
+| `cavity-in-time` | 1e-11 | 7e-13 | 7e-13 |
+| `jaynes-cummings` | 7e-10 | 5e-11 | 5e-11 |
+| `jaynes-cummings-steady` | 2e-16 | 3e-15 | 3e-15 |
+| `particle` | 6e-11 | 4e-11 | 3e-11 |
+| `oscillator` | 8e-11 | 3e-11 | 3e-11 |
+| `oscillator-steady` | 2e-14 | 4e-15 | 1e-14 |
+| `oscillator-trajectories` | 2.8 standard errors | 2.5 standard errors | 2.1 standard errors |
+| `gate` | 4e-11 | none | none |
+
+## Times of 0.1.0
+
+Measured on 2026-12-27 on one thread of an Intel Xeon at 2.3 GHz, a virtual machine with nothing else running: CL-OQS on
+SBCL 2.6.11, QuTiP 5.4.0, QuantumOptics.jl 1.2.10 and QuantumToolbox.jl 0.52.0. Each cell has the time at a relative tolerance of 1e-6, and
+the largest error that came out, against the same library at 1e-11. For the trajectories it is the largest standard error of 100 runs.
+
+| Problem | Size | CL-OQS | QuTiP | QuantumOptics.jl | QuantumToolbox.jl |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `cavity` | 20 | 6.0 ms, 1e-8 | 11.8 ms, 6e-8 | 2.1 ms, 5e-9 | 2.2 ms, 5e-9 |
+| `cavity` | 40 | 36.0 ms, 1e-8 | 70.9 ms, 1e-7 | 13.7 ms, 8e-9 | 15.0 ms, 8e-9 |
+| `cavity` | 80 | 0.25 s, 3e-8 | 0.40 s, 3e-7 | 93.5 ms, 9e-9 | 0.11 s, 9e-9 |
+| `cavity-in-time` | 20 | 40.8 ms, 8e-10 | 23.4 ms, 9e-8 | 28.9 ms, 6e-10 | 26.9 ms, 6e-10 |
+| `cavity-in-time` | 40 | 0.15 s, 1e-9 | 0.12 s, 2e-7 | 81.9 ms, 7e-10 | 93.1 ms, 7e-10 |
+| `jaynes-cummings` | 10 | 7.6 ms, 4e-7 | 8.6 ms, 2e-7 | 2.1 ms, 2e-7 | 1.9 ms, 2e-7 |
+| `jaynes-cummings` | 20 | 41.6 ms, 6e-7 | 35.6 ms, 8e-7 | 11.0 ms, 4e-7 | 10.1 ms, 4e-7 |
+| `jaynes-cummings` | 40 | 0.34 s, 5e-7 | 0.22 s, 9e-7 | 95.5 ms, 4e-7 | 0.13 s, 4e-7 |
+| `jaynes-cummings-steady` | 5 | 1.7 ms | 0.72 ms | 8.7 ms | 0.20 ms |
+| `jaynes-cummings-steady` | 10 | 53.0 ms | 1.1 ms | 0.18 s | 0.73 ms |
+| `particle` | 20 | 85.3 ms, 4e-10 | 0.72 s, 9e-9 | 10.5 ms, 1e-9 | 0.11 s, 1e-9 |
+| `particle` | 40 | 2.38 s, 2e-7 | 65 s, 3e-6 | 0.21 s, 2e-7 | 8.85 s, 2e-7 |
+| `oscillator` | 20 | 10.9 ms, 1e-8 | 20.6 ms, 3e-10 | 3.6 ms, 1e-8 | 3.4 ms, 1e-8 |
+| `oscillator` | 50 | 0.16 s, 8e-9 | 0.24 s, 9e-10 | 49.5 ms, 3e-9 | 41.9 ms, 3e-9 |
+| `oscillator-steady` | 10 | 1.8 ms | 0.56 ms | 10.8 ms | 0.28 ms |
+| `oscillator-steady` | 20 | 55.0 ms | 1.3 ms | 0.19 s | 1.3 ms |
+| `oscillator-trajectories` | 20 | 0.34 s, 2e-1 | 0.67 s, 2e-1 | 0.26 s, 2e-1 | 90.6 ms, 2e-1 |
+| `oscillator-trajectories` | 50 | 0.50 s, 2e-1 | 0.81 s, 2e-1 | 0.19 s, 2e-1 | 0.13 s, 2e-1 |
+| `gate` | 2 | 1.0 ms, 7e-9 | 2.0 ms, 8e-7 | none | none |
+
+- CL-OQS and QuantumOptics.jl keep the state as a matrix and work with products of matrices. QuTiP and QuantumToolbox.jl make one
+  matrix on states. For the particle, whose momentum is a full matrix, that one is large and has few zeros.
+- For steady states QuTiP and QuantumToolbox.jl factorise a sparse matrix. CL-OQS eliminates a full one with complete
+  pivoting, which also tells whether the steady state is the only one, and works in rationals.
+- Speed is the subject of [version 0.5.0](../ROADMAP.md#050-speed).
 
 ## About this page
 

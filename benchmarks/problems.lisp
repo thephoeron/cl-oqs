@@ -86,12 +86,12 @@ of the name."
             (coherent-vector space #C(0.3d0 -0.5d0))
             n)))
 
-(add-problem "cavity" "0.1.0" '(20 40 80)
+(add-problem "cavity" "0.1.0" '(8 20 40 80)
              (lambda (size tolerance)
                (multiple-value-bind (generator state n) (driven-cavity size)
                  (entries (evolve-means generator state (whole-times) (list n) :tolerance tolerance)))))
 
-(add-problem "cavity-in-time" "0.1.0" '(20 40)
+(add-problem "cavity-in-time" "0.1.0" '(8 20 40)
              (lambda (size tolerance)
                ;; the same cavity without the rotating frame, so that the Hamiltonian changes in time
                (let* ((space (make-oscillator size)) (a (lowering-operator space)) (up (operator-adjoint a))
@@ -124,7 +124,7 @@ of the name."
             (tensor-product (basis-vector cavity 0) (vector (sqrt 0.5d0) (sqrt 0.5d0)))
             n)))
 
-(add-problem "jaynes-cummings" "0.1.0" '(10 20 40)
+(add-problem "jaynes-cummings" "0.1.0" '(4 10 20 40)
              (lambda (size tolerance)
                (multiple-value-bind (generator state n) (jaynes-cummings size)
                  (entries (evolve-means generator state (whole-times) (list n) :tolerance tolerance)))))
@@ -166,7 +166,7 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
                                        (list (cons 1 (operator-combination '(1 #C(0 1)) (list x p)))))
               state x))))
 
-(add-problem "particle" "0.1.0" '(20 40)
+(add-problem "particle" "0.1.0" '(10 20 40)
              (lambda (size tolerance)
                (multiple-value-bind (generator state x) (particle size)
                  (entries (evolve-means generator state (whole-times) (list x) :tolerance tolerance)))))
@@ -187,7 +187,7 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
   "A hundred times from 0 to 10, evenly spread."
   (loop for k below 100 collect (/ (* 10 k) 99)))
 
-(add-problem "oscillator" "0.1.0" '(20 50)
+(add-problem "oscillator" "0.1.0" '(8 20 50)
              (lambda (size tolerance)
                (multiple-value-bind (generator state n) (driven-oscillator size)
                  (loop with means = (evolve-means generator state (paper-times) (list n) :tolerance tolerance)
@@ -201,7 +201,7 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
                  (let ((steady (steady-state generator)))
                    (list (realpart (expectation n steady)) (realpart (aref steady 0 0)))))))
 
-(add-problem "oscillator-trajectories" "0.1.0" '(20 50)
+(add-problem "oscillator-trajectories" "0.1.0" '(8 20 50)
              (lambda (size tolerance)
                ;; a hundred runs, as in the paper, so the numbers are good to their standard errors only
                (multiple-value-bind (generator state n) (driven-oscillator size)

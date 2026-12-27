@@ -290,6 +290,13 @@ rounding, taken as the nearest number with a small denominator."
   (reduce (lambda (sum term) (plain-sum 1 sum (car term) (plain-product (back (cdr term)) (plain-adjoint (back (cdr term))))))
           terms :initial-value (table size size (constantly 0))))
 
+(deftest pivots-are-large
+    (:suite contract :claim "A small number in the first place doesn't spoil a solution, as it does when it is the pivot")
+  (let ((solution (call 'array-of (call 'solve (call 'factorise (call 'matrix-of #2A((1d-20 1d0) (1d0 1d0))))
+                                    (call 'matrix-of #2A((1d0) (2d0)))))))
+    (expect (close-p 1 (aref solution 0 0) 1d-14))
+    (expect (close-p 1 (aref solution 1 0) 1d-14))))
+
 (deftest hermitian-factors
     (:suite contract :trials 80 :claim "The terms of LDL add up to the matrix, exactly in rationals; there are as many as its rank; and those with a negative weight are as many as its negative eigenvalues")
   (with-prng (prng)

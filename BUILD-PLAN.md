@@ -9,8 +9,9 @@ hierarchy three levels deep:
    that feature's issue. A feature with only one task stays a single issue,
    with no sub-issue.
 
-Each milestone starts only after Colin approves it, and is built on a draft
-pull request opened at its start. The novelty survey is done; see
+Colin approved the whole plan on 2026-12-27, and it is built in one pass on one
+draft pull request, which holds each milestone's list and the choices made on the
+way. LispWorks is tested at the end, in M19. The novelty survey is done; see
 [SURVEY.md](SURVEY.md). [ROADMAP.md](ROADMAP.md) says what each release is for,
 what it risks and when it counts as done; this plan has the work. M1 to M6 make
 up v0.1. M7 to M19 lead to 1.0.0, and are a first cut that each milestone's own
@@ -215,8 +216,9 @@ Settled since, on 2026-12-27:
   would keep order 4 where a rate vanishes.
 - Let the caller name the times at which a rate or the drive has a kink or a
   jump, and end a step there.
-- Test that the error falls with order 4 when no step takes the midpoint, and
-  with order 3 when some do.
+- Chosen: a step with a negative combined rate is tested as a channel, and takes
+  the midpoint only when its Choi matrix has a negative eigenvalue.
+- Test that the error falls with order 4, also where a rate vanishes.
 - Test that no channel has a negative Choi eigenvalue beyond rounding, with
   constant rates and with rates that change.
 - A check on request that a state has no negative eigenvalue.

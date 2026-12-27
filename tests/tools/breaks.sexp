@@ -292,3 +292,5 @@
  "(if exact matrix (%rounded-matrix matrix bits))" "(%rounded-matrix (scaled 1001/1000 matrix) bits)" channels)
 ("levels aren't checked" "src/channels.lisp"
  "(levels (%check-places operator 'levels levels size))" "(levels levels)" channels)
+("negative parts of a channel stay" "src/channels.lisp"
+ "when (plusp weight) collect (cons weight (reshaped" "unless (zerop weight) collect (cons (abs weight) (reshaped" channels)

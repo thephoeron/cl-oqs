@@ -79,7 +79,15 @@ these: a change that breaks one of them gets a new minor version and a line in t
 
 ## Tested on
 
-@LISPS@
+| Lisp | Version | Result |
+| --- | --- | --- |
+| [SBCL](http://www.sbcl.org/) | 2.6.11 | passes, and has to in CI |
+| [CCL](https://ccl.clozure.com/) | 1.14 | passes |
+| [ECL](https://ecl.common-lisp.dev/) | 21.2.1 | passes |
+| [ABCL](https://abcl.org/) | 1.10.0 | passes |
+| [Clasp](https://github.com/clasp-developers/clasp) | 3.0.1 | passes |
+| [CLISP](https://clisp.sourceforge.io/) | 2.49.93+ | passes |
+| [CMUCL](https://cmucl.org/) | 21f | passes |
 
 [LispWorks](https://www.lispworks.com/) is **not tested yet**. Its run comes before 1.0.0.
 
