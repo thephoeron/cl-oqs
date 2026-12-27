@@ -1,0 +1,143 @@
+;;;; src/package.lisp
+
+;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
+;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
+
+;;;; The packages of CL-OQS.
+;;;;
+;;;;   cl-oqs/conditions   what the library signals; CL-OQS exports all of it too
+;;;;   cl-oqs/matrices     internal: all of the linear algebra, behind a contract
+;;;;   cl-oqs              spaces, generators, solvers and channels
+;;;;
+;;;; Each package gets its docstring from SETF DOCUMENTATION after its
+;;;; DEFPACKAGE, because ABCL 1.9.2 dropped DEFPACKAGE's :DOCUMENTATION option.
+
+(in-package #:cl-user)
+
+(defpackage #:cl-oqs/conditions
+  (:use #:cl)
+  (:export #:oqs-condition
+           #:oqs-condition-operator
+           #:oqs-error
+           #:argument-error
+           #:argument-error-name
+           #:argument-error-value
+           #:argument-error-expected
+           #:dimension-mismatch
+           #:dimension-mismatch-expected
+           #:dimension-mismatch-actual
+           #:not-hermitian
+           #:not-hermitian-deviation
+           #:not-hermitian-tolerance))
+(setf (documentation (find-package '#:cl-oqs/conditions) t)
+      "The condition hierarchy of CL-OQS, shared by its packages.")
+
+(defpackage #:cl-oqs/matrices
+  (:use #:cl #:cl-oqs/conditions)
+  (:export ;; the kinds of matrix
+           #:matrix
+           #:matrix-rows
+           #:matrix-columns
+           #:exact-p
+           #:sparse-p
+           ;; making matrices, and leaving them
+           #:matrix-of
+           #:sparse-of
+           #:array-of
+           #:floating
+           #:zero-matrix
+           #:zero-like
+           #:identity-matrix
+           #:unit-column
+           #:copy-of
+           #:copy-into
+           ;; arithmetic
+           #:clear
+           #:add-scaled
+           #:add-product
+           #:add-kronecker
+           #:add-adjoint
+           #:product
+           #:scaled
+           #:combination
+           #:adjoint
+           #:transposed
+           #:kronecker
+           ;; rearranging
+           #:reshaped
+           #:realigned
+           #:submatrix
+           #:traced-out
+           ;; numbers from matrices
+           #:matrix-trace
+           #:trace-of-product
+           #:inner-product
+           #:largest-entry
+           #:one-norm
+           #:frobenius-norm
+           #:asymmetry
+           ;; factors
+           #:factorise
+           #:factorisation-rank
+           #:factorisation-smallest-kept
+           #:factorisation-largest-dropped
+           #:solve
+           #:null-vectors
+           #:ldl
+           #:exponential
+           #:hermitian-eigen))
+(setf (documentation (find-package '#:cl-oqs/matrices) t)
+      "The linear algebra of CL-OQS: whole operations on matrices whose storage
+nothing outside this package sees.  Internal to the library.")
+
+(defpackage #:cl-oqs
+  (:use #:cl #:cl-oqs/conditions #:cl-oqs/matrices)
+  (:export ;; the conditions, from CL-OQS/CONDITIONS
+           #:oqs-condition
+           #:oqs-condition-operator
+           #:oqs-error
+           #:argument-error
+           #:argument-error-name
+           #:argument-error-value
+           #:argument-error-expected
+           #:dimension-mismatch
+           #:dimension-mismatch-expected
+           #:dimension-mismatch-actual
+           #:not-hermitian
+           #:not-hermitian-deviation
+           #:not-hermitian-tolerance
+           ;; spaces and operators
+           #:hilbert-space
+           #:space-dimension
+           #:levels
+           #:make-levels
+           #:qubit
+           #:oscillator
+           #:make-oscillator
+           #:spin
+           #:make-spin
+           #:spin-quantum-number
+           #:product-space
+           #:make-product-space
+           #:product-space-factors
+           #:identity-operator
+           #:lowering-operator
+           #:raising-operator
+           #:number-operator
+           #:spin-operator
+           #:pauli-operator
+           #:transition-operator
+           #:basis-vector
+           #:coherent-vector
+           #:density-operator
+           #:tensor-product
+           #:operator-on
+           #:partial-trace
+           #:operator-product
+           #:operator-combination
+           #:operator-adjoint
+           #:expectation))
+(setf (documentation (find-package '#:cl-oqs) t)
+      "Open quantum systems in continuous time: master equations, quantum
+trajectories, steady states, and the exact noise channel of a driven gate.")

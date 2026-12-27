@@ -1,0 +1,15 @@
+;;;; tests/suite.lisp
+
+;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
+;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
+
+(in-package #:cl-oqs/tests)
+
+(defsuite all :documentation "Every test of CL-OQS.")
+(defsuite conditions :parent all :documentation "The conditions and their reports.")
+(defsuite contract :parent all
+  :documentation "What the rest of the library may expect of the matrix package.")
+(defsuite storage :parent all
+  :documentation "The storage of matrices, which only the matrix package sees.")
+(defsuite spaces :parent all :documentation "Spaces and operators.")
