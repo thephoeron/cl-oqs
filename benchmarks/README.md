@@ -100,6 +100,13 @@ first value its whole weight, is 0.00145 and 0.00215 too.
 The other libraries' delays run on beyond the end of the pulse, and `photon-pulse-figures` stops there. The light that is left then, about
 e^{-18}, makes the 4e-9 in the last row.
 
+**One run from a given record.** For the first size of `homodyne-trajectories`, take K steps from 0 to 1 and let the detector show 0.3/K ± √(1/K) in
+each, with + where the next x is 2³⁰ or more, for x ← 1103515245 x + 12345 modulo 2³¹ from x = 1. At the end `states-of-record` has ⟨n⟩ = 0.41983 for
+K = 1000 and 0.65856 for K = 2000. QuTiP's `SMESolver.run_from_experiment` with `method='milstein'` and `measurement=True`, given the numbers
+times K, has 0.41961 and 0.65874: the difference is a fifth of a step or less. Its `method='rouchon'` has 0.42492 and 0.51995. That method doesn't give
+back a run of its own in QuTiP 5.4.0: fed with what it measured in 1000 steps, it ends at ⟨n⟩ = 0.2525 and not at the 0.3054 that it had, while
+`milstein`, `euler` and `platen` end where they did.
+
 | Problem | QuTiP | QuantumOptics.jl | QuantumToolbox.jl |
 | --- | ---: | ---: | ---: |
 | `cavity` | 5e-11 | 3e-11 | 3e-11 |
