@@ -230,7 +230,7 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
              (lambda (size tolerance)
                (declare (ignore size))
                (let ((channel (evolution-channel (gate-generator) 0 20 :tolerance tolerance)))
-                 (append (list (average-fidelity channel (pauli-operator :x))) (parts (channel-choi channel))))))
+                 (append (list (average-fidelity channel (pauli-operator :x))) (parts (quantum-channel-choi channel))))))
 
 ;;; ------------------------------------------------------------------
 ;;; Averages at two times, spectra, and a photon source
@@ -251,8 +251,8 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
 (defun floating-jaynes-cummings (levels)
   "JAYNES-CUMMINGS with a rate in floats, since the linear systems in rationals would take long."
   (let ((generator (jaynes-cummings levels)))
-    (make-lindblad-generator (generator-hamiltonian generator)
-                             (loop for (rate . operator) in (generator-jumps generator) collect (cons (float rate 1d0) operator)))))
+    (make-lindblad-generator (evolution-generator-hamiltonian generator)
+                             (loop for (rate . operator) in (evolution-generator-jumps generator) collect (cons (float rate 1d0) operator)))))
 
 (defun excited-dot ()
   "An atom that decays at the rate 1 and dephases, under a pulse that turns it by half a turn around the time 2."

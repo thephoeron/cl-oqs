@@ -153,8 +153,8 @@ rises.  STATES-OF-RECORD turns it into states, for instance one that comes from 
   "A function that makes a step under GENERATOR while DETECTORS watch.  It takes the time at the middle of the step, its
 length, the state at its start, a dense float matrix, and a function that says what the detectors show: that is called for each number
 with its place, :NORMAL and the mean, or :COUNT and the rate times the length.  It returns the state at the end, with the trace 1."
-  (let* ((parts (%lindblad-parts generator nil)) (size (generator-dimension generator)) (jumps (%jumps generator))
-         (constant (eq :constant (generator-time-dependence generator))) (last nil) (factor nil)
+  (let* ((parts (%lindblad-parts generator nil)) (size (evolution-generator-dimension generator)) (jumps (%jumps generator))
+         (constant (eq :constant (evolution-generator-time-dependence generator))) (last nil) (factor nil)
          (channels (loop for channel in (%channels-of detectors)
                          collect (if (eq (first channel) :normal)
                                      (list :normal (car (nth (second channel) jumps)) (%seen-operator jumps channel))
@@ -256,7 +256,7 @@ three arguments that STEPS gives, and REPORT with the number of each time in GRI
   (%check-seed operator seed run)
   (%check-real operator 'step step :above 0)
   (let ((times (%check-times operator times start)))
-    (values (dense-of (floating (%state-matrix operator 'state state :dimension (generator-dimension generator))))
+    (values (dense-of (floating (%state-matrix operator 'state state :dimension (evolution-generator-dimension generator))))
             (%grid generator (%double start) times step)
             times)))
 
@@ -299,7 +299,7 @@ when it isn't given."
       (unless (every (lambda (time) (member time grid)) times)
         (%refuse 'states-of-record 'times times "some of the times of the record"))
       (%states-at times grid (%measuring-steps generator (measurement-record-detectors record))
-                  (dense-of (floating (%state-matrix 'states-of-record 'state state :dimension (generator-dimension generator))))
+                  (dense-of (floating (%state-matrix 'states-of-record 'state state :dimension (evolution-generator-dimension generator))))
                   (lambda (step length place kind mean) (declare (ignore length kind mean)) (aref numbers step place))))))
 
 (defun measurement-means (generator state times observables detectors &key (runs 512) (start 0) (step 1/100) (seed 0))
@@ -310,7 +310,7 @@ column for each observable: the means and their standard errors."
     (multiple-value-bind (state grid times)
         (%check-measurement 'measurement-means generator state times detectors start step seed 0)
       (%check-count 'measurement-means 'runs runs 2)
-      (let* ((observables (%check-observables 'measurement-means observables (generator-dimension generator)))
+      (let* ((observables (%check-observables 'measurement-means observables (evolution-generator-dimension generator)))
              (columns (length (%channels-of detectors)))
              (total (make-sums (length times) (length observables) 0)))
         (flet ((group (number)
@@ -330,6 +330,6 @@ column for each observable: the means and their standard errors."
                                                 (pop left) (incf row))))))
                    sums)))
           (loop for sums across (map-tasks #'group (ceiling runs +group-size+)
-                                           (* +group-size+ (length grid) (expt (generator-dimension generator) 3)))
+                                           (* +group-size+ (length grid) (expt (evolution-generator-dimension generator) 3)))
                 do (%add-sums total sums)))
         (%means-and-errors total runs)))))

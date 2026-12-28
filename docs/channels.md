@@ -13,7 +13,7 @@ pulse included, in the form that a circuit simulator takes.
    (list (cons 1/100 (lowering-operator (qubit))))))
 
 (defparameter *gate* (evolution-channel *atom* 0 20))
-*gate*                                                               ; => #<CHANNEL of dimension 2>
+*gate*                                                               ; => #<QUANTUM-CHANNEL of dimension 2>
 (format nil "~,4F" (average-fidelity *gate* (pauli-operator :x)))    ; => "0.9376"
 ```
 
@@ -21,17 +21,17 @@ pulse included, in the form that a circuit simulator takes.
 
 | Function | What it gives |
 | --- | --- |
-| `channel-matrix` | The matrix on the entries of a state, in row-major order |
-| `channel-choi` | The Choi matrix, the sum of E(\|I⟩⟨J\|) ⊗ \|I⟩⟨J\|. It has no negative eigenvalue, and its trace is the dimension |
-| `channel-kraus` | Conses (W . K), with the channel S → the sum of W K S K\* |
+| `quantum-channel-matrix` | The matrix on the entries of a state, in row-major order |
+| `quantum-channel-choi` | The Choi matrix, the sum of E(\|I⟩⟨J\|) ⊗ \|I⟩⟨J\|. It has no negative eigenvalue, and its trace is the dimension |
+| `quantum-channel-kraus` | Conses (W . K), with the channel S → the sum of W K S K\* |
 
-The weights W are apart from the matrices because their roots needn't be rational. `make-channel` takes such a list,
+The weights W are apart from the matrices because their roots needn't be rational. `make-quantum-channel` takes such a list,
 and `compose-channels` does one channel after another.
 
 ```lisp
-(defparameter *flip* (make-channel '((9/10 . #2A((1 0) (0 1))) (1/10 . #2A((0 1) (1 0))))))
+(defparameter *flip* (make-quantum-channel '((9/10 . #2A((1 0) (0 1))) (1/10 . #2A((0 1) (1 0))))))
 (apply-channel *flip* #(1 0))                         ; => #2A((9/10 0) (0 1/10))
-(channel-kraus (compose-channels *flip* *flip*))      ; => ((41/50 . #2A((1 0) (0 1))) (9/50 . #2A((0 1) (1 0))))
+(quantum-channel-kraus (compose-channels *flip* *flip*))      ; => ((41/50 . #2A((1 0) (0 1))) (9/50 . #2A((0 1) (1 0))))
 (average-fidelity *flip* #2A((1 0) (0 1)))            ; => 14/15
 ```
 
@@ -72,8 +72,8 @@ have to say what becomes of it:
 
 ```lisp
 (defparameter *leaky*
-  (make-channel (list (cons 24/25 (identity-operator (make-levels 3)))
-                      (cons 1/25 #2A((1 0 0) (0 0 1) (0 1 0))))))
+  (make-quantum-channel (list (cons 24/25 (identity-operator (make-levels 3)))
+                              (cons 1/25 #2A((1 0 0) (0 0 1) (0 1 0))))))
 (exact-channel *leaky* :levels '(0 1))
 ;; signals LEAKED-WEIGHT: EXACT-CHANNEL: a state leaves the levels with a probability of up to 0.04d0, and at most 1.0d-9 is accepted without saying what becomes of it. Give :LEAKAGE :LOST when such a run is noticed and doesn't count, or the level that it is taken for.
 (first (multiple-value-list (exact-channel *leaky* :levels '(0 1) :leakage :lost)))
@@ -90,7 +90,7 @@ weight goes into its matrix. qvm keeps matrices as MAGICL objects. This makes th
 ```lisp
 (defun kraus-with-roots (channel)
   "The Kraus matrices of CHANNEL in double-floats, with the sum of K* K equal to 1 to rounding."
-  (loop for (weight . matrix) in (channel-kraus channel)
+  (loop for (weight . matrix) in (quantum-channel-kraus channel)
         collect (operator-combination (list (sqrt (float weight 1d0))) (list matrix))))
 (length (kraus-with-roots *gate*))  ; => 4
 ```

@@ -23,20 +23,20 @@
 
 (in-package #:cl-oqs)
 
-(defclass channel ()
-  ((dimension :initarg :dimension :reader channel-dimension :documentation "The dimension of the space.")
+(defclass quantum-channel ()
+  ((dimension :initarg :dimension :reader quantum-channel-dimension :documentation "The dimension of the space.")
    (matrix :initarg :matrix :reader %channel-map
            :documentation "The matrix on states, dense, in floats or rationals."))
   (:documentation "A completely positive map on states."))
 
-(defmethod print-object ((channel channel) stream)
+(defmethod print-object ((channel quantum-channel) stream)
   "The dimension of CHANNEL, and whether it is exact."
   (print-unreadable-object (channel stream :type t)
-    (format stream "of dimension ~D~:[~;, exact~]" (channel-dimension channel) (exact-p (%channel-map channel)))))
+    (format stream "of dimension ~D~:[~;, exact~]" (quantum-channel-dimension channel) (exact-p (%channel-map channel)))))
 
 (defun %check-channel (operator name value)
   "VALUE, a channel.  Anything else is an ARGUMENT-ERROR."
-  (if (typep value 'channel) value (%refuse operator name value "a channel")))
+  (if (typep value 'quantum-channel) value (%refuse operator name value "a channel")))
 
 ;;; ------------------------------------------------------------------
 ;;; Making channels, and their forms
@@ -48,10 +48,10 @@ arguments are those of EVOLUTION-MATRIX.  Runge-Kutta steps aren't offered, sinc
 set of channels."
   (without-underflow
     (%check-lindblad 'evolution-channel generator)
-    (make-instance 'channel :dimension (generator-dimension generator)
-                            :matrix (matrix-of (evolution-matrix generator start end :method method :steps steps
-                                                                                     :tolerance tolerance
-                                                                                     :step-limit step-limit)))))
+    (make-instance 'quantum-channel :dimension (evolution-generator-dimension generator)
+                                    :matrix (matrix-of (evolution-matrix generator start end :method method :steps steps
+                                                                                             :tolerance tolerance
+                                                                                             :step-limit step-limit)))))
 
 (defun %check-kraus (operator kraus)
   "KRAUS, a list of conses (WEIGHT . ARRAY), as conses of a number and a matrix."
@@ -74,63 +74,63 @@ set of channels."
                (list* (zero-matrix (* size size) (* size size) t)
                       (loop for (nil . matrix) in kraus collect (kronecker matrix (conjugated matrix))))))
 
-(defun make-channel (kraus)
+(defun make-quantum-channel (kraus)
   "The channel S -> sum of W K S K* for KRAUS, a list of conses (W . K) of a real number that isn't
 negative and a square array.  It is exact when all of them are rational.  Nothing checks that the sum of
 W K* K is 1: when it is less, the rest is lost."
   (without-underflow
-    (let* ((kraus (%check-kraus 'make-channel kraus))
+    (let* ((kraus (%check-kraus 'make-quantum-channel kraus))
            (size (matrix-rows (cdr (first kraus)))))
-      (make-instance 'channel :dimension size :matrix (%map-of-kraus kraus size)))))
+      (make-instance 'quantum-channel :dimension size :matrix (%map-of-kraus kraus size)))))
 
-(defun channel-matrix (channel)
+(defun quantum-channel-matrix (channel)
   "The matrix of CHANNEL on states, a fresh array.  It acts on the entries of a state in row-major
 order."
-  (array-of (%channel-map (%check-channel 'channel-matrix 'channel channel))))
+  (array-of (%channel-map (%check-channel 'quantum-channel-matrix 'channel channel))))
 
 (defun %choi (channel)
   "The Choi matrix of CHANNEL."
-  (let ((size (channel-dimension channel)))
+  (let ((size (quantum-channel-dimension channel)))
     (realigned (%channel-map channel) size size size size)))
 
-(defun channel-choi (channel)
+(defun quantum-channel-choi (channel)
   "The Choi matrix of CHANNEL, a fresh array: the sum over I and J of E(|I><J|) (x) |I><J|, for E the
 channel.  Its trace is the dimension when nothing is lost."
-  (array-of (%choi (%check-channel 'channel-choi 'channel channel))))
+  (array-of (%choi (%check-channel 'quantum-channel-choi 'channel channel))))
 
 (defun %kraus (channel)
   "Conses (W . K) of a positive number and a matrix, with CHANNEL the map S -> sum of W K S K*.  What
 rounding makes negative is left out."
-  (let ((size (channel-dimension channel)))
+  (let ((size (quantum-channel-dimension channel)))
     (loop for (weight . column) in (ldl (%choi channel))
           when (plusp weight) collect (cons weight (reshaped column size size)))))
 
-(defun channel-kraus (channel)
+(defun quantum-channel-kraus (channel)
   "Weighted Kraus matrices of CHANNEL: a fresh list of conses (W . K) of a positive number and an array,
 with CHANNEL the map S -> sum of W K S K*.  There are as few as possible, and rational ones for an exact
 channel.  The weights stay apart because their roots needn't be rational."
   (without-underflow
-    (loop for (weight . matrix) in (%kraus (%check-channel 'channel-kraus 'channel channel))
+    (loop for (weight . matrix) in (%kraus (%check-channel 'quantum-channel-kraus 'channel channel))
           collect (cons weight (array-of matrix)))))
 
 (defun apply-channel (channel state)
   "What CHANNEL makes of STATE, a density matrix or a vector: a fresh array."
   (without-underflow
-    (let* ((size (channel-dimension (%check-channel 'apply-channel 'channel channel)))
+    (let* ((size (quantum-channel-dimension (%check-channel 'apply-channel 'channel channel)))
            (state (%state-matrix 'apply-channel 'state state :dimension size)))
       (array-of (reshaped (product (%channel-map channel) (reshaped state (* size size) 1)) size size)))))
 
 (defun compose-channels (first &rest more)
   "The channel that does FIRST and then MORE, in the order in which they are given."
   (without-underflow
-    (let ((size (channel-dimension (%check-channel 'compose-channels 'first first))))
+    (let ((size (quantum-channel-dimension (%check-channel 'compose-channels 'first first))))
       (dolist (channel more)
-        (unless (= size (channel-dimension (%check-channel 'compose-channels 'more channel)))
+        (unless (= size (quantum-channel-dimension (%check-channel 'compose-channels 'more channel)))
           (error 'dimension-mismatch :operator 'compose-channels :expected (list size size)
-                                     :actual (list (channel-dimension channel) (channel-dimension channel)))))
-      (make-instance 'channel :dimension size
-                              :matrix (reduce (lambda (total channel) (product (%channel-map channel) total))
-                                              more :initial-value (%channel-map first))))))
+                                     :actual (list (quantum-channel-dimension channel) (quantum-channel-dimension channel)))))
+      (make-instance 'quantum-channel :dimension size
+                                      :matrix (reduce (lambda (total channel) (product (%channel-map channel) total))
+                                                      more :initial-value (%channel-map first))))))
 
 ;;; ------------------------------------------------------------------
 ;;; Fidelities
@@ -138,7 +138,7 @@ channel.  The weights stay apart because their roots needn't be rational."
 (defun %survival (channel)
   "The part of the state with no information, 1 over its dimension, that is left after CHANNEL: 1 when
 nothing is lost."
-  (/ (realpart (matrix-trace (%choi channel))) (channel-dimension channel)))
+  (/ (realpart (matrix-trace (%choi channel))) (quantum-channel-dimension channel)))
 
 (defun process-fidelity (channel target)
   "How close CHANNEL is to TARGET, a square array for the ideal gate U, or another channel: the fidelity
@@ -146,12 +146,12 @@ of their Choi matrices over the dimension.  For a gate it is the sum of W |tr(U*
 Kraus matrices of CHANNEL."
   (without-underflow
     (%check-channel 'process-fidelity 'channel channel)
-    (let ((size (channel-dimension channel)))
-      (if (typep target 'channel)
+    (let ((size (quantum-channel-dimension channel)))
+      (if (typep target 'quantum-channel)
           (progn
-            (unless (= size (channel-dimension target))
+            (unless (= size (quantum-channel-dimension target))
               (error 'dimension-mismatch :operator 'process-fidelity :expected (list size size)
-                                         :actual (list (channel-dimension target) (channel-dimension target))))
+                                         :actual (list (quantum-channel-dimension target) (quantum-channel-dimension target))))
             (/ (%fidelity (floating (%choi channel)) (floating (%choi target))) (* size size)))
           (let ((column (reshaped (%matrix 'process-fidelity 'target target :dimension size) (* size size) 1)))
             (/ (realpart (trace-of-product (adjoint column) (product (%choi channel) column))) (* size size)))))))
@@ -172,7 +172,7 @@ unitary array, makes of it: (D F + P) / (D + 1), for the dimension D, the PROCES
 probability P that nothing is lost."
   (without-underflow
     (%check-channel 'average-fidelity 'channel channel)
-    (let ((size (channel-dimension channel)))
+    (let ((size (quantum-channel-dimension channel)))
       (%unitary-matrix 'average-fidelity 'target target size)
       (/ (+ (* size (process-fidelity channel target)) (%survival channel)) (1+ size)))))
 
@@ -203,7 +203,7 @@ whose place in the list is TARGET: more conses of weights and matrices."
 
 (defun %restricted (operator channel levels leakage tolerance)
   "What RESTRICT-CHANNEL returns, with its errors in the name of OPERATOR."
-  (let* ((size (channel-dimension channel))
+  (let* ((size (quantum-channel-dimension channel))
          (levels (%check-places operator 'levels levels size))
          (kraus (%kraus channel))
          (kept (loop for (weight . matrix) in kraus
@@ -213,7 +213,7 @@ whose place in the list is TARGET: more conses of weights and matrices."
       (%refuse operator 'leakage leakage (format nil "NIL, :LOST or one of the levels ~S" levels)))
     (when (and (null leakage) (> leaked tolerance))
       (error 'leaked-weight :operator operator :weight leaked :tolerance tolerance))
-    (values (make-instance 'channel
+    (values (make-instance 'quantum-channel
                            :dimension (length levels)
                            :matrix (%map-of-kraus
                                     (append kept
@@ -331,7 +331,7 @@ with which a state leaks out of LEVELS, or is lost by CHANNEL when LEVELS is NIL
         (if levels
             (%restricted 'exact-channel channel levels leakage leakage-tolerance)
             channel)
-      (let* ((size (channel-dimension channel))
+      (let* ((size (quantum-channel-dimension channel))
              (lost (%leaked-weight (%kraus channel) size)))
         (when (and (> lost leakage-tolerance) (not (eq leakage :lost)))
           (error 'leaked-weight :operator 'exact-channel :weight lost :tolerance leakage-tolerance))

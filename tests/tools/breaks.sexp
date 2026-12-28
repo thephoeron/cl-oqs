@@ -143,7 +143,7 @@
 ("an own generator is built from the wrong columns" "src/generators.lisp"
  "(transposed (unit-column entries place exact))" "(transposed (unit-column entries (- entries place 1) exact))" generators evolution)
 ("generators are compared by nothing" "src/generators.lisp"
- "(defun generators-equal-p (a b &key (time 0) (tolerance 1d-12))" "(defun generators-equal-p (a b &key (time 0) (tolerance 1d-12)) \"\" (declare (ignorable a b time tolerance)) t)
+ "(defun evolution-generators-equal-p (a b &key (time 0) (tolerance 1d-12))" "(defun evolution-generators-equal-p (a b &key (time 0) (tolerance 1d-12)) \"\" (declare (ignorable a b time tolerance)) t)
 (defun %unused (a b &key (time 0) (tolerance 1d-12))" generators)
 ("a negative part of the coefficients passes" "src/generators.lisp"
  "do (when (minusp rate)" "do (when (eql rate :never)" generators)
@@ -188,7 +188,7 @@
 ("half of the jumps is missing" "src/evolution.lisp"
  "(%add-jumps parts time target 1/2 state work)" "(%add-jumps parts time target 1/4 state work)" evolution comparison)
 ("rounding errors aren't kept Hermitian" "src/evolution.lisp"
- "(%hermitian-parts-action (%lindblad-parts generator nil) (generator-dimension generator))" "(%action generator nil)" evolution)
+ "(%hermitian-parts-action (%lindblad-parts generator nil) (evolution-generator-dimension generator))" "(%action generator nil)" evolution)
 ("only generators in Lindblad form evolve" "src/evolution.lisp"
  "\"The one for any state.\"
     (%action generator nil)" "\"\" (lambda (time target state) (declare (ignore time state)) target)" evolution)
@@ -205,7 +205,7 @@
 ("the map of a step is never tested" "src/evolution.lisp"
  "(or (%rates-hold-p generator times rows)" "(or t (%rates-hold-p generator times rows)" evolution)
 ("a step always falls back to the middle" "src/evolution.lisp"
- "(%channel-p map (generator-dimension generator))" "(and nil map)" evolution)
+ "(%channel-p map (evolution-generator-dimension generator))" "(and nil map)" evolution)
 ("steps stop doubling at once" "src/evolution.lisp"
  "(when (<= (largest-entry (combination '(1 -1) (list map last))) tolerance)" "(when (<= (largest-entry (combination '(1 -1) (list map last))) 1000)" evolution)
 ("pieces are cut into steps too" "src/evolution.lisp"
@@ -219,7 +219,7 @@
            (error" "(cond ((and nil (rest nulls))
            (error" evolution)
 ("a steady state is that of time 0" "src/evolution.lisp"
- "(%superoperator generator (or time 0) (generator-exact-p generator))" "(%superoperator generator 0 (generator-exact-p generator))" evolution)
+ "(%superoperator generator (or time 0) (evolution-generator-exact-p generator))" "(%superoperator generator 0 (evolution-generator-exact-p generator))" evolution)
 ("a missing steady state is taken for something else" "src/evolution.lisp"
  "(error 'no-steady-state :operator operator :smallest-kept kept)" "(error 'several-steady-states :operator 'steady-state :count 0)" evolution)
 ("every state is called positive" "src/evolution.lisp"

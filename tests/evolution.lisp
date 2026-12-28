@@ -250,7 +250,7 @@ time, whose matrix is FINE."
                                                                             (loop for weight in row
                                                                                   for node in (first scheme)
                                                                                   append (list (* weight length)
-                                                                                               (generator-matrix g (* length (+ i node)))))))))))
+                                                                                               (evolution-generator-matrix g (* length (+ i node)))))))))))
                        minimize (least-choi-eigenvalue map 2))
                  -1d-9)))))
 
@@ -275,7 +275,7 @@ time, whose matrix is FINE."
       (expect-equal (/ (* rabi rabi) (1+ (* 2 rabi rabi))) (aref state 1 1))
       (expect-equal 1 (plain-trace state))
       (expect (same-p state (plain-adjoint state)))
-      (expect (same-p (generator-action (driven-atom rabi) state) #2A((0 0) (0 0))))
+      (expect (same-p (evolution-generator-action (driven-atom rabi) state) #2A((0 0) (0 0))))
       (multiple-value-bind (floating kept dropped) (steady-state (driven-atom (float rabi 1d0)))
         (expect (close-p floating state 1d-14))
         (expect (< dropped 1d-14 1d-3 kept)))
@@ -289,7 +289,7 @@ time, whose matrix is FINE."
                                        (list (cons 1 (drawn-array prng n n)) (cons 1/2 (drawn-array prng n n)))))
            (state (handler-case (steady-state g) (several-steady-states () nil))))
       (when state
-        (expect (same-p (generator-action g state) (table n n (constantly 0))))
+        (expect (same-p (evolution-generator-action g state) (table n n (constantly 0))))
         (expect (state-positive-p state))
         (expect-equal 1 (plain-trace state))))))
 
@@ -314,20 +314,20 @@ time, whose matrix is FINE."
       (let ((c (handler-case (steady-state slow :tolerance 1d-6) (several-steady-states (c) c))))
         (expect (< (several-steady-states-largest-dropped c) 2d-9 1d0 (several-steady-states-smallest-kept c)))))))
 
-(defclass leaky-generator (generator)
+(defclass leaky-generator (evolution-generator)
   ()
   (:documentation "A generator that only takes away."))
 
-(defmethod generator-action ((generator leaky-generator) state &optional (time 0))
+(defmethod evolution-generator-action ((generator leaky-generator) state &optional (time 0))
   "Minus STATE."
   (declare (ignore time))
   (plain-sum -1 state))
 
-(defclass turning-generator (generator)
+(defclass turning-generator (evolution-generator)
   ()
   (:documentation "A generator that leaves only a matrix of trace 0 as it is."))
 
-(defmethod generator-action ((generator turning-generator) state &optional (time 0))
+(defmethod evolution-generator-action ((generator turning-generator) state &optional (time 0))
   "Minus STATE, but for its part along Pauli's Z."
   (declare (ignore time))
   (plain-sum -1 state (/ (- (aref state 0 0) (aref state 1 1)) 2) (pauli-operator :z)))

@@ -208,7 +208,7 @@ caller says `:lost` or names the level.
 **D2, room in the class of generators.** Trajectories, channels and `exact-channel`
 need the Lindblad form. Evolution, steady states and correlations need only a
 linear map that acts on states, and a Bloch–Redfield generator (0.7.0) is such a
-map and nothing more. *So* there is a class `generator` that says how it acts, and under
+map and nothing more. *So* there is a class `evolution-generator` that says how it acts, and under
 it `lindblad-generator`, with a Hamiltonian and jumps. What needs the Lindblad form
 specialises on the subclass. This costs one class now. Added after 0.1.0, it would
 change the class hierarchy.
@@ -663,7 +663,7 @@ After 1.0.0, a change to any of these needs 2.0.0:
 - the exported names of `cl-oqs` and `cl-oqs/control`, with their arguments, their values
   and the conditions they signal;
 - the generic functions that a new kind of generator has to implement, and the relation of
-  `generator` to `lindblad-generator`;
+  `evolution-generator` to `lindblad-generator`;
 - the conventions: ħ = 1, rates apart from operators, the order of factors in a tensor
   product, and the order in which the matrix of a channel lists a state's entries;
 - the form of an exact channel, a list of `(weight . matrix)` whose sum is exactly 1, or the

@@ -98,8 +98,8 @@ AVERAGE-FIDELITY, for which a state that leaves the levels is lost."
 Frobenius norm of the difference of the Choi matrices, over 2 D^2 for the dimension D of CHANNEL."
   (without-underflow
     (%check-channel 'make-channel-goal 'channel channel)
-    (%check-levels 'make-channel-goal levels (channel-dimension channel))
-    (make-instance 'channel-goal :dimension (unless levels (channel-dimension channel)) :levels levels :channel channel)))
+    (%check-levels 'make-channel-goal levels (quantum-channel-dimension channel))
+    (make-instance 'channel-goal :dimension (unless levels (quantum-channel-dimension channel)) :levels levels :channel channel)))
 
 ;;; ------------------------------------------------------------------
 ;;; Problems
@@ -156,8 +156,8 @@ a search.  For a goal that starts from many states it is the mean over them."
     (let* ((drift (or drift (let ((size (array-dimension (first controls) 0)))
                               (make-array (list size size) :initial-element 0))))
            (generator (make-lindblad-generator (cons drift (loop for control in controls collect (cons 1 control))) jumps))
-           (size (generator-dimension generator)) (levels (%goal-levels goal)))
-      (unless (eq :constant (generator-time-dependence generator))
+           (size (evolution-generator-dimension generator)) (levels (%goal-levels goal)))
+      (unless (eq :constant (evolution-generator-time-dependence generator))
         (%refuse 'make-control-problem 'jumps jumps "jumps with constant rates"))
       (when (and (%goal-dimension goal) (/= size (%goal-dimension goal)))
         (error 'dimension-mismatch :operator 'make-control-problem :expected size :actual (%goal-dimension goal)))
@@ -259,7 +259,7 @@ fidelity is (tr(M M*) + |tr(W* M)|^2) / (D (D + 1)).  In matrices on states it i
 (defmethod %judge ((goal channel-goal) problem x)
   "The distance of the matrices of the two channels.  Those of Choi have the same entries in another order."
   (let* ((places (%pairs-of (%all-levels goal problem) (%problem-dimension problem)))
-         (count (channel-dimension (%goal-channel goal)))
+         (count (quantum-channel-dimension (%goal-channel goal)))
          (difference (combination '(1 -1) (list (submatrix x places (loop for k below (matrix-columns x) collect k))
                                                 (%channel-map (%goal-channel goal))))))
     (values (/ (expt (frobenius-norm difference) 2) (* 2 count count))
@@ -475,7 +475,7 @@ search: EVOLUTION-MATRIX to within TOLERANCE.  For a goal that is a vector or a 
     (- 1 (average-fidelity (%on-levels channel goal) (array-of (%goal-gate goal)))))
   (:method ((goal channel-goal) channel)
     "From the Choi matrices."
-    (let ((own (%on-levels channel goal)) (size (channel-dimension (%goal-channel goal))))
+    (let ((own (%on-levels channel goal)) (size (quantum-channel-dimension (%goal-channel goal))))
       (/ (expt (frobenius-norm (combination '(1 -1) (list (%choi own) (%choi (%goal-channel goal))))) 2) (* 2 size size)))))
 
 (defun %on-levels (channel goal)

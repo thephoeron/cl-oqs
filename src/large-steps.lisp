@@ -33,14 +33,14 @@
 (defun %propagator-maker (generator scheme)
   "A function of two times that returns U from the first to the second, by SCHEME, a list of nodes and rows of weights.  For a constant
 GENERATOR those of the last few lengths are kept."
-  (let ((parts (%lindblad-parts generator nil)) (size (generator-dimension generator)) (kept '()))
+  (let ((parts (%lindblad-parts generator nil)) (size (evolution-generator-dimension generator)) (kept '()))
     (destructuring-bind (nodes rows) scheme
       (flet ((made (from length)
                (let ((times (loop for node in nodes collect (+ from (* node length)))) (result nil))
                  (dolist (row rows result)
                    (let ((factor (exponential (%effective-exponent parts times (loop for weight in row collect (* weight length)) size))))
                      (setf result (if result (product factor result) factor)))))))
-        (if (eq :constant (generator-time-dependence generator))
+        (if (eq :constant (evolution-generator-time-dependence generator))
             (lambda (from to)
               (let* ((length (- to from)) (entry (find-if (lambda (entry) (<= (abs (- (car entry) length)) (* 1d-12 length))) kept)))
                 (cdr (or entry
@@ -119,7 +119,7 @@ divides, and the state at the first, which returns that at the second."
   "Follow STATE by the steps in Kraus form of ORDER."
   (%check-lindblad operator generator)
   (let* ((propagator (%propagator-maker generator (%scheme operator (if (> order 2) :two-exponentials :one-exponential)
-                                                           (generator-time-dependence generator))))
+                                                           (evolution-generator-time-dependence generator))))
          (parts (%lindblad-parts generator nil)) (state (dense-of state)) (trace (realpart (matrix-trace state))))
     (%in-parts generator state start times report
                (lambda (low high state)
@@ -132,7 +132,7 @@ divides, and the state at the first, which returns that at the second."
 (defgeneric %mixed-action (generator times weights)
   (:documentation "The action of the sum of WEIGHTS times GENERATOR at TIMES, for EXPONENTIAL-ACTION, and as the second value true when it is a
 generator of channels or none was promised.")
-  (:method ((generator generator) times weights)
+  (:method ((generator evolution-generator) times weights)
     "One after the other."
     (let ((action (%action generator nil)))
       (values (lambda (target state)
@@ -142,7 +142,7 @@ generator of channels or none was promised.")
               t)))
   (:method ((generator lindblad-generator) times weights)
     "With the coefficients and rates mixed first, so that it takes no longer than the action at one time."
-    (let ((parts (%lindblad-parts generator nil)) (size (generator-dimension generator)))
+    (let ((parts (%lindblad-parts generator nil)) (size (evolution-generator-dimension generator)))
       (flet ((mixed (value) (loop for time in times for weight in weights sum (* weight (funcall value time)))))
         (let* ((rates (loop for (rate) in (lindblad-parts-jumps parts)
                             collect (let ((rate rate)) (mixed (lambda (time) (%rate-at rate time))))))
@@ -160,7 +160,7 @@ generator of channels or none was promised.")
 
 (defun %by-actions (operator generator state start times report steps tolerance step-limit)
   "Follow STATE by the exponentials of evolution.lisp with two factors, each by its action."
-  (let ((scheme (%scheme operator :two-exponentials (generator-time-dependence generator))) (count 0))
+  (let ((scheme (%scheme operator :two-exponentials (evolution-generator-time-dependence generator))) (count 0))
     (labels ((act (time length state tolerance nodes row)
                (multiple-value-bind (action holds)
                    (%mixed-action generator (loop for node in nodes collect (+ time (* node length))) row)
@@ -180,7 +180,7 @@ generator of channels or none was promised.")
                    (act time length state tolerance '(1/2) '(1)))))
       (%in-parts generator (dense-of state) start times report
                  (lambda (low high state)
-                   (if (eq :smooth (generator-time-dependence generator))
+                   (if (eq :smooth (evolution-generator-time-dependence generator))
                        (let ((whole (- high low)))
                          (%adapted (lambda (time length state) (advance time length state (* 1/10 tolerance (/ length whole))))
                                    4 low high state steps tolerance step-limit))
@@ -200,7 +200,7 @@ generator of channels or none was promised.")
 
 (defgeneric %loss-matrix (generator time)
   (:documentation "The dense matrix K for which GENERATOR at TIME takes S to K S + S K* and terms that act on both sides of S.")
-  (:method ((generator generator) time)
+  (:method ((generator evolution-generator) time)
     "None is known."
     (declare (ignore time))
     (error 'unsupported-generator :operator 'steady-state-by-iteration :generator generator
@@ -208,7 +208,7 @@ generator of channels or none was promised.")
 
 (defmethod %loss-matrix ((generator lindblad-generator) time)
   "-i H less half of the rates times L* L."
-  (%effective-exponent (%lindblad-parts generator nil) (list time) '(1) (generator-dimension generator)))
+  (%effective-exponent (%lindblad-parts generator nil) (list time) '(1) (evolution-generator-dimension generator)))
 
 (defun %loss-inverse (loss)
   "A function that solves K X + X K* - A X = Y for X, about, for K = LOSS, its largest column sum N and A = N / 5000."
@@ -237,7 +237,7 @@ A generator that changes in time is taken as it is at TIME."
     (%check-count 'steady-state-by-iteration 'dimension dimension)
     (%check-count 'steady-state-by-iteration 'limit limit)
     (%check-steady-time 'steady-state-by-iteration generator time)
-    (let* ((size (generator-dimension generator)) (time (or time 0)) (loss (%loss-matrix generator time)) (inverse (%loss-inverse loss))
+    (let* ((size (evolution-generator-dimension generator)) (time (or time 0)) (loss (%loss-matrix generator time)) (inverse (%loss-inverse loss))
            (action (%action generator nil)) (mixed (dense-of (floating (scaled (/ size) (identity-matrix size)))))
            (goal (* tolerance (one-norm loss))))
       (flet ((changed (state) (funcall action time (zero-matrix size size) state)))

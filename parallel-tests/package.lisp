@@ -8,7 +8,6 @@
 
 (defpackage #:cl-oqs/parallel-tests
   (:use #:cl #:cl-oqs #:cl-oqs/parallel #:cl-falsify)
-  (:shadowing-import-from #:cl-oqs #:generator)
   (:import-from #:cl-oqs/tests
                 #:long-loops
                 #:driven-atom

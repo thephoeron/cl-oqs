@@ -30,9 +30,9 @@
           (list (make-gate-goal gate :levels '(1 0)))
           (list (make-gate-goal (identity-operator (make-levels 3))) :leakage-penalty 7)
           (list (make-gate-goal gate :levels '(0 2)) :leakage-penalty 1/2 :jumps (list (cons 1/9 lower)))
-          (list (make-channel-goal (make-channel (list (cons 3/4 gate) (cons 1/4 (pauli-operator :z)))) :levels '(0 1))
+          (list (make-channel-goal (make-quantum-channel (list (cons 3/4 gate) (cons 1/4 (pauli-operator :z)))) :levels '(0 1))
                 :leakage-penalty 1/5 :jumps (list (cons 1/9 lower)))
-          (list (make-channel-goal (make-channel (list (cons 1 (identity-operator (make-levels 3))))))))))
+          (list (make-channel-goal (make-quantum-channel (list (cons 1 (identity-operator (make-levels 3))))))))))
 
 (defun costs (problem pulse &optional gradient)
   "What %COST-OF-SEQUENCE returns for a sliced PULSE."

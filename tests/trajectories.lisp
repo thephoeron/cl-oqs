@@ -94,8 +94,8 @@ of five runs is added."
           (let* ((fine (loop for k to 200 collect (/ k 100)))
                  (populations (evolve-means g #(1 0) fine (list *upper*)))
                  (expected (/ (loop for k from 1 to 200
-                                    sum (+ (* (aref populations k 0) (car (first (generator-jumps g (nth k fine)))))
-                                           (* (aref populations (1- k) 0) (car (first (generator-jumps g (nth (1- k) fine)))))))
+                                    sum (+ (* (aref populations k 0) (car (first (evolution-generator-jumps g (nth k fine)))))
+                                           (* (aref populations (1- k) 0) (car (first (evolution-generator-jumps g (nth (1- k) fine)))))))
                               200)))
             (expect (< (abs (- (aref counts 0) expected)) (* 6 (sqrt (/ (max expected 0.05d0) 600)))))))))))
 

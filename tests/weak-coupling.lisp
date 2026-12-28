@@ -83,8 +83,8 @@
   ;; an oscillator has one gap, so its bath gives the jumps a and a*, and nothing else
   (let* ((space (make-oscillator 4)) (h (number-operator space)) (x (plain-sum 1 (lowering-operator space) 1 (raising-operator space)))
          (g (make-secular-generator h (list (cons x (lambda (w) (if (plusp w) 2 1/3)))))))
-    (expect-equal 2 (length (generator-jumps g)))
-    (expect (generators-equal-p g (make-lindblad-generator h (list (cons 2 (lowering-operator space)) (cons 1/3 (raising-operator space)))) :tolerance 1d-9))))
+    (expect-equal 2 (length (evolution-generator-jumps g)))
+    (expect (evolution-generators-equal-p g (make-lindblad-generator h (list (cons 2 (lowering-operator space)) (cons 1/3 (raising-operator space)))) :tolerance 1d-9))))
 
 (deftest wrong-arguments-of-weak-coupling
     (:suite weak-coupling :claim "Wrong arguments are named")
@@ -103,4 +103,4 @@
       (expect-signals dimension-mismatch (funcall maker h (list (cons #2A((1)) #'abs))))
       (expect-signals negative-rate (funcall maker h (list (cons x (constantly -1))))))
     (expect-signals argument-error (make-secular-generator h '() :tolerance -1))
-    (expect-signals argument-error (generator-matrix (make-bloch-redfield-generator h '()) :now))))
+    (expect-signals argument-error (evolution-generator-matrix (make-bloch-redfield-generator h '()) :now))))

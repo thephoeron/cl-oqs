@@ -3,19 +3,22 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
 the [stable surface](README.md#stable-surface) promises.
 
-## Unreleased
-
-- `tests/tools/lispworks.lisp` runs every test on LispWorks by one command. [The tests](tests/README.md) have a page of their own, with the
-  tools and the two branches that no test reaches on SBCL.
-- Nothing in the library changes.
-
 ## 0.8.0
 
-The interface is settled, and nothing is added. One name changes:
+The interface is settled, and nothing is added to the library. Some names change, most of them because another library that is used
+beside this one exports the same name:
 
 | Old | New | Why |
 | --- | --- | --- |
+| `generator` | `evolution-generator` | SERIES and CL-FALSIFY export `generator` |
+| `generator-action`, `-breakpoints`, `-dimension`, `-exact-p`, `-hamiltonian`, `-jumps`, `-matrix`, `-time-dependence` | `evolution-generator-` and the same endings | They go with the class |
+| `make-generator-from-coefficients`, `generators-equal-p` | `make-evolution-generator-from-coefficients`, `evolution-generators-equal-p` | They go with the class |
+| `channel`, `make-channel` | `quantum-channel`, `make-quantum-channel` | lparallel exports both |
+| `channel-choi`, `-dimension`, `-kraus`, `-matrix` | `quantum-channel-` and the same endings | They go with the class |
 | `pulse-figures` | `photon-pulse-figures` | It is about a pulse of light, and the other names with `pulse` are about pulses that control a system |
+
+`tests/tools/lispworks.lisp` runs every test on LispWorks by one command. [The tests](tests/README.md) have a page of their own, with the
+tools and the two branches that no test reaches on SBCL.
 
 On Clasp, sizes of matrices with entries above 1e154 or below 1e-154 are right now, where Clasp's own `abs` fails.
 

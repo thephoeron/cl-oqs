@@ -8,8 +8,6 @@
 
 (defpackage #:cl-oqs/tests
   (:use #:cl #:cl-oqs #:cl-falsify)
-  ;; cl-falsify has a class of this name, which no test needs
-  (:shadowing-import-from #:cl-oqs #:generator)
   (:export #:all))
 (setf (documentation (find-package '#:cl-oqs/tests) t)
       "The cl-falsify test suite of CL-OQS.")

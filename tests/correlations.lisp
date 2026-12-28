@@ -103,11 +103,11 @@ drive, decays by itself, and Y and Z turn into each other.  In rationals for rat
     (expect (close-p (atom-spectrum 3 1 1/2) (aref (emission-spectrum g *lower* '(1/2) :time 3/2) 0) 1d-12))
     (expect-signals argument-error (emission-spectrum g *lower* '(0)))))
 
-(defclass swinging-generator (generator)
+(defclass swinging-generator (evolution-generator)
   ()
   (:documentation "The diagonal of a state goes to 3/4 and 1/4, and the rest turns for ever."))
 
-(defmethod generator-action ((generator swinging-generator) state &optional (time 0))
+(defmethod evolution-generator-action ((generator swinging-generator) state &optional (time 0))
   "The generator of SWINGING-GENERATOR."
   (declare (ignore time))
   (let ((trace (plain-trace state)))

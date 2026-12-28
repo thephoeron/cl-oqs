@@ -126,7 +126,7 @@ the light to have ended, and nothing checks that."
     (%check-generator 'photon-pulse-figures generator)
     (%check-real 'photon-pulse-figures 'rate rate :least 0)
     (%check-options 'photon-pulse-figures :tolerance tolerance :step-limit step-limit)
-    (let ((operator (floating (%matrix 'photon-pulse-figures 'operator operator :dimension (generator-dimension generator))))
+    (let ((operator (floating (%matrix 'photon-pulse-figures 'operator operator :dimension (evolution-generator-dimension generator))))
           (end (first (%check-times 'photon-pulse-figures (list end) start)))
           (start (%double start)))
       (flet ((figures (count)

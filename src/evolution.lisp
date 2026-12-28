@@ -66,12 +66,12 @@ of the largest jump."
 (defgeneric %hermitian-action (generator)
   (:documentation "A function like that of %ACTION, in floats, for a target of zeros and a state that
 is its own adjoint.")
-  (:method ((generator generator))
+  (:method ((generator evolution-generator))
     "The one for any state."
     (%action generator nil))
   (:method ((generator lindblad-generator))
     "From its parts."
-    (%hermitian-parts-action (%lindblad-parts generator nil) (generator-dimension generator))))
+    (%hermitian-parts-action (%lindblad-parts generator nil) (evolution-generator-dimension generator))))
 
 (defun %derivative (action time-dependence)
   "ACTION, a function of a time, a target and a state, as the integrator calls it, with a clock."
@@ -84,7 +84,7 @@ is its own adjoint.")
 
 (defun %runge-kutta (generator state start times report tolerance step-limit)
   "Call REPORT with the number of each of TIMES and the state then, from STATE at START."
-  (integrate (%derivative (%hermitian-action generator) (generator-time-dependence generator))
+  (integrate (%derivative (%hermitian-action generator) (evolution-generator-time-dependence generator))
              state (cons (%double start) times)
              (lambda (number state)
                (unless (zerop number) (funcall report (1- number) state)))
@@ -122,7 +122,7 @@ is all that a generator needs that doesn't change between breakpoints."
 (defgeneric %rates-hold-p (generator times rows)
   (:documentation "True when each row of weights in ROWS combines the rates of GENERATOR at TIMES into
 rates that aren't negative.")
-  (:method ((generator generator) times rows)
+  (:method ((generator evolution-generator) times rows)
     "A generator that has no jumps promises no channel."
     (declare (ignore times rows))
     t)
@@ -151,7 +151,7 @@ the exponential at the middle instead, because the map of SCHEME wouldn't be a c
                                        (combination (loop for weight in row collect (%double (* weight step)))
                                                     generators))))))
       (if (or (%rates-hold-p generator times rows)
-              (%channel-p map (generator-dimension generator)))
+              (%channel-p map (evolution-generator-dimension generator)))
           (values map nil)
           (values (%step-map generator time step (rest (first *exponential-schemes*))) t)))))
 
@@ -172,7 +172,7 @@ took the exponential at the middle."
 a number of equal steps, or NIL to double their number until doubling it changes no entry by more
 than TOLERANCE."
   (cond (steps (values (%map-in-steps generator low high scheme steps)))
-        ((not (eq :smooth (generator-time-dependence generator)))
+        ((not (eq :smooth (evolution-generator-time-dependence generator)))
          (values (%map-in-steps generator low high scheme 1)))
         (t (loop with last = (%map-in-steps generator low high scheme 4)
                  for count = 8 then (* 2 count)
@@ -201,9 +201,9 @@ than TOLERANCE."
 
 (defun %by-exponentials (generator state start times report scheme steps tolerance step-limit)
   "Call REPORT with the number of each of TIMES and the state then, from STATE at START."
-  (let* ((size (generator-dimension generator))
+  (let* ((size (evolution-generator-dimension generator))
          (column (reshaped state (* size size) 1))
-         (constant (eq :constant (generator-time-dependence generator)))
+         (constant (eq :constant (evolution-generator-time-dependence generator)))
          (last-length nil)
          (map nil)
          (now (%double start)))
@@ -237,9 +237,9 @@ step of order 4 wouldn't be a channel, because a rate changes fast, it is one of
     (%check-generator 'evolution-matrix generator)
     (%check-options 'evolution-matrix :tolerance tolerance :steps steps :step-limit step-limit)
     (let ((times (%check-times 'evolution-matrix (list end) start))
-          (scheme (%scheme 'evolution-matrix method (generator-time-dependence generator))))
+          (scheme (%scheme 'evolution-matrix method (evolution-generator-time-dependence generator))))
       (array-of (if (= start end)
-                    (identity-matrix (expt (generator-dimension generator) 2))
+                    (identity-matrix (expt (evolution-generator-dimension generator) 2))
                     (%total-map generator (%double start) (first times) scheme steps tolerance step-limit))))))
 
 ;;; ------------------------------------------------------------------
@@ -257,7 +257,7 @@ any STATE."
         ((and (member method '(:kraus :second-order-kraus)) (member operator '(evolve evolve-means)))
          (%by-kraus-steps operator generator state start times report (if (eq method :kraus) 4 2) steps tolerance step-limit))
         (t (%by-exponentials generator state start times report
-                             (%scheme operator method (generator-time-dependence generator))
+                             (%scheme operator method (evolution-generator-time-dependence generator))
                              steps tolerance step-limit))))
 
 (defun %follow (operator generator state times report start method steps tolerance step-limit)
@@ -265,7 +265,7 @@ any STATE."
   (%check-generator operator generator)
   (%check-options operator :tolerance tolerance :steps steps :step-limit step-limit)
   (%propagate operator generator
-              (floating (%state-matrix operator 'state state :dimension (generator-dimension generator)))
+              (floating (%state-matrix operator 'state state :dimension (evolution-generator-dimension generator)))
               start (%check-times operator times start) report method steps tolerance step-limit))
 
 (defun evolve (generator state times &key (start 0) (method :runge-kutta) steps (tolerance 1d-8)
@@ -319,7 +319,7 @@ kept, so this takes less memory than EVOLVE."
   (without-underflow
     (%check-generator 'evolve-means generator)
     (%check-list 'evolve-means 'times times)
-    (let* ((observables (%check-observables 'evolve-means observables (generator-dimension generator)))
+    (let* ((observables (%check-observables 'evolve-means observables (evolution-generator-dimension generator)))
            (means (make-array (list (length times) (length observables)) :initial-element 0d0)))
       (%follow 'evolve-means generator state times
                (lambda (number state) (%set-means means number observables state))
@@ -358,14 +358,14 @@ found, it signals NO-STEADY-STATE.  A generator that changes in time has a stead
 (defun %check-steady-time (operator generator time)
   "Refuse a TIME that isn't a real, and none for a GENERATOR that depends on it."
   (when time (%check-real operator 'time time))
-  (unless (or time (eq :constant (generator-time-dependence generator)))
+  (unless (or time (eq :constant (evolution-generator-time-dependence generator)))
     (%refuse operator 'time time "a time, since the generator depends on it")))
 
 (defun %steady-state (operator generator time tolerance)
   "What STEADY-STATE returns, with its errors in the name of OPERATOR."
   (%check-steady-time operator generator time)
-  (let* ((size (generator-dimension generator))
-         (matrix (%superoperator generator (or time 0) (generator-exact-p generator)))
+  (let* ((size (evolution-generator-dimension generator))
+         (matrix (%superoperator generator (or time 0) (evolution-generator-exact-p generator)))
          (factors (if tolerance (factorise matrix :tolerance tolerance) (factorise matrix)))
          (nulls (null-vectors factors))
          (kept (factorisation-smallest-kept factors))

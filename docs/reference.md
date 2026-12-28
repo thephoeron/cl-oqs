@@ -601,61 +601,61 @@ double-float, or a rational number when both are rational.
 
 ## Generators
 
-### Class `generator`
+### Class `evolution-generator`
 
 ```text
 A linear map on states that says how they change in time.  A new kind of
-generator is a subclass with a method on GENERATOR-ACTION.
+generator is a subclass with a method on EVOLUTION-GENERATOR-ACTION.
 ```
 
-### Generic function `generator-dimension`
+### Generic function `evolution-generator-dimension`
 
 ```text
-generator-dimension sb-pcl::object
+evolution-generator-dimension sb-pcl::object
 
 The dimension of the space.
 ```
 
-### Generic function `generator-time-dependence`
+### Generic function `evolution-generator-time-dependence`
 
 ```text
-generator-time-dependence sb-pcl::object
+evolution-generator-time-dependence sb-pcl::object
 
 :CONSTANT, :PIECEWISE-CONSTANT, when it changes only at
 the breakpoints, or :SMOOTH.
 ```
 
-### Function `generator-breakpoints`
+### Function `evolution-generator-breakpoints`
 
 ```text
-generator-breakpoints generator
+evolution-generator-breakpoints generator
 
 A fresh list of the times at which GENERATOR may jump or have a kink, in rising order.
 ```
 
-### Generic function `generator-action`
+### Generic function `evolution-generator-action`
 
 ```text
-generator-action generator state &optional time
+evolution-generator-action generator state &optional time
 
 What GENERATOR gives for STATE at TIME: a fresh array.  STATE is a
 two-dimensional array and needn't be a density matrix.  A method on a new kind of generator
 gets an array and a real number, has to be linear in STATE, and changes nothing.
 ```
 
-### Generic function `generator-matrix`
+### Generic function `evolution-generator-matrix`
 
 ```text
-generator-matrix generator &optional time
+evolution-generator-matrix generator &optional time
 
 The matrix of GENERATOR at TIME, as a fresh array.  It acts on the entries of a
 state in row-major order, and has as many rows as there are.
 ```
 
-### Generic function `generator-exact-p`
+### Generic function `evolution-generator-exact-p`
 
 ```text
-generator-exact-p generator
+evolution-generator-exact-p generator
 
 True when GENERATOR is computed in rationals on rational states.
 ```
@@ -685,10 +685,10 @@ only called at times in between.
 Signals NOT-HERMITIAN, NEGATIVE-RATE, DIMENSION-MISMATCH or ARGUMENT-ERROR.
 ```
 
-### Function `make-generator-from-coefficients`
+### Function `make-evolution-generator-from-coefficients`
 
 ```text
-make-generator-from-coefficients hamiltonian coefficients operators
+make-evolution-generator-from-coefficients hamiltonian coefficients operators
 
 The Lindblad generator with HAMILTONIAN, as in MAKE-LINDBLAD-GENERATOR, and the rest
 sum of A[i, j] (F_i S F_j* - (F_j* F_i S + S F_j* F_i) / 2) on a state S, where A is the Hermitian
@@ -698,27 +698,27 @@ otherwise.  Its jumps come from A = sum of D V V*: each has the rate D and the o
 sum of V_i F_i.  They are rational when all of the input is.
 ```
 
-### Function `generator-hamiltonian`
+### Function `evolution-generator-hamiltonian`
 
 ```text
-generator-hamiltonian generator &optional (time 0)
+evolution-generator-hamiltonian generator &optional (time 0)
 
 The Hamiltonian of the Lindblad GENERATOR at TIME, as a fresh array.
 ```
 
-### Function `generator-jumps`
+### Function `evolution-generator-jumps`
 
 ```text
-generator-jumps generator &optional (time 0)
+evolution-generator-jumps generator &optional (time 0)
 
 The jumps of the Lindblad GENERATOR at TIME, in the order in which they were given: a fresh list
 of conses (RATE . OPERATOR) of a real number and a fresh array.
 ```
 
-### Function `generators-equal-p`
+### Function `evolution-generators-equal-p`
 
 ```text
-generators-equal-p a b &key (time 0) (tolerance 1.0d-12)
+evolution-generators-equal-p a b &key (time 0) (tolerance 1.0d-12)
 
 True when the generators A and B do the same to every state at TIME.  Their Hamiltonians and
 jumps may still differ, since one generator can be split into them in many ways.  In floats the
@@ -1191,16 +1191,16 @@ them apart for certain.  For vectors it is the square of the absolute value of t
 
 ## Channels
 
-### Class `channel`
+### Class `quantum-channel`
 
 ```text
 A completely positive map on states.
 ```
 
-### Generic function `channel-dimension`
+### Generic function `quantum-channel-dimension`
 
 ```text
-channel-dimension sb-pcl::object
+quantum-channel-dimension sb-pcl::object
 
 The dimension of the space.
 ```
@@ -1215,38 +1215,38 @@ arguments are those of EVOLUTION-MATRIX.  Runge-Kutta steps aren't offered, sinc
 set of channels.
 ```
 
-### Function `make-channel`
+### Function `make-quantum-channel`
 
 ```text
-make-channel kraus
+make-quantum-channel kraus
 
 The channel S -> sum of W K S K* for KRAUS, a list of conses (W . K) of a real number that isn't
 negative and a square array.  It is exact when all of them are rational.  Nothing checks that the sum of
 W K* K is 1: when it is less, the rest is lost.
 ```
 
-### Function `channel-matrix`
+### Function `quantum-channel-matrix`
 
 ```text
-channel-matrix channel
+quantum-channel-matrix channel
 
 The matrix of CHANNEL on states, a fresh array.  It acts on the entries of a state in row-major
 order.
 ```
 
-### Function `channel-choi`
+### Function `quantum-channel-choi`
 
 ```text
-channel-choi channel
+quantum-channel-choi channel
 
 The Choi matrix of CHANNEL, a fresh array: the sum over I and J of E(|I><J|) (x) |I><J|, for E the
 channel.  Its trace is the dimension when nothing is lost.
 ```
 
-### Function `channel-kraus`
+### Function `quantum-channel-kraus`
 
 ```text
-channel-kraus channel
+quantum-channel-kraus channel
 
 Weighted Kraus matrices of CHANNEL: a fresh list of conses (W . K) of a positive number and an array,
 with CHANNEL the map S -> sum of W K S K*.  There are as few as possible, and rational ones for an exact

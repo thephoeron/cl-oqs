@@ -8,7 +8,6 @@
 
 (defpackage #:cl-oqs/blackfire-tests
   (:use #:cl #:cl-falsify)
-  (:shadowing-import-from #:cl-oqs #:generator)
   (:import-from #:cl-oqs/tests
                 #:plain-product #:plain-adjoint #:plain-identity #:plain-kronecker #:plain-sum
                 #:drawn-channel #:drawn-hermitian #:drawn-array #:mapped #:same-p #:exact-number-p #:*seeds*)

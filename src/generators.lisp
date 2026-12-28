@@ -6,7 +6,7 @@
 
 ;;;; Generators: what a state changes by in a moment of time.
 ;;;;
-;;;; A GENERATOR is any linear map on states, which may change in time (ROADMAP.md, D2).
+;;;; An EVOLUTION-GENERATOR is any linear map on states, which may change in time (ROADMAP.md, D2).
 ;;;; Evolution, steady states and correlations need no more.  A LINDBLAD-GENERATOR has a
 ;;;; Hamiltonian H and jumps, each a rate R and an operator L, and takes the state S to
 ;;;;
@@ -23,28 +23,28 @@
 ;;; ------------------------------------------------------------------
 ;;; Any generator
 
-(defclass generator ()
-  ((dimension :initarg :dimension :reader generator-dimension
+(defclass evolution-generator ()
+  ((dimension :initarg :dimension :reader evolution-generator-dimension
               :documentation "The dimension of the space.")
-   (time-dependence :initarg :time-dependence :initform :constant :reader generator-time-dependence
+   (time-dependence :initarg :time-dependence :initform :constant :reader evolution-generator-time-dependence
                     :documentation ":CONSTANT, :PIECEWISE-CONSTANT, when it changes only at
 the breakpoints, or :SMOOTH.")
    (breakpoints :initarg :breakpoints :initform '() :reader %breakpoints
                 :documentation "The times, in rising order, at which it may jump or have a
 kink.  Each solver ends a step there."))
   (:documentation "A linear map on states that says how they change in time.  A new kind of
-generator is a subclass with a method on GENERATOR-ACTION."))
+generator is a subclass with a method on EVOLUTION-GENERATOR-ACTION."))
 
-(defun generator-breakpoints (generator)
+(defun evolution-generator-breakpoints (generator)
   "A fresh list of the times at which GENERATOR may jump or have a kink, in rising order."
   (copy-list (%breakpoints generator)))
 
-(defgeneric generator-action (generator state &optional time)
+(defgeneric evolution-generator-action (generator state &optional time)
   (:documentation "What GENERATOR gives for STATE at TIME: a fresh array.  STATE is a
 two-dimensional array and needn't be a density matrix.  A method on a new kind of generator
 gets an array and a real number, has to be linear in STATE, and changes nothing."))
 
-(defgeneric generator-matrix (generator &optional time)
+(defgeneric evolution-generator-matrix (generator &optional time)
   (:documentation "The matrix of GENERATOR at TIME, as a fresh array.  It acts on the entries of a
 state in row-major order, and has as many rows as there are."))
 
@@ -52,18 +52,18 @@ state in row-major order, and has as many rows as there are."))
   (:documentation "A function of a time, a target and a state, dense matrices in rationals when
 EXACT is true and in floats otherwise.  It adds the action on the state to the target, and
 returns the target.  It may keep work space, so only one thread can use it.")
-  (:method ((generator generator) exact)
-    "By GENERATOR-ACTION, through ordinary arrays."
+  (:method ((generator evolution-generator) exact)
+    "By EVOLUTION-GENERATOR-ACTION, through ordinary arrays."
     (lambda (time target state)
-      (let ((action (matrix-of (generator-action generator (array-of state) time)
-                               :operator 'generator-action)))
+      (let ((action (matrix-of (evolution-generator-action generator (array-of state) time)
+                               :operator 'evolution-generator-action)))
         (add-scaled target 1 (if exact action (floating action)))))))
 
 (defgeneric %superoperator (generator time exact)
-  (:documentation "GENERATOR-MATRIX as a dense matrix, in rationals when EXACT is true.")
-  (:method ((generator generator) time exact)
+  (:documentation "EVOLUTION-GENERATOR-MATRIX as a dense matrix, in rationals when EXACT is true.")
+  (:method ((generator evolution-generator) time exact)
     "Column by column, by the action on each matrix with a single 1."
-    (let* ((size (generator-dimension generator))
+    (let* ((size (evolution-generator-dimension generator))
            (entries (* size size))
            (action (%action generator exact))
            (result (zero-matrix entries entries exact)))
@@ -73,15 +73,15 @@ returns the target.  It may keep work space, so only one thread can use it.")
           (add-product result 1 (reshaped image entries 1)
                        (transposed (unit-column entries place exact))))))))
 
-(defgeneric generator-exact-p (generator)
+(defgeneric evolution-generator-exact-p (generator)
   (:documentation "True when GENERATOR is computed in rationals on rational states.")
-  (:method ((generator generator))
+  (:method ((generator evolution-generator))
     "False, unless a kind of generator says otherwise."
     nil))
 
 (defun %check-generator (operator value)
   "VALUE, a generator.  Anything else is an ARGUMENT-ERROR."
-  (if (typep value 'generator) value (%refuse operator 'generator value "a generator")))
+  (if (typep value 'evolution-generator) value (%refuse operator 'generator value "a generator")))
 
 (defun %check-lindblad (operator value)
   "VALUE, a generator in Lindblad form.  Another generator is an UNSUPPORTED-GENERATOR."
@@ -91,16 +91,16 @@ returns the target.  It may keep work space, so only one thread can use it.")
                                   :reason "it isn't in Lindblad form, with a Hamiltonian and jumps"))
   value)
 
-(defmethod print-object ((generator generator) stream)
+(defmethod print-object ((generator evolution-generator) stream)
   "The class, the dimension and how GENERATOR changes in time."
   (print-unreadable-object (generator stream :type t)
     (format stream "of dimension ~D, ~(~A~)"
-            (generator-dimension generator) (generator-time-dependence generator))))
+            (evolution-generator-dimension generator) (evolution-generator-time-dependence generator))))
 
 ;;; ------------------------------------------------------------------
 ;;; Generators in Lindblad form
 
-(defclass lindblad-generator (generator)
+(defclass lindblad-generator (evolution-generator)
   ((terms :initarg :terms :reader %terms
           :documentation "The terms of the Hamiltonian, conses (COEFFICIENT . MATRIX) of a real
 number or a function of time, and a sparse Hermitian matrix.")
@@ -204,14 +204,14 @@ Signals NOT-HERMITIAN, NEGATIVE-RATE, DIMENSION-MISMATCH or ARGUMENT-ERROR."
                                               (piecewise-constant :piecewise-constant)
                                               (t :smooth)))))))
 
-(defmethod generator-exact-p ((generator lindblad-generator))
+(defmethod evolution-generator-exact-p ((generator lindblad-generator))
   "True when every operator, coefficient and rate is rational, and none depends on time."
   (loop for (weight . matrix) in (append (%terms generator) (%jumps generator))
         always (and (rationalp weight) (exact-p matrix))))
 
 (defun %make-parts (generator exact)
   "The LINDBLAD-PARTS of GENERATOR, in rationals when EXACT is true."
-  (let ((size (generator-dimension generator)) (constant '()) (varying '()) (jumps '()))
+  (let ((size (evolution-generator-dimension generator)) (constant '()) (varying '()) (jumps '()))
     (flet ((kind (matrix) (if exact matrix (floating matrix)))
            (part (weight factor matrix)
              ;; FACTOR times WEIGHT times MATRIX, a part of G
@@ -270,12 +270,12 @@ WORK as work space."
 
 (defmethod %action ((generator lindblad-generator) exact)
   "From its parts."
-  (%parts-action (%lindblad-parts generator exact) (generator-dimension generator) exact))
+  (%parts-action (%lindblad-parts generator exact) (evolution-generator-dimension generator) exact))
 
 (defmethod %superoperator ((generator lindblad-generator) time exact)
   "By Kronecker products."
   (let* ((parts (%lindblad-parts generator exact))
-         (size (generator-dimension generator))
+         (size (evolution-generator-dimension generator))
          (one (identity-matrix size exact))
          (target (zero-matrix (* size size) (* size size) exact)))
     (flet ((effective (scale matrix)
@@ -288,51 +288,51 @@ WORK as work space."
           do (add-kronecker target (%rate-at rate time) operator (conjugated operator)))
     target))
 
-(defmethod generator-action ((generator lindblad-generator) state &optional (time 0))
+(defmethod evolution-generator-action ((generator lindblad-generator) state &optional (time 0))
   "In rationals when GENERATOR and STATE are, and in floats otherwise."
   (without-underflow
-    (let* ((size (generator-dimension generator))
-           (state (%matrix 'generator-action 'state state :dimension size))
-           (exact (and (exact-p state) (generator-exact-p generator))))
-      (%check-real 'generator-action 'time time)
+    (let* ((size (evolution-generator-dimension generator))
+           (state (%matrix 'evolution-generator-action 'state state :dimension size))
+           (exact (and (exact-p state) (evolution-generator-exact-p generator))))
+      (%check-real 'evolution-generator-action 'time time)
       (array-of (funcall (%action generator exact) time (zero-matrix size size exact)
                          (if exact state (floating state)))))))
 
-(defmethod generator-matrix ((generator generator) &optional (time 0))
+(defmethod evolution-generator-matrix ((generator evolution-generator) &optional (time 0))
   "In rationals when GENERATOR is, and in floats otherwise."
   (without-underflow
-    (%check-real 'generator-matrix 'time time)
-    (array-of (%superoperator generator time (generator-exact-p generator)))))
+    (%check-real 'evolution-generator-matrix 'time time)
+    (array-of (%superoperator generator time (evolution-generator-exact-p generator)))))
 
-(defun generator-hamiltonian (generator &optional (time 0))
+(defun evolution-generator-hamiltonian (generator &optional (time 0))
   "The Hamiltonian of the Lindblad GENERATOR at TIME, as a fresh array."
   (without-underflow
-    (%check-lindblad 'generator-hamiltonian generator)
-    (%check-real 'generator-hamiltonian 'time time)
-    (let ((size (generator-dimension generator)) (terms (%terms generator)))
+    (%check-lindblad 'evolution-generator-hamiltonian generator)
+    (%check-real 'evolution-generator-hamiltonian 'time time)
+    (let ((size (evolution-generator-dimension generator)) (terms (%terms generator)))
       (array-of (combination (cons 1 (loop for (weight) in terms collect (%coefficient-at weight time)))
                              (cons (zero-matrix size size t) (mapcar #'cdr terms)))))))
 
-(defun generator-jumps (generator &optional (time 0))
+(defun evolution-generator-jumps (generator &optional (time 0))
   "The jumps of the Lindblad GENERATOR at TIME, in the order in which they were given: a fresh list
 of conses (RATE . OPERATOR) of a real number and a fresh array."
-  (%check-lindblad 'generator-jumps generator)
-  (%check-real 'generator-jumps 'time time)
+  (%check-lindblad 'evolution-generator-jumps generator)
+  (%check-real 'evolution-generator-jumps 'time time)
   (loop for (rate . matrix) in (%jumps generator)
         collect (cons (%rate-at rate time) (array-of matrix))))
 
-(defun generators-equal-p (a b &key (time 0) (tolerance 1d-12))
+(defun evolution-generators-equal-p (a b &key (time 0) (tolerance 1d-12))
   "True when the generators A and B do the same to every state at TIME.  Their Hamiltonians and
 jumps may still differ, since one generator can be split into them in many ways.  In floats the
 largest difference between their matrices may be TOLERANCE times the largest entry; when both are
 exact there may be none."
   (without-underflow
-    (%check-generator 'generators-equal-p a)
-    (%check-generator 'generators-equal-p b)
-    (%check-real 'generators-equal-p 'time time)
-    (%check-real 'generators-equal-p 'tolerance tolerance :least 0)
-    (and (= (generator-dimension a) (generator-dimension b))
-         (let* ((exact (and (generator-exact-p a) (generator-exact-p b)))
+    (%check-generator 'evolution-generators-equal-p a)
+    (%check-generator 'evolution-generators-equal-p b)
+    (%check-real 'evolution-generators-equal-p 'time time)
+    (%check-real 'evolution-generators-equal-p 'tolerance tolerance :least 0)
+    (and (= (evolution-generator-dimension a) (evolution-generator-dimension b))
+         (let* ((exact (and (evolution-generator-exact-p a) (evolution-generator-exact-p b)))
                 (first (%superoperator a time exact))
                 (second (%superoperator b time exact))
                 (difference (largest-entry (combination '(1 -1) (list first second)))))
@@ -348,7 +348,7 @@ exact there may be none."
         for trace = (matrix-trace matrix)
         for limit = (if (exact-p matrix) 0 (* *hermitian-tolerance* (largest-entry matrix)))
         when (> (abs trace) limit)
-          do (error 'not-traceless :operator 'make-generator-from-coefficients :index index :trace trace)))
+          do (error 'not-traceless :operator 'make-evolution-generator-from-coefficients :index index :trace trace)))
 
 (defun %check-independent (arrays operators)
   "Signal ARGUMENT-ERROR, with ARRAYS as the value, unless the matrices OPERATORS are linearly
@@ -360,9 +360,9 @@ independent: when the matrix of their inner products has full rank."
                    for j from 0
                    do (setf (aref gram i j) (inner-product a b))))
     (unless (= (length operators) (factorisation-rank (factorise (matrix-of gram))))
-      (%refuse 'make-generator-from-coefficients 'operators arrays "a list of linearly independent arrays"))))
+      (%refuse 'make-evolution-generator-from-coefficients 'operators arrays "a list of linearly independent arrays"))))
 
-(defun make-generator-from-coefficients (hamiltonian coefficients operators)
+(defun make-evolution-generator-from-coefficients (hamiltonian coefficients operators)
   "The Lindblad generator with HAMILTONIAN, as in MAKE-LINDBLAD-GENERATOR, and the rest
 sum of A[i, j] (F_i S F_j* - (F_j* F_i S + S F_j* F_i) / 2) on a state S, where A is the Hermitian
 array COEFFICIENTS and F_i the members of the list OPERATORS, linearly independent arrays of trace 0.
@@ -370,20 +370,20 @@ It is a generator of channels exactly when A has no negative eigenvalue, and sig
 otherwise.  Its jumps come from A = sum of D V V*: each has the rate D and the operator
 sum of V_i F_i.  They are rational when all of the input is."
   (without-underflow
-    (%check-list 'make-generator-from-coefficients 'operators operators)
+    (%check-list 'make-evolution-generator-from-coefficients 'operators operators)
     (unless operators
-      (%refuse 'make-generator-from-coefficients 'operators operators "a list of at least one array"))
+      (%refuse 'make-evolution-generator-from-coefficients 'operators operators "a list of at least one array"))
     (let* ((matrices (loop for array in operators
-                           collect (%square-matrix 'make-generator-from-coefficients 'operators array)))
+                           collect (%square-matrix 'make-evolution-generator-from-coefficients 'operators array)))
            (exact (every #'exact-p matrices))
            (matrices (if exact matrices (mapcar #'floating matrices)))
            (size (matrix-rows (first matrices)))
-           (a (%check-hermitian 'make-generator-from-coefficients
-                                (%matrix 'make-generator-from-coefficients 'coefficients coefficients
+           (a (%check-hermitian 'make-evolution-generator-from-coefficients
+                                (%matrix 'make-evolution-generator-from-coefficients 'coefficients coefficients
                                          :dimension (length operators)))))
       (dolist (matrix matrices)
         (unless (= size (matrix-rows matrix))
-          (error 'dimension-mismatch :operator 'make-generator-from-coefficients
+          (error 'dimension-mismatch :operator 'make-evolution-generator-from-coefficients
                                      :expected (list size size)
                                      :actual (list (matrix-rows matrix) (matrix-rows matrix)))))
       (%check-traceless matrices)
@@ -392,5 +392,5 @@ sum of V_i F_i.  They are rational when all of the input is."
        hamiltonian
        (loop for (rate . column) in (ldl a)
              do (when (minusp rate)
-                  (error 'not-positive :operator 'make-generator-from-coefficients :weight rate))
+                  (error 'not-positive :operator 'make-evolution-generator-from-coefficients :weight rate))
              collect (cons rate (array-of (combination (coerce (%column-vector column) 'list) matrices))))))))

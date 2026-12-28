@@ -278,19 +278,19 @@ nothing outside this package sees.  Internal to the library.")
            #:operator-adjoint
            #:expectation
            ;; generators
-           #:generator
-           #:generator-dimension
-           #:generator-time-dependence
-           #:generator-breakpoints
-           #:generator-action
-           #:generator-matrix
-           #:generator-exact-p
+           #:evolution-generator
+           #:evolution-generator-dimension
+           #:evolution-generator-time-dependence
+           #:evolution-generator-breakpoints
+           #:evolution-generator-action
+           #:evolution-generator-matrix
+           #:evolution-generator-exact-p
            #:lindblad-generator
            #:make-lindblad-generator
-           #:make-generator-from-coefficients
-           #:generator-hamiltonian
-           #:generator-jumps
-           #:generators-equal-p
+           #:make-evolution-generator-from-coefficients
+           #:evolution-generator-hamiltonian
+           #:evolution-generator-jumps
+           #:evolution-generators-equal-p
            ;; generators of weak coupling to baths
            #:bloch-redfield-generator
            #:make-bloch-redfield-generator
@@ -339,13 +339,13 @@ nothing outside this package sees.  Internal to the library.")
            #:trace-distance
            #:state-fidelity
            ;; channels
-           #:channel
-           #:channel-dimension
+           #:quantum-channel
+           #:quantum-channel-dimension
            #:evolution-channel
-           #:make-channel
-           #:channel-matrix
-           #:channel-choi
-           #:channel-kraus
+           #:make-quantum-channel
+           #:quantum-channel-matrix
+           #:quantum-channel-choi
+           #:quantum-channel-kraus
            #:apply-channel
            #:compose-channels
            #:process-fidelity

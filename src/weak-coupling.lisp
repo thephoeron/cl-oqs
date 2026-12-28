@@ -26,7 +26,7 @@
 
 (in-package #:cl-oqs)
 
-(defclass bloch-redfield-generator (generator)
+(defclass bloch-redfield-generator (evolution-generator)
   ((hamiltonian :initarg :hamiltonian :reader %constant-hamiltonian :documentation "The Hamiltonian, a sparse float matrix.")
    (couplings :initarg :couplings :reader %couplings
               :documentation "For each coupling a cons of the matrices A and Q of the head of this file, in the basis of the
@@ -88,7 +88,7 @@ MAKE-SECULAR-GENERATOR makes from the same arguments."
 
 (defmethod %action ((generator bloch-redfield-generator) exact)
   "The four terms, as P S + S P* + the sum of Q S A and A S Q*, with P = -i H - A Q."
-  (when exact (%refuse 'generator-action 'generator generator "a generator that is in rationals"))
+  (when exact (%refuse 'evolution-generator-action 'generator generator "a generator that is in rationals"))
   (let ((left (floating (scaled #C(0 -1) (%constant-hamiltonian generator)))))
     (setf left (dense-of left))
     (loop for (a . q) in (%couplings generator) do (add-product left -1 a q))

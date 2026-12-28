@@ -162,7 +162,7 @@ Settled since, on 2026-12-27:
 
 ### F2.1 The generator classes
 
-- A class `generator` for anything that acts on states linearly, and under it
+- A class `evolution-generator` for anything that acts on states linearly, and under it
   `lindblad-generator` (D2).
 - For the second, a Hamiltonian, constant or with coefficients that depend on time, and a
   list of jumps, each a rate and an operator.
@@ -485,7 +485,7 @@ below don't repeat that.
 ### F17.1 Bloch–Redfield generators
 
 - A generator from a constant Hamiltonian, a coupling operator and the spectrum
-  of the bath, as another subclass of `generator` (D2).
+  of the bath, as another subclass of `evolution-generator` (D2).
 - Refuse trajectories and exact channels for it, each with its own condition.
 - Test pure dephasing against its exact solution.
 

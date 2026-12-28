@@ -87,11 +87,11 @@
              (expect (< (apart (steady-state generator) state) 1d-8))
              (expect (close-p 1 (plain-trace state) 1d-13))
              (expect (< 1 count 150))
-             (let ((change (generator-action generator state)))
+             (let ((change (evolution-generator-action generator state)))
                (expect (close-p rate (sqrt (loop for i below (array-total-size change) sum (expt (abs (row-major-aref change i)) 2))) 1d-12)))))
   ;; a rate that is far from 0 is reported as it is
   (multiple-value-bind (state rate) (steady-state-by-iteration (fed-cavity 9) :tolerance 1d-2 :dimension 1)
-    (let ((change (generator-action (fed-cavity 9) state)))
+    (let ((change (evolution-generator-action (fed-cavity 9) state)))
       (expect (< 1d-7 rate))
       (expect (close-p rate (sqrt (loop for i below (array-total-size change) sum (expt (abs (row-major-aref change i)) 2))) 1d-12))))
   ;; at one time of a generator that changes
