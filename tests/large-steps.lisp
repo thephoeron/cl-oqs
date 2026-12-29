@@ -86,7 +86,7 @@
         do (multiple-value-bind (state rate count) (steady-state-by-iteration generator)
              (expect (< (apart (steady-state generator) state) 1d-8))
              (expect (close-p 1 (plain-trace state) 1d-13))
-             (expect (< 1 count 150))
+             (expect (<= 1 count 150))
              (let ((change (evolution-generator-action generator state)))
                (expect (close-p rate (sqrt (loop for i below (array-total-size change) sum (expt (abs (row-major-aref change i)) 2))) 1d-12)))))
   ;; a rate that is far from 0 is reported as it is
@@ -99,12 +99,37 @@
     (expect (< (apart (steady-state g :time 1) (steady-state-by-iteration g :time 1)) 1d-8))
     (expect-signals argument-error (steady-state-by-iteration g))))
 
+(deftest two-ways-to-iterate
+    (:suite large-steps :claim "Both ways of the iteration lead to one state, and the one with factors is taken when they fit into the memory that is promised")
+  (dolist (generator (list (fed-cavity 12) (cl-oqs/benchmark::driven-oscillator 14) (cl-oqs/benchmark::jaynes-cummings 5)))
+    (let* ((d (evolution-generator-dimension generator)) (loss (cl-oqs::%loss-matrix generator 0)) (action (cl-oqs::%action generator nil))
+           (goal (* 1d-11 (cl-oqs/matrices:one-norm loss))))
+      (flet ((by-factors (dimension) (cl-oqs::%iterate-from-factors generator 0 goal dimension 5000)))
+        (multiple-value-bind (state count) (by-factors 100)
+          (multiple-value-bind (other others) (cl-oqs::%iterate-from-losses generator loss (lambda (state) (funcall action 0 (cl-oqs/matrices:zero-like state) state)) goal 100 5000)
+            (expect (< (apart (back state) (back other)) 1d-9))
+            (expect (< 1 count (min 15 others))))
+          (expect (< (apart (back state) (steady-state generator)) 1d-9))
+          (expect-equal count (nth-value 2 (steady-state-by-iteration generator :tolerance 1d-11))))
+        ;; the way to the matrix of the generator needs more than 20 states
+        (expect-equal nil (by-factors 20))
+        (expect (< 15 (nth-value 2 (steady-state-by-iteration generator :tolerance 1d-11 :dimension 20)))))
+      (expect-equal (* d d) (array-total-size (steady-state-by-iteration generator)))))
+  ;; with two steady states there are no factors, or bad ones, and any of the states will do
+  (multiple-value-bind (state rate) (steady-state-by-iteration (make-lindblad-generator (plain-sum 0.3d0 (pauli-operator :z)) (list (cons 1 (pauli-operator :z)))))
+    (expect (close-p 1 (plain-trace state) 1d-13))
+    (expect (< rate 1d-9))))
+
 (deftest iterations-that-fail
     (:suite large-steps :claim "An iteration that isn't done says how far it came, and steps have a limit")
   (handler-case (progn (steady-state-by-iteration (fed-cavity 12) :limit 5 :dimension 3) (expect nil))
     (not-converged (condition)
       (expect (> (not-converged-residual condition) (not-converged-tolerance condition)))
       (expect (<= 5 (not-converged-steps condition) 9))))
+  ;; the applications of both ways are counted
+  (handler-case (progn (steady-state-by-iteration (cl-oqs/benchmark::driven-oscillator 14) :limit 3) (expect nil))
+    (not-converged (condition) (expect (<= 5 (not-converged-steps condition) 8))))
+  (expect-signals not-converged (steady-state-by-iteration (fed-cavity 12) :limit 1))
   (dolist (method *large-methods*)
     (expect-signals step-limit-reached (evolve (pulsed-atom) #(1 0) '(2) :method method :tolerance 1d-12 :step-limit 3)))
   (loop for (name . options) in '((tolerance :tolerance 0) (dimension :dimension 0) (limit :limit 1/2))

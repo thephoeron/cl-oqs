@@ -139,7 +139,15 @@
 ("factors have no limit" "src/sparse.lisp"
  "(when (> (+ (max lower upper) size) room) (return nil))" "(setf room (max room (+ (max lower upper) size)))" sparse)
 ("small numbers stay in the factors" "src/sparse.lisp"
- "(max cut (* drop (abs (aref values n))))" "0d0" sparse)
+ "(setf cut (* drop largest))" "(setf cut (* 0 drop largest))" sparse)
+("a row that waits isn't taken in need" "src/sparse.lisp"
+ "(<= largest (* 1d-13 size))" "(<= largest (* 0 size))" sparse)
+("a traced map has the trace in every row" "src/sparse.lisp"
+ "(aref columns (+ kept i)) (* i (1+ d))" "(aref columns (+ kept i)) 0" sparse)
+("an approximate inverse has no limit" "src/sparse.lisp"
+ ":drop (float drop 1d0) :most most" ":drop (float drop 1d0)" sparse large-steps)
+("an approximate inverse is exact" "src/sparse.lisp"
+ ":drop (float drop 1d0) :most" ":drop (* 0 (float drop 1d0)) :most" sparse large-steps)
 ("L isn't divided by the pivot" "src/sparse.lisp"
  "(aref lower-values lower) (/ value pivot)" "(aref lower-values lower) value" sparse)
 ("a solution stays in the order of the pivots" "src/sparse.lisp"
@@ -478,6 +486,12 @@
  "(incf count size)
              (let ((norm (frobenius-norm state)))" "(incf count)
              (let ((norm (frobenius-norm state)))" contract)
+("a round of an iteration goes on for nothing" "src/krylov.lisp"
+ "(when (>= (* square enough enough) 1)" "(when nil" contract)
+("a round of an iteration ends too soon" "src/krylov.lisp"
+ "(/ (* tolerance whole) 2 norm)" "(/ (* 100 tolerance whole) 2 norm)" contract)
+("a round doesn't know the limit" "src/krylov.lisp"
+ "(min dimension (- limit count))" "dimension" contract large-steps)
 ("a limit of applications that is never reached" "src/krylov.lisp"
  "(when (>= count limit) (return (values nil nil)))" "" contract)
 ("rotations without the phase" "src/krylov.lisp"
@@ -507,11 +521,21 @@
 ("the losses are undone by the first term alone" "src/large-steps.lisp"
  "(add-scaled x 1 (product power x adjoint))" "(list x power adjoint)" large-steps)
 ("the steady state of another time" "src/large-steps.lisp"
- "(time (or time 0)) (loss" "(time 0) (loss" large-steps)
+ "(let* ((time (or time 0)) (loss" "(let* ((time 0) (loss" large-steps)
+("factors are never tried" "src/large-steps.lisp"
+ "(when map
+      (let* ((norm" "(when (and map (null generator))
+      (let* ((norm" large-steps)
+("factors get more memory than promised" "src/large-steps.lisp"
+ "(bytes (* 16 size size dimension))" "(bytes (* 1600 size size dimension))" large-steps)
+("applications by the first way aren't counted" "src/large-steps.lisp"
+ "(incf steps count)" "(setf steps count)" large-steps)
+("the first way has the last word" "src/large-steps.lisp"
+ "(max 1 (- limit steps))" "limit" large-steps)
 ("a rate that is left isn't tested" "src/large-steps.lisp"
- "(unless (<= rate goal)" "(when (null rate)" large-steps)
+ "(when (<= rate goal) (return" "(when rate (return" large-steps)
 ("a rate that isn't the one that is left" "src/large-steps.lisp"
- "(values (array-of state) rate count)" "(values (array-of state) (* 2 rate) count)" large-steps)
+ "(values (array-of state) rate steps)" "(values (array-of state) (* 2 rate) steps)" large-steps)
 ("a runner's tasks are too large for it" "src/tasks.lisp"
  "(>= (* count work) *least-work*)" "(> (* count work) *least-work*)" tasks)
 ("the results of tasks come back in another order" "src/tasks.lisp"

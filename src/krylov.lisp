@@ -15,13 +15,17 @@
 
 (in-package #:cl-oqs/matrices)
 
-(defun %arnoldi (action start most)
+(defun %arnoldi (action start most &optional (enough 0))
   "An orthonormal basis of the space of START, ACTION of START, and so on, up to MOST applications.  Returns a
 list of the basis matrices, and an array H for which the image of the Jth is the sum over I of H[I, J] times the Ith.
 There is one more basis matrix than columns are in use, unless the space is closed.  The third value is the
-number of these columns, and the fourth is true when the space is closed."
+number of these columns, and the fourth is true when the space is closed.
+
+It also ends when the image of some matrix in the space is as close to START as ENOUGH times its norm.  How close they get is known without
+that matrix: the numbers Z with the sum over I of Z[I] H[I, J] = 0 for each J, and Z[0] = 1, make a vector of the length 1 / ENOUGH then."
   (let ((basis (list (scaled (/ (frobenius-norm start)) start)))
-        (table (make-array (list (1+ most) most) :initial-element 0)))
+        (table (make-array (list (1+ most) most) :initial-element 0))
+        (beside (list 1)) (square 1))
     (dotimes (column most (values basis table most nil))
       (let* ((image (copy-of (funcall action (zero-like start) (first (last basis))))) (size (frobenius-norm image)))
         ;; twice is enough, for the rounding errors of the first time
@@ -35,7 +39,12 @@ number of these columns, and the fourth is true when the space is closed."
           (when (<= norm (* 1d-14 size))
             (return (values basis table (1+ column) t)))
           (setf (aref table (1+ column) column) norm
-                basis (append basis (list (scaled (/ norm) image)))))))))
+                basis (append basis (list (scaled (/ norm) image))))
+          (let ((next (/ (loop for z in beside for row from 0 sum (* z (aref table row column))) (- norm))))
+            (setf beside (append beside (list next)))
+            (incf square (expt (abs next) 2)))
+          (when (>= (* square enough enough) 1)
+            (return (values basis table (1+ column) nil))))))))
 
 (defun %small-exponential (table size length)
   "The exponential of LENGTH times the first SIZE rows and columns of TABLE, whose rows from SIZE on are kept but take no
@@ -115,7 +124,7 @@ number of applications."
            (when (or (<= norm (* tolerance whole)) (>= count limit) (and last (> norm (* 0.99d0 last))))
              (return (values solution (/ norm whole) count)))
            (setf last norm)
-           (multiple-value-bind (basis table size) (%arnoldi action residual dimension)
+           (multiple-value-bind (basis table size) (%arnoldi action residual (min dimension (- limit count)) (/ (* tolerance whole) 2 norm))
              (incf count size)
              (loop for part across (%least-residual table size norm)
                    for member in basis

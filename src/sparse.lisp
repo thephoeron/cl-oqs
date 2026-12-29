@@ -402,10 +402,11 @@ least absolute value of a pivot."
   "A fresh vector of SIZE numbers of the same kind that begins with those of VECTOR."
   (replace (make-array size :element-type (array-element-type vector) :initial-element (coerce 0 (array-element-type vector))) vector))
 
-(defun %pivot-row (x rows from column-of diagonal late)
+(defun %pivot-row (x rows from column-of diagonal late size)
   "The row of the pivot among the places ROWS from FROM on, for the numbers X there, or NIL when all are 0.  Rows that have a column in COLUMN-OF
-are taken.  The row DIAGONAL is preferred to larger ones, which would fill the factors, and a row in the list LATE is only taken when no other is left."
-  (declare (type double-vector x) (type place-vector rows column-of) (type index from))
+are taken.  The row DIAGONAL is preferred to larger ones, which would fill the factors, and a row in the list LATE is only taken when the others have no more
+than the rounding of numbers of SIZE."
+  (declare (type double-vector x) (type place-vector rows column-of) (type index from) (type double-float size))
   (let ((best nil) (largest 0d0) (usual nil))
     (declare (type double-float largest))
     (loop for n from from below (length rows)
@@ -415,9 +416,9 @@ are taken.  The row DIAGONAL is preferred to larger ones, which would fill the f
                (when (> (abs (aref x row)) largest)
                  (setf largest (abs (aref x row))
                        best row))))
-    (cond ((null best)
-           (find-if (lambda (row) (and (minusp (aref column-of row)) (find row rows :start from) (/= 0 (aref x row)))) late))
-          ((and usual (>= (abs (aref x usual)) (* 1/10 largest))) usual)
+    (cond ((and (<= largest (* 1d-13 size))
+                (find-if (lambda (row) (and (minusp (aref column-of row)) (find row rows :start from) (> (abs (aref x row)) largest))) late)))
+          ((and best usual (>= (abs (aref x usual)) (* 1/10 largest))) usual)
           (t best))))
 
 (defun %factorise-columns (map order &key late (drop 0d0) (most most-positive-fixnum))
@@ -433,8 +434,8 @@ of MAP.  The value is NIL too when L or U would need room for more than MOST num
     (declare (type index size room lower upper) (type double-vector x values lower-values upper-values) (type double-float smallest)
              (type place-vector starts places lower-starts lower-places upper-starts upper-places column-of stack))
     (dotimes (k size (%column-factors size order pivots smallest lower-starts lower-places lower-values upper-starts upper-places upper-values))
-      (let* ((column (aref order k)) (from (aref starts column)) (end (aref starts (1+ column))) (top size) (cut 0d0))
-        (declare (type index from end top) (type double-float cut))
+      (let* ((column (aref order k)) (from (aref starts column)) (end (aref starts (1+ column))) (top size) (largest 0d0) (cut 0d0))
+        (declare (type index from end top) (type double-float largest cut))
         (when (> (+ (max lower upper) size) room)
           (setf room (min (max (* 2 room) (+ (max lower upper) size)) most))
           (when (> (+ (max lower upper) size) room) (return nil))
@@ -450,7 +451,8 @@ of MAP.  The value is NIL too when L or U would need room for more than MOST num
         (loop for n from top below size do (setf (aref x (aref stack n)) 0d0))
         (loop for n from from below end
               do (setf (aref x (aref places n)) (aref values n)
-                       cut (max cut (* drop (abs (aref values n))))))
+                       largest (max largest (abs (aref values n)))))
+        (setf cut (* drop largest))
         (loop for n from top below size
               do (let* ((row (aref stack n)) (done (aref column-of row)) (value (aref x row)))
                    (unless (or (minusp done) (<= (abs value) cut))
@@ -458,7 +460,7 @@ of MAP.  The value is NIL too when L or U would need room for more than MOST num
                            (aref upper-values upper) value)
                      (incf upper)
                      (add-scattered-real x (- value) lower-values lower-places (aref lower-starts done) (aref lower-starts (1+ done))))))
-        (let* ((row (or (%pivot-row x stack top column-of column late) (return nil))) (pivot (aref x row)))
+        (let* ((row (or (%pivot-row x stack top column-of column late largest) (return nil))) (pivot (aref x row)))
           (setf (aref column-of row) k
                 (aref pivots k) row
                 (aref upper-places upper) k
@@ -610,8 +612,9 @@ none, it is for the smallest rate.  The third value is the smallest rate that di
 ;;; Such a map A has no inverse, since the numbers on the diagonal of an image add up to 0.  So one of those rows says nothing
 ;;; that the others don't, and it can say instead what the trace of the solution is.  The row is full then, and goes last.
 
-(defun %traced-map (map size)
-  "The Hermitian MAP with SIZE times the trace of a matrix as the first number of its image."
+(defun traced-map (map size)
+  "The Hermitian MAP, but with SIZE times the trace of a matrix as the first entry of its image.  When MAP keeps the trace and takes only one matrix, whose trace isn't 0, to 0, this
+map has an inverse."
   (let* ((count (matrix-rows map)) (d (isqrt count)) (starts (hermitian-map-starts map)) (places (hermitian-map-places map))
          (kept (length places)) (rows (%larger-copy places (+ kept d))) (columns (%places (+ kept d)))
          (values (%larger-copy (hermitian-map-values map) (+ kept d))))
@@ -654,11 +657,20 @@ first row stays that of MAP."
   (let* ((x (%solve-columns factors right)) (rest (map 'double-vector #'- right (%image map x))))
     (map 'double-vector #'+ x (%solve-columns factors rest))))
 
+(defun approximate-inverse (map &key (drop 1d-3) (most most-positive-fixnum))
+  "A function that takes a Hermitian matrix to about the one that MAP makes it from, or NIL when there are no such factors.  In them numbers up to DROP times the
+largest in their column of MAP are left out (Saad 1994), but for a few steps of an iteration they are often good enough.  Neither factor gets room for more than MOST numbers.
+The first row of MAP may be full."
+  (let ((factors (%factorise-columns map (%column-order map '(0)) :late '(0) :drop (float drop 1d0) :most most)))
+    (and factors
+         (lambda (matrix)
+           (%matrix-of-numbers (%solve-columns factors (%numbers-of matrix)) (matrix-rows matrix))))))
+
 (defun resolvent (map &key (size (map-norm map)))
   "A function that solves A(X) + i W X = R, for A the Hermitian MAP of SIZE that keeps the trace, so that A(X) has the trace 0.  Its arguments are the
 real number W and the square matrix R of the trace 0.  Its value is the X of the trace 0, a dense matrix of any kind, or NIL when there is no single one: when MAP takes
 a matrix of the trace 0 to about -i W times itself."
-  (let* ((d (isqrt (matrix-rows map))) (traced (%traced-map map size)) (order (%column-order (%paired-map traced 1d0) '(0 1)))
+  (let* ((d (isqrt (matrix-rows map))) (traced (traced-map map size)) (order (%column-order (%paired-map traced 1d0) '(0 1)))
          (tolerance (* 32 (matrix-rows map) double-float-epsilon size)))
     (lambda (frequency right)
       (let* ((paired (%paired-map traced (float frequency 1d0))) (factors (%factorise-columns paired order :late '(0 1))))

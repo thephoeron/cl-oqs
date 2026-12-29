@@ -223,11 +223,51 @@ generator of channels or none was promised.")
         (loop for (power . adjoint) in powers do (add-scaled x 1 (product power x adjoint)))
         x))))
 
+(defun %iterate-from-losses (generator loss changed goal dimension limit)
+  "A matrix of the trace 1 that GENERATOR takes to about 0, and how often it was applied.  LOSS is its part without jumps, CHANGED the
+function that applies it, and GOAL the largest rate to be left."
+  (let* ((size (evolution-generator-dimension generator)) (inverse (%loss-inverse loss))
+         (mixed (dense-of (floating (scaled (/ size) (identity-matrix size))))))
+    ;; the right side is a better start than nothing at all, which would have no trace
+    (multiple-value-bind (solution residual count)
+        (solve-by-iteration (lambda (target y)
+                              (declare (ignore target))
+                              (let ((x (funcall inverse y)))
+                                (add-scaled (funcall changed x) (- (matrix-trace x)) mixed)))
+                            (scaled -1 mixed) (scaled -1 mixed)
+                            ;; the goal is for the norm of L(S), and the solver's for a part of that of MIXED
+                            :tolerance (* goal (sqrt size) 1/2) :dimension dimension :limit limit)
+      (declare (ignore residual))
+      (values (%with-trace (funcall inverse solution) 1) count))))
+
+(defun %iterate-from-factors (generator time goal dimension limit)
+  "The same by incomplete factors of the sparse matrix of GENERATOR, or NIL when they need more memory than DIMENSION states, or don't exist.
+
+A state of D levels has 2 D^2 floats, or 16 D^2 bytes.  A number of a factor has 12, and there are two factors, each with room for up to twice of
+what it holds.  A number on the way to the matrix has 40."
+  (let* ((size (evolution-generator-dimension generator)) (bytes (* 16 size size dimension)) (map (%hermitian-map generator time (floor bytes 40))))
+    (when map
+      (let* ((norm (map-norm map)) (traced (traced-map map norm)) (inverse (approximate-inverse traced :most (floor bytes 24))) (unit (zero-matrix size size)))
+        (when inverse
+          (add-product unit norm (unit-column size 0) (transposed (unit-column size 0)))
+          (multiple-value-bind (solution residual count)
+              (solve-by-iteration (lambda (target y)
+                                    (declare (ignore target))
+                                    (map-image traced (funcall inverse y)))
+                                  unit unit
+                                  ;; the first entry of L(S) is the sum of the others on the diagonal
+                                  :tolerance (/ goal norm (1+ (sqrt size))) :dimension (min 30 dimension) :limit limit)
+            (declare (ignore residual))
+            (values (%with-trace (funcall inverse solution) 1) count)))))))
+
 (defun steady-state-by-iteration (generator &key (time nil) (tolerance 1d-10) (dimension 100) (limit 5000))
   "A steady state of GENERATOR, in Lindblad form, for systems that are too large for STEADY-STATE: a density matrix as a fresh array, in
 floats.  The second value is the Frobenius norm of the rate at which it still changes, and the third how often the generator was applied.
 
-The memory is that of about DIMENSION + 30 states, and not of the matrix on states.  It stops when the second value is
+The memory is that of about DIMENSION + 30 states.  When sparse factors of the generator fit into that, with their small numbers left out, a few applications are enough.
+Otherwise, as for a chain of six spins, it starts from what the losses alone do to a state, which takes more of them.
+
+It stops when the second value is
 TOLERANCE times the largest column sum of the Hamiltonian and the losses, or signals a NOT-CONVERGED when LIMIT applications didn't lead
 there, or when they make no more progress.  A larger DIMENSION helps then.  It doesn't check whether this is the only steady state.
 A generator that changes in time is taken as it is at TIME."
@@ -237,20 +277,14 @@ A generator that changes in time is taken as it is at TIME."
     (%check-count 'steady-state-by-iteration 'dimension dimension)
     (%check-count 'steady-state-by-iteration 'limit limit)
     (%check-steady-time 'steady-state-by-iteration generator time)
-    (let* ((size (evolution-generator-dimension generator)) (time (or time 0)) (loss (%loss-matrix generator time)) (inverse (%loss-inverse loss))
-           (action (%action generator nil)) (mixed (dense-of (floating (scaled (/ size) (identity-matrix size)))))
-           (goal (* tolerance (one-norm loss))))
+    (let* ((time (or time 0)) (loss (%loss-matrix generator time)) (size (matrix-rows loss))
+           (action (%action generator nil)) (goal (* tolerance (one-norm loss))) (steps 0) (rate nil))
       (flet ((changed (state) (funcall action time (zero-matrix size size) state)))
-        (multiple-value-bind (solution residual count)
-            (solve-by-iteration (lambda (target y)
-                                  (declare (ignore target))
-                                  (let ((x (funcall inverse y)))
-                                    (add-scaled (changed x) (- (matrix-trace x)) mixed)))
-                                (scaled -1 mixed) (zero-matrix size size)
-                                ;; the goal is for the norm of L(S), and the solver's for a part of that of MIXED
-                                :tolerance (* goal (sqrt size) 1/2) :dimension dimension :limit limit)
-          (declare (ignore residual))
-          (let* ((state (%with-trace (funcall inverse solution) 1)) (rate (frobenius-norm (changed state))))
-            (unless (<= rate goal)
-              (error 'not-converged :operator 'steady-state-by-iteration :residual rate :tolerance goal :steps count))
-            (values (array-of state) rate count)))))))
+        (dolist (way (list (lambda () (%iterate-from-factors generator time goal dimension limit))
+                           (lambda () (%iterate-from-losses generator loss #'changed goal dimension (max 1 (- limit steps)))))
+                     (error 'not-converged :operator 'steady-state-by-iteration :residual rate :tolerance goal :steps steps))
+          (multiple-value-bind (state count) (funcall way)
+            (when state
+              (incf steps count)
+              (setf rate (frobenius-norm (changed state)))
+              (when (<= rate goal) (return (values (array-of state) rate steps))))))))))

@@ -146,6 +146,8 @@
            #:hermitian-map
            #:map-image
            #:map-norm
+           #:traced-map
+           #:approximate-inverse
            #:steady-directions
            #:resolvent
            ;; steps without garbage

@@ -62,6 +62,18 @@
         (when (plusp (largest right))
           (expect-equal 1 (nth-value 2 (call 'solve-by-iteration (acting map) (dense right) (dense expected) :tolerance 1d-8))))))))
 
+(deftest iterations-that-stop-in-time
+    (:suite contract :claim "A round ends as soon as the solution is as close as it has to be")
+  (let ((map (table 30 30 (lambda (i j) (cond ((= i j) (+ 1 (/ i 1000d0))) ((= j (1+ i)) #C(0 0.01d0)) (t 0))))) (right (dense (table 30 1 (constantly 1d0)))))
+    (flet ((steps (tolerance)
+             (multiple-value-bind (solution residual count) (call 'solve-by-iteration (acting map) right (dense (table 30 1 (constantly 0d0))) :tolerance tolerance)
+               (declare (ignore solution))
+               (expect (<= residual tolerance))
+               count)))
+      ;; two applications are for the residuals at the beginning and at the end, and a hundredth is gained by each other one
+      (expect (<= 3 (steps 1d-3) 5))
+      (expect (<= 6 (steps 1d-10) 9)))))
+
 (deftest iterations-that-lead-nowhere
     (:suite contract :claim "When a round is no better than the one before, or the limit is reached, the residual says how far it came")
   ;; a cyclic shift: nothing is gained before the space has every direction

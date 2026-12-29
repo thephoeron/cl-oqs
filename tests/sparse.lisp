@@ -181,6 +181,20 @@
   (let ((resolvent (call 'resolvent (lindblad-map #2A((1 0) (0 3)) (list 1d-3 #2A((0 1) (0 0)))))) (right (dense #2A((0 1) (0 0)))))
     (expect (close-p #2A((0 -2000) (0 0)) (back (funcall resolvent -2 right)) 1d-8))))
 
+(deftest inverses-of-traced-maps
+    (:suite sparse :trials 20 :claim "A map with the trace as its first number has an inverse, and factors without the small numbers come close to it")
+  (with-factors ((seed (integers 0 *seeds*)))
+    (let* ((prng (make-prng seed)) (n (+ 2 (prng-below prng 3)))
+           (map (lindblad-map (drawn-hermitian prng n :floats t) (list 1 (drawn-array prng n n)) (list 1/2 (lowering-operator (make-levels n))) (list 1/3 (raising-operator (make-levels n)))))
+           (traced (call 'traced-map map 5)) (x (drawn-hermitian prng n :floats t)) (image (back (call 'map-image map (dense x)))) (right (back (call 'map-image traced (dense x)))))
+      (expect (close-p right (table n n (lambda (i j) (if (= 0 i j) (* 5 (plain-trace x)) (aref image i j)))) 1d-12))
+      (flet ((apart (&rest options)
+               (let ((inverse (apply #'call 'approximate-inverse traced options)))
+                 (largest (plain-sum 1 x -1 (back (funcall inverse (dense right))))))))
+        (expect (<= (apart :drop 0) (* 1d-9 (max 1 (largest x)))))
+        (expect (<= (apart) (max 1 (largest x)))))
+      (expect-equal nil (call 'approximate-inverse traced :most (* n n))))))
+
 ;;; ------------------------------------------------------------------
 ;;; The parts of the solver, which only this library's own matrix package has
 
@@ -276,15 +290,22 @@
                             (loop for i below size collect i))
                     "a pivot is too small")
             (when late
-              ;; the row that waits is the pivot of a column that has nothing else left
+              ;; the row that waits is the pivot of a column that has nothing else left but rounding
               (let ((k (position 1 pivots)))
-                (expect (loop for i from (1+ k) below size always (zerop (aref lower i k))) "a row went too early")))
+                (expect (loop for i from (1+ k) below size always (<= (abs (* (aref upper k k) (aref lower i k))) 1d-10)) "a row went too early")))
             (expect-equal (loop for i below size minimize (abs (aref upper i i))) (cl-oqs/matrices::column-factors-smallest factors))))
         (when (= rank size)
           (let* ((x (coerce (loop repeat size collect (float (prng-below prng 9) 1d0)) '(simple-array double-float (*))))
                  (y (cl-oqs/matrices::%solve-columns factors (cl-oqs/matrices::%image map x))))
             (expect (<= (loop for a across x for b across y maximize (abs (- a b)))
                         (* 1d-12 (largest array) (largest (back (call 'solve (call 'factorise (dense array)) (dense (in-floats (plain-identity size)))))) size size)))))))))
+
+(deftest rows-that-cannot-wait
+    (:suite sparse :claim "A row that waits is a pivot early when the others have nothing but rounding for that column")
+  ;; without the second row the columns 4, 0, 5 and 2 depend on each other
+  (let* ((array #2A((0 -26 0 0 60 0) (0 0 0 -16 0 0) (0 0 87 42 0 0) (45 60 0 0 0 0) (-35 0 0 0 0 0) (19 0 48 -3 -82 -15)))
+         (factors (cl-oqs/matrices::%factorise-columns (real-map array) (coerce '(4 0 5 3 2 1) 'cl-oqs/matrices::place-vector) :late '(1))))
+    (expect (< 1 (cl-oqs/matrices::column-factors-smallest factors)))))
 
 (deftest factors-within-limits
     (:suite sparse :claim "Factors that would need more room than allowed aren't made, small numbers can be left out, and sizes are checked")

@@ -380,18 +380,19 @@ rounding, or 0 when nothing is known of them.")
     (reduce #'+ (%couplings generator) :key (lambda (coupling) (* (one-norm (dense-of (car coupling))) (one-norm (dense-of (cdr coupling)))))
                                        :initial-value (one-norm (dense-of (%constant-hamiltonian generator))))))
 
-(defgeneric %hermitian-map (generator time)
-  (:documentation "GENERATOR at TIME as a HERMITIAN-MAP in floats, whose eigenvalues have no positive real part, or NIL when its kind
-of generator promises less.")
-  (:method ((generator evolution-generator) time)
+(defgeneric %hermitian-map (generator time &optional most)
+  (:documentation "GENERATOR at TIME as a HERMITIAN-MAP in floats, whose eigenvalues have no positive real part.  It is NIL when its kind
+of generator promises less, or when more than MOST numbers would have to be kept on the way.")
+  (:method ((generator evolution-generator) time &optional most)
     "Nothing is promised."
-    (declare (ignore time))
+    (declare (ignore time most))
     nil)
-  (:method ((generator lindblad-generator) time)
+  (:method ((generator lindblad-generator) time &optional (most most-positive-fixnum))
     "From the part without jumps, and the jumps."
     (hermitian-map (%loss-matrix generator time)
                    (loop for (rate operator nil) in (lindblad-parts-jumps (%lindblad-parts generator nil))
-                         collect (list (%rate-at rate time) operator)))))
+                         collect (list (%rate-at rate time) operator))
+                   :most most)))
 
 (defun %map-size (generator map time)
   "The largest column sum of the HERMITIAN-MAP of GENERATOR at TIME, or that of its terms when it is larger."
