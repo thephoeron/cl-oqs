@@ -85,6 +85,8 @@ that give their values back in order, and its report.")
 
 (deftest rates-in-reports
     (:suite conditions :claim "The reports about steady states give the rates when there are any")
-  (expect (search "the smallest that wasn't is 1.0" (report-of 'several-steady-states '(:count 2 :smallest-kept 1d0 :largest-dropped 1d-15))))
-  (expect (search "the largest rate taken for 0 is 1.0" (report-of 'several-steady-states '(:count 2 :smallest-kept 1d0 :largest-dropped 1d-15))))
+  ;; 2^-50 has so many digits that every Lisp begins it alike, while 1d-15 is 1.d-15 for some
+  (let ((report (report-of 'several-steady-states (list :count 2 :smallest-kept 1d0 :largest-dropped (scale-float 1d0 -50)))))
+    (expect (search "the smallest that wasn't is 1.0" report))
+    (expect (search "the largest rate taken for 0 is 8.88" report)))
   (expect (search "smallest rate, 1.0" (report-of 'no-steady-state '(:smallest-kept 1d0)))))
