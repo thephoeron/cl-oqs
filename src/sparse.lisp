@@ -629,7 +629,6 @@ the fourth the largest that did, or 0."
                        (return (values (length steady) (%matrix-of-numbers x d) (and moving (* size (reduce #'min moving)))
                                        (* size (reduce #'max steady :initial-value 0d0)))))))))))))
 
-
 ;;; ------------------------------------------------------------------
 ;;; Linear systems with a map that keeps the trace
 ;;;

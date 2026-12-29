@@ -521,8 +521,9 @@ below don't repeat that.
 
 ### F20.2 Steady states and spectra
 
-- `steady-state` in floats for generators in Lindblad form: the parts that don't touch, the state, one step of refinement, and the number
-  of steady states. Its second and third values are rates (D15).
+- `steady-state` in floats for generators in Lindblad form: the state, one step of refinement, and the number of steady states, all from one
+  factorisation. Its second and third values are rates (D15). Parts of a system that don't touch need no step of their own, since the order of the
+  columns keeps them apart.
 - `emission-spectrum` with one order for all frequencies.
 - Test the states and the numbers of steady states against the elimination: drawn blocks with and without a unitary turn, dark
   states, dephasing, a leak that gets slower. Test rational systems against their exact states.

@@ -13,7 +13,7 @@ that lose energy and coherence to their surroundings while they evolve. It puts 
 clock inside the gate. Where a circuit simulator applies noise between ideal gates,
 this library works out what the noise does while the pulse is still playing.
 
-**Status: version 0.8.0.** See the [changelog](CHANGELOG.md), and the [roadmap](ROADMAP.md) for what comes next.
+**Status: version 0.9.0.** See the [changelog](CHANGELOG.md), and the [roadmap](ROADMAP.md) for what comes next.
 
 ## What it does
 
@@ -23,8 +23,8 @@ this library works out what the noise does while the pulse is still playing.
   run can be made again from its seed.
 - **[Measurements](docs/measurements.md)**: the state of a system while homodyne detectors or photon counters watch it, and the state that
   belongs to a given record.
-- **[Steady states](docs/evolution.md#steady-states)**, exactly in rationals when the input is rational, or by iteration for
-  systems of a hundred levels and more.
+- **[Steady states](docs/evolution.md#steady-states)**, exactly in rationals when the input is rational. In floats sparse matrices take a system of a hundred
+  levels in a fraction of a second, and an iteration goes beyond that. It tells you when there is more than one.
 - **[Light](docs/correlations.md)** that a system sends out: averages at two times, spectra, and the
   [figures of a photon source](docs/sources.md), for [cl-photonic](https://github.com/thephoeron/cl-photonic).
 - **[Pulses](docs/control.md)** that make a system reach a state, a gate or a channel, by the gradient (GRAPE) or by a direct search (CRAB).
