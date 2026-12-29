@@ -158,7 +158,7 @@ short that they don't change the time."))
   (:report (lambda (condition stream)
              (%report-operator condition stream)
              (format stream "~D independent states are steady, so there is no single one~@[ (the largest rate ~
-                             taken for 0 is ~,2E)~]~@[ (the smallest that wasn't is ~,2E)~]."
+                             taken for 0 is ~S)~]~@[ (the smallest that wasn't is ~S)~]."
                      (several-steady-states-count condition)
                      (several-steady-states-largest-dropped condition)
                      (several-steady-states-smallest-kept condition))))

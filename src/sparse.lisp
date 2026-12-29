@@ -567,15 +567,26 @@ since by a rounding error it could be an eigenvalue."
   "The root of the sum of the squares of the numbers of the vector X."
   (sqrt (the (double-float 0d0) (%inner x x))))
 
+(defun %longest (vectors)
+  "The first of the VECTORS that are the longest."
+  (loop with longest = (first vectors) and length = (%length (first vectors))
+        for vector in (rest vectors)
+        for next = (%length vector)
+        do (when (< length next)
+             (setf longest vector
+                   length next))
+        finally (return longest)))
+
 (defun %orthonormal (vectors)
   "The VECTORS made orthogonal to those before them and of length 1, and a list of the lengths that they had then.  The first stays
 the first, and the longest that is left always comes next.  The vectors are overwritten."
   (loop with left = vectors
         while left
-        for vector = (if directions (reduce (lambda (a b) (if (< (%length a) (%length b)) b a)) left) (first left))
+        for vector = (if directions (%longest left) (first left))
         for length = (%length vector)
         do (setf left (remove vector left))
-           (map-into vector (lambda (x) (/ x (max length 1d-300))) vector)
+           (dotimes (i (length vector))
+             (setf (aref vector i) (/ (aref vector i) (max length 1d-300))))
            ;; twice, for the rounding errors of the first time
            (loop repeat 2
                  do (dolist (other left) (add-real-row other (- (%inner vector other)) vector (length vector))))
@@ -590,7 +601,6 @@ the last."
     (loop repeat 3
           do (setf (values block lengths) (%orthonormal (loop for x in block collect (%solve-columns factors x)))))
     (values block lengths)))
-
 
 (defun steady-directions (map &key (size (map-norm map)) (tolerance (* 16 (matrix-rows map) double-float-epsilon)))
   "How many linearly independent Hermitian matrices the MAP takes to about 0, when none of its eigenvalues has a positive real part
