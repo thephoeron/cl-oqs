@@ -344,12 +344,13 @@ GENERATOR is exact, and in floats otherwise.
 
 In floats, a state is steady when it changes at no more than a rate that counts as 0: TOLERANCE times the size of GENERATOR, which is the
 largest column sum of its matrix, or of its terms when they cancel.  By default it is 16 times the squared dimension times the rounding
-error.  The second and third values are then rates: about the slowest at which the system relaxes, or NIL when it doesn't, and the largest that counted as 0.
-So a system which relaxes very slowly can be told from one with two steady states.  In rationals both are NIL, and there is no doubt.
+error.  The second and third values are then rates: about the slowest at which the system relaxes, or NIL when it doesn't, and the
+largest that counted as 0.  So a system which relaxes very slowly can be told from one with two steady states.  In rationals both are
+NIL, and there is no doubt.
 
-For a generator in Lindblad form in floats it works with sparse matrices, and takes little time as long as each level or part of the system touches only a few
-others.  In rationals, and for generators of other kinds, it is one elimination on the full matrix.  For other kinds the two values are pivots of that elimination, which are
-no more than hints at the rates.
+For a generator in Lindblad form in floats it works with sparse matrices, and takes little time as long as each level or part of the
+system touches only a few others.  In rationals, and for generators of other kinds, it is one elimination on the full matrix.  For
+other kinds the two values are pivots of that elimination, which are no more than hints at the rates.
 
 When more than one state is steady, it signals SEVERAL-STEADY-STATES and picks none.  When none is
 found, it signals NO-STEADY-STATE.  A generator that changes in time has a steady state only at a TIME."
@@ -377,8 +378,9 @@ rounding, or 0 when nothing is known of them.")
   (:method ((generator bloch-redfield-generator) time)
     "Those of the Hamiltonian and of the products for each coupling."
     (declare (ignore time))
-    (reduce #'+ (%couplings generator) :key (lambda (coupling) (* (one-norm (dense-of (car coupling))) (one-norm (dense-of (cdr coupling)))))
-                                       :initial-value (one-norm (dense-of (%constant-hamiltonian generator))))))
+    (flet ((size (matrix) (one-norm (dense-of matrix))))
+      (reduce #'+ (%couplings generator) :key (lambda (coupling) (* (size (car coupling)) (size (cdr coupling))))
+                                         :initial-value (size (%constant-hamiltonian generator))))))
 
 (defgeneric %hermitian-map (generator time &optional most)
   (:documentation "GENERATOR at TIME as a HERMITIAN-MAP in floats, whose eigenvalues have no positive real part.  It is NIL when its kind
@@ -399,7 +401,8 @@ of generator promises less, or when more than MOST numbers would have to be kept
   (max (map-norm map) (%term-size generator time)))
 
 (defun %steady-by-factors (generator map time tolerance)
-  "How many states the HERMITIAN-MAP of GENERATOR at TIME leaves as they are, one of them, the smallest rate that didn't count as 0, and the largest that did."
+  "How many states the HERMITIAN-MAP of GENERATOR at TIME leaves as they are, one of them, the smallest rate that didn't count as 0,
+and the largest that did."
   (apply #'steady-directions map :size (%map-size generator map time) (when tolerance (list :tolerance tolerance))))
 
 (defun %steady-by-elimination (generator time tolerance)

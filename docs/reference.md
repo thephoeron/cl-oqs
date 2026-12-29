@@ -828,12 +828,13 @@ GENERATOR is exact, and in floats otherwise.
 
 In floats, a state is steady when it changes at no more than a rate that counts as 0: TOLERANCE times the size of GENERATOR, which is the
 largest column sum of its matrix, or of its terms when they cancel.  By default it is 16 times the squared dimension times the rounding
-error.  The second and third values are then rates: about the slowest at which the system relaxes, or NIL when it doesn't, and the largest that counted as 0.
-So a system which relaxes very slowly can be told from one with two steady states.  In rationals both are NIL, and there is no doubt.
+error.  The second and third values are then rates: about the slowest at which the system relaxes, or NIL when it doesn't, and the
+largest that counted as 0.  So a system which relaxes very slowly can be told from one with two steady states.  In rationals both are
+NIL, and there is no doubt.
 
-For a generator in Lindblad form in floats it works with sparse matrices, and takes little time as long as each level or part of the system touches only a few
-others.  In rationals, and for generators of other kinds, it is one elimination on the full matrix.  For other kinds the two values are pivots of that elimination, which are
-no more than hints at the rates.
+For a generator in Lindblad form in floats it works with sparse matrices, and takes little time as long as each level or part of the
+system touches only a few others.  In rationals, and for generators of other kinds, it is one elimination on the full matrix.  For
+other kinds the two values are pivots of that elimination, which are no more than hints at the rates.
 
 When more than one state is steady, it signals SEVERAL-STEADY-STATES and picks none.  When none is
 found, it signals NO-STEADY-STATE.  A generator that changes in time has a steady state only at a TIME.
@@ -847,8 +848,9 @@ steady-state-by-iteration generator &key (time nil) (tolerance 1.0d-10) (dimensi
 A steady state of GENERATOR, in Lindblad form, for systems that are too large for STEADY-STATE: a density matrix as a fresh array, in
 floats.  The second value is the Frobenius norm of the rate at which it still changes, and the third how often the generator was applied.
 
-The memory is that of about DIMENSION + 30 states.  When sparse factors of the generator fit into that, with their small numbers left out, a few applications are enough.
-Otherwise, as for a chain of six spins, it starts from what the losses alone do to a state, which takes more of them.
+The memory is that of about DIMENSION + 30 states.  When sparse factors of the generator fit into that, with their small numbers
+left out, a few applications are enough.  Otherwise, as for a chain of six spins, it starts from what the losses alone do to a state,
+which takes more of them.
 
 It stops when the second value is
 TOLERANCE times the largest column sum of the Hamiltonian and the losses, or signals a NOT-CONVERGED when LIMIT applications didn't lead

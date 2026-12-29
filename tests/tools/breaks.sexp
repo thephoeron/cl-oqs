@@ -127,7 +127,7 @@
 ("a place that waits goes early" "src/sparse.lisp"
  "(coerce (append (nreverse order) last) 'place-vector)" "(coerce (append last (nreverse order)) 'place-vector)" sparse)
 ("a twin gets lost" "src/sparse.lisp"
- "(dolist (twin (reverse (svref (quotient-graph-twins graph) place))) (note twin))" "nil" sparse)
+ "(append (svref (quotient-graph-twins graph) (first order)) waiting)" "waiting" sparse)
 ("any two places are twins" "src/sparse.lisp"
  "always (member element (svref elements b))" "always t" sparse)
 ("places with some neighbours in common are twins" "src/sparse.lisp"

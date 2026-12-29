@@ -9,8 +9,9 @@
 ;;;; The action of an exponential.  The exponentials of evolution.lisp, each applied to the state in a Krylov space.  When a
 ;;;; combined rate of a step would be negative the step is halved, since testing the Choi matrix would need the map.
 ;;;;
-;;;; Steps in Kraus form (Cao and Lu, J. Sci. Comput. 102, 27 (2025), read as arXiv 2103.01194v3).  Split the generator into K S + S K*, K = -i H - 1/2 the sum of the rates
-;;;; times L* L, and the jumps J(S), the sum of the rates times L S L*.  With the propagator U(t, s) of dV/dt = K V, the state is
+;;;; Steps in Kraus form (Cao and Lu, J. Sci. Comput. 102, 27 (2025), read as arXiv 2103.01194v3).  Split the generator into K S + S
+;;;; K*, K = -i H - 1/2 the sum of the rates times L* L, and the jumps J(S), the sum of the rates times L S L*.  With the propagator
+;;;; U(t, s) of dV/dt = K V, the state is
 ;;;;
 ;;;;   S(h) = U(h, 0) S U(h, 0)* + the integral over s from 0 to h of U(h, s) J(S(s)) U(h, s)*.
 ;;;;
@@ -130,8 +131,8 @@ divides, and the state at the first, which returns that at the second."
 ;;; The action of an exponential
 
 (defgeneric %mixed-action (generator times weights)
-  (:documentation "The action of the sum of WEIGHTS times GENERATOR at TIMES, for EXPONENTIAL-ACTION, and as the second value true when it is a
-generator of channels or none was promised.")
+  (:documentation "The action of the sum of WEIGHTS times GENERATOR at TIMES, for EXPONENTIAL-ACTION, and as the second value true
+when it is a generator of channels or none was promised.")
   (:method ((generator evolution-generator) times weights)
     "One after the other."
     (let ((action (%action generator nil)))
@@ -190,9 +191,9 @@ generator of channels or none was promised.")
 ;;; Steady states by iteration
 ;;;
 ;;; Let R be the state that is a multiple of the identity.  The S with L(S) - R tr(S) = -R has the trace 1, since L(S) has the
-;;; trace 0, and so it is the steady state.  This linear system is solved in a Krylov space.  That takes few steps only when the map is close to
-;;; the identity, so it is solved for Y with S = P(Y), where P undoes most of L: the part K S + S K* without the jumps.  The map that is
-;;; left, jumps after P, is close to the one from a state to the next after a jump.
+;;; trace 0, and so it is the steady state.  This linear system is solved in a Krylov space.  That takes few steps only when the map
+;;; is close to the identity, so it is solved for Y with S = P(Y), where P undoes most of L: the part K S + S K* without the jumps.
+;;; The map that is left, jumps after P, is close to the one from a state to the next after a jump.
 ;;;
 ;;; P solves K X + X K* - A X = Y, with a small A since K can have the eigenvalue 0 in a dark state.  With K' = K - A / 2 and any P > 0 let
 ;;; C = (K' - P)^-1 (K' + P).  Then X = C X C* - 2 P (K' - P)^-1 Y (K' - P)^-1*, a series that needs only the powers C, C^2, C^4 and so
@@ -244,13 +245,16 @@ function that applies it, and GOAL the largest rate to be left."
             (values (%with-trace (funcall inverse solution) 1) count))))))
 
 (defun %iterate-from-factors (generator time goal dimension limit)
-  "The same by incomplete factors of the sparse matrix of GENERATOR, or NIL when they need more memory than DIMENSION states, or don't exist.
+  "The same by incomplete factors of the sparse matrix of GENERATOR, or NIL when they need more memory than DIMENSION states, or
+don't exist.
 
-A state of D levels has 2 D^2 floats, or 16 D^2 bytes.  A number of a factor has 12, and there are two factors, each with room for up to twice of
-what it holds.  A number on the way to the matrix has 40."
-  (let* ((size (evolution-generator-dimension generator)) (bytes (* 16 size size dimension)) (map (%hermitian-map generator time (floor bytes 40))))
+A state of D levels has 2 D^2 floats, or 16 D^2 bytes.  A number of a factor has 12, and there are two factors, each with room for
+up to twice of what it holds.  A number on the way to the matrix has 40."
+  (let* ((size (evolution-generator-dimension generator)) (bytes (* 16 size size dimension))
+         (map (%hermitian-map generator time (floor bytes 40))))
     (when map
-      (let* ((norm (map-norm map)) (traced (traced-map map norm)) (inverse (approximate-inverse traced :most (floor bytes 24))) (unit (zero-matrix size size)))
+      (let* ((norm (map-norm map)) (traced (traced-map map norm)) (inverse (approximate-inverse traced :most (floor bytes 24)))
+             (unit (zero-matrix size size)))
         (when inverse
           (add-product unit norm (unit-column size 0) (transposed (unit-column size 0)))
           (multiple-value-bind (solution residual count)
@@ -267,8 +271,9 @@ what it holds.  A number on the way to the matrix has 40."
   "A steady state of GENERATOR, in Lindblad form, for systems that are too large for STEADY-STATE: a density matrix as a fresh array, in
 floats.  The second value is the Frobenius norm of the rate at which it still changes, and the third how often the generator was applied.
 
-The memory is that of about DIMENSION + 30 states.  When sparse factors of the generator fit into that, with their small numbers left out, a few applications are enough.
-Otherwise, as for a chain of six spins, it starts from what the losses alone do to a state, which takes more of them.
+The memory is that of about DIMENSION + 30 states.  When sparse factors of the generator fit into that, with their small numbers
+left out, a few applications are enough.  Otherwise, as for a chain of six spins, it starts from what the losses alone do to a state,
+which takes more of them.
 
 It stops when the second value is
 TOLERANCE times the largest column sum of the Hamiltonian and the losses, or signals a NOT-CONVERGED when LIMIT applications didn't lead

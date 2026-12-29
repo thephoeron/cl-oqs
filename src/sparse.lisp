@@ -46,8 +46,8 @@ where each column starts, the rows and the numbers."
                 (aref next (aref to n)) (1+ place)))))))
 
 (defun %collected-map (size count rows columns values)
-  "The map of SIZE real numbers with the first COUNT of VALUES at their ROWS and COLUMNS.  Numbers at one place are added, and those that are 0
-then are left out."
+  "The map of SIZE real numbers with the first COUNT of VALUES at their ROWS and COLUMNS.  Numbers at one place are added, and those
+that are 0 then are left out."
   (multiple-value-bind (starts columns values) (%by-column size count columns rows values)
     ;; sorted by rows now, so that a second pass leaves the rows of each column in rising order
     (let ((rows (%places count)))
@@ -79,8 +79,8 @@ then are left out."
       (fill rows i :start (aref starts i) :end (aref starts (1+ i))))))
 
 (defun hermitian-map (left jumps &key (most most-positive-fixnum))
-  "The map that takes a Hermitian S to K S + S K* and the sum of R L S L*, for the square matrix K = LEFT and the lists (R L) of a real number and
-a matrix in JUMPS.  It works in floats.  The value is NIL when more than MOST numbers would have to be kept on the way."
+  "The map that takes a Hermitian S to K S + S K* and the sum of R L S L*, for the square matrix K = LEFT and the lists (R L) of a
+real number and a matrix in JUMPS.  It works in floats.  The value is NIL when more than MOST numbers would have to be kept on the way."
   (let* ((d (%check-square left)) (left (sparse-of (floating left)))
          (jumps (loop for (rate matrix) in jumps
                       do (%check-size matrix d d)
@@ -187,10 +187,10 @@ a matrix in JUMPS.  It works in floats.  The value is NIL when more than MOST nu
 ;;; ------------------------------------------------------------------
 ;;; An order of the columns that keeps the factors sparse
 ;;;
-;;; The graph has the places of the map, two of them joined where the map or its transpose has an entry.  Taking a place out joins all of its neighbours,
-;;; which are the entries that elimination fills.  So each time a place with about the fewest neighbours goes.  A place that is
-;;; out stands for the set of its neighbours, an element, and takes in the elements that it touched, so that the graph never grows.
-;;; Places with the same neighbours go together, as one that weighs more.
+;;; The graph has the places of the map, two of them joined where the map or its transpose has an entry.  Taking a place out joins
+;;; all of its neighbours, which are the entries that elimination fills.  So each time a place with about the fewest neighbours
+;;; goes.  A place that is out stands for the set of its neighbours, an element, and takes in the elements that it touched, so that
+;;; the graph never grows.  Places with the same neighbours go together, as one that weighs more.
 
 (defstruct (quotient-graph (:copier nil) (:predicate nil)
                            (:constructor %quotient-graph
@@ -251,14 +251,16 @@ a matrix in JUMPS.  It works in floats.  The value is NIL when more than MOST nu
 
 (defun %leave-degree (graph place)
   "Take PLACE from the list of the places of GRAPH with its degree."
-  (let* ((nexts (quotient-graph-nexts graph)) (previous (quotient-graph-previous graph)) (before (aref previous place)) (after (aref nexts place)))
+  (let* ((nexts (quotient-graph-nexts graph)) (previous (quotient-graph-previous graph))
+         (before (aref previous place)) (after (aref nexts place)))
     (if (minusp before)
         (setf (aref (quotient-graph-heads graph) (aref (quotient-graph-degrees graph) place)) after)
         (setf (aref nexts before) after))
     (unless (minusp after) (setf (aref previous after) before))))
 
 (defun %take-out (graph place)
-  "Take PLACE out of GRAPH and make it an element.  Returns the vector of its neighbours, which have PLACE as their mark then, and the sum of their weights."
+  "Take PLACE out of GRAPH and make it an element.  Returns the vector of its neighbours, which have PLACE as their mark then, and
+the sum of their weights."
   (let ((states (quotient-graph-states graph)) (marks (quotient-graph-marks graph)) (weights (quotient-graph-weights graph))
         (neighbours (quotient-graph-neighbours graph)) (elements (quotient-graph-elements graph)) (members (quotient-graph-members graph))
         (found '()) (weight 0))
@@ -305,10 +307,12 @@ a matrix in JUMPS.  It works in floats.  The value is NIL when more than MOST nu
          (loop for k across (the place-vector (svref neighbours a)) always (find k (the place-vector (svref neighbours b)))))))
 
 (defun %trim (graph place i)
-  "Leave out the neighbours and elements of I that are gone from GRAPH, or that the element PLACE covers, and add PLACE to the elements.  Returns the
-weight of the neighbours that are left, with what the other elements weigh outside, and a number that is the same for twins."
+  "Leave out the neighbours and elements of I that are gone from GRAPH, or that the element PLACE covers, and add PLACE to the
+elements.  Returns the weight of the neighbours that are left, with what the other elements weigh outside, and a number that is the
+same for twins."
   (let ((states (quotient-graph-states graph)) (marks (quotient-graph-marks graph)) (weights (quotient-graph-weights graph))
-        (outside (quotient-graph-outside graph)) (own (svref (quotient-graph-neighbours graph) i)) (kept 0) (weight 0) (key place) (elements '()))
+        (outside (quotient-graph-outside graph)) (own (svref (quotient-graph-neighbours graph) i))
+        (kept 0) (weight 0) (key place) (elements '()))
     (declare (type place-vector states marks weights outside own) (type fixnum kept weight key))
     (loop for k across own
           do (when (and (= +waiting+ (aref states k)) (/= place (aref marks k)))
@@ -363,19 +367,20 @@ the weight of all places that wait.  Members that are twins become one."
       (when (= +waiting+ (aref states i))
         (setf (aref degrees i) (length (svref (quotient-graph-neighbours graph) i)))
         (%enter-degree graph i)))
-    (labels ((note (place)
-               (push place order)
-               (dolist (twin (reverse (svref (quotient-graph-twins graph) place))) (note twin))))
-      (loop while (plusp left)
-            do (loop while (minusp (aref heads least)) do (incf least))
-               (let ((place (aref heads least)))
-                 (multiple-value-bind (set weight) (%take-out graph place)
-                   (decf left (aref (quotient-graph-weights graph) place))
-                   (%weigh-outside graph place set)
-                   (%rejoin graph place set weight left)
-                   (loop for i across set
-                         do (when (= +waiting+ (aref states i)) (setf least (min least (aref degrees i))))))
-                 (note place))))
+    (loop while (plusp left)
+          do (loop while (minusp (aref heads least)) do (incf least))
+             (let ((place (aref heads least)))
+               (multiple-value-bind (set weight) (%take-out graph place)
+                 (decf left (aref (quotient-graph-weights graph) place))
+                 (%weigh-outside graph place set)
+                 (%rejoin graph place set weight left)
+                 (loop for i across set
+                       do (when (= +waiting+ (aref states i)) (setf least (min least (aref degrees i))))))
+               ;; the place, its twins, and theirs
+               (loop with waiting = (list place)
+                     while waiting
+                     do (push (pop waiting) order)
+                        (setf waiting (append (svref (quotient-graph-twins graph) (first order)) waiting)))))
     (coerce (append (nreverse order) last) 'place-vector)))
 
 ;;; ------------------------------------------------------------------
@@ -403,9 +408,9 @@ least absolute value of a pivot."
   (replace (make-array size :element-type (array-element-type vector) :initial-element (coerce 0 (array-element-type vector))) vector))
 
 (defun %pivot-row (x rows from column-of diagonal late size)
-  "The row of the pivot among the places ROWS from FROM on, for the numbers X there, or NIL when all are 0.  Rows that have a column in COLUMN-OF
-are taken.  The row DIAGONAL is preferred to larger ones, which would fill the factors, and a row in the list LATE is only taken when the others have no more
-than the rounding of numbers of SIZE."
+  "The row of the pivot among the places ROWS from FROM on, for the numbers X there, or NIL when all are 0.  Rows that have a column
+in COLUMN-OF are taken.  The row DIAGONAL is preferred to larger ones, which would fill the factors, and a row in the list LATE is
+only taken when the others have no more than the rounding of numbers of SIZE."
   (declare (type double-vector x) (type place-vector rows column-of) (type index from) (type double-float size))
   (let ((best nil) (largest 0d0) (usual nil))
     (declare (type double-float largest))
@@ -417,7 +422,9 @@ than the rounding of numbers of SIZE."
                  (setf largest (abs (aref x row))
                        best row))))
     (cond ((and (<= largest (* 1d-13 size))
-                (find-if (lambda (row) (and (minusp (aref column-of row)) (find row rows :start from) (> (abs (aref x row)) largest))) late)))
+                (find-if (lambda (row)
+                           (and (minusp (aref column-of row)) (find row rows :start from) (> (abs (aref x row)) largest)))
+                         late)))
           ((and best usual (>= (abs (aref x usual)) (* 1/10 largest))) usual)
           (t best))))
 
@@ -426,14 +433,18 @@ than the rounding of numbers of SIZE."
 pivots last.  Numbers up to DROP times the largest in their column of MAP are left out, so that the factors are only about those
 of MAP.  The value is NIL too when L or U would need room for more than MOST numbers."
   (declare (type place-vector order) (type double-float drop))
-  (let* ((size (matrix-rows map)) (starts (hermitian-map-starts map)) (places (hermitian-map-places map)) (values (hermitian-map-values map))
+  (let* ((size (matrix-rows map))
+         (starts (hermitian-map-starts map)) (places (hermitian-map-places map)) (values (hermitian-map-values map))
          (room (min (* 4 (+ size (length places))) most)) (x (%doubles size)) (smallest most-positive-double-float) (lower 0) (upper 0)
          (lower-starts (%places (1+ size))) (lower-places (%places room)) (lower-values (%doubles room))
          (upper-starts (%places (1+ size))) (upper-places (%places room)) (upper-values (%doubles room))
-         (column-of (%places size -1)) (pivots (%places size)) (marks (%places size -1)) (stack (%places size)) (path (%places size)) (heads (%places size)))
+         (column-of (%places size -1)) (pivots (%places size))
+         ;; what REACH works with
+         (marks (%places size -1)) (stack (%places size)) (path (%places size)) (heads (%places size)))
     (declare (type index size room lower upper) (type double-vector x values lower-values upper-values) (type double-float smallest)
              (type place-vector starts places lower-starts lower-places upper-starts upper-places column-of stack))
-    (dotimes (k size (%column-factors size order pivots smallest lower-starts lower-places lower-values upper-starts upper-places upper-values))
+    (dotimes (k size (%column-factors size order pivots smallest
+                                      lower-starts lower-places lower-values upper-starts upper-places upper-values))
       (let* ((column (aref order k)) (from (aref starts column)) (end (aref starts (1+ column))) (top size) (largest 0d0) (cut 0d0))
         (declare (type index from end top) (type double-float largest cut))
         (when (> (+ (max lower upper) size) room)
@@ -502,14 +513,15 @@ of MAP.  The value is NIL too when L or U would need room for more than MOST num
 ;;; Directions that a map takes to 0
 ;;;
 ;;; Let every eigenvalue of the map A have a real part of at most 0, and let 0 have as many eigenvectors as its multiplicity, as holds for
-;;; the generator of any evolution that stays bounded.  Then A - E has an inverse for a small E > 0.  It makes vectors longer by 1 / E when A takes them to
-;;; 0, and by about 1 / |W| when A has the eigenvalue W for them.  So a few solves with a block of vectors turn it into the directions with the
-;;; smallest |W|, and their lengths tell the |W|.
+;;; the generator of any evolution that stays bounded.  Then A - E has an inverse for a small E > 0.  It makes vectors longer by 1 /
+;;; E when A takes them to 0, and by about 1 / |W| when A has the eigenvalue W for them.  So a few solves with a block of vectors
+;;; turn it into the directions with the smallest |W|, and their lengths tell the |W|.
 
 (defun %shifted-map (map factor shift)
   "FACTOR times the square MAP, less SHIFT on the diagonal, which has a number in every column then."
-  (let* ((size (matrix-rows map)) (starts (hermitian-map-starts map)) (places (hermitian-map-places map)) (values (hermitian-map-values map))
-         (new-starts (%places (1+ size))) (new-places (%places (+ size (length places)))) (new-values (%doubles (+ size (length places)))) (filled 0))
+  (let* ((size (matrix-rows map)) (starts (hermitian-map-starts map)) (places (hermitian-map-places map))
+         (values (hermitian-map-values map)) (room (+ size (length places)))
+         (new-starts (%places (1+ size))) (new-places (%places room)) (new-values (%doubles room)) (filled 0))
     (declare (type index filled) (type double-float factor shift))
     (dotimes (j size)
       ;; the diagonal comes first, since factors don't need rows in order
@@ -528,8 +540,8 @@ of MAP.  The value is NIL too when L or U would need room for more than MOST num
     (%hermitian-map size size new-starts (subseq new-places 0 filled) (subseq new-values 0 filled))))
 
 (defun %shifted-factors (map factor shift)
-  "The COLUMN-FACTORS of FACTOR times the square MAP, less SHIFT on the diagonal, and SHIFT.  It is doubled until the factors exist, since by a
-rounding error it could be an eigenvalue."
+  "The COLUMN-FACTORS of FACTOR times the square MAP, less SHIFT on the diagonal, and SHIFT.  It is doubled until the factors exist,
+since by a rounding error it could be an eigenvalue."
   (loop with order = (%column-order map)
         for more = shift then (* 2 more)
         for factors = (%factorise-columns (%shifted-map map factor more) order)
@@ -537,8 +549,8 @@ rounding error it could be an eigenvalue."
         finally (return (values factors more))))
 
 (defun %drawn-numbers (size seed)
-  "A vector of SIZE numbers between -1 and 1 that follow from the integer SEED, by the generator of S. K. Park and K. W. Miller (1988, Commun. ACM
-31, 1192).  They only have to have nothing to do with a map."
+  "A vector of SIZE numbers between -1 and 1 that follow from the integer SEED, by the generator of S. K. Park and K. W. Miller
+(1988, Commun. ACM 31, 1192).  They only have to have nothing to do with a map."
   (let ((numbers (%doubles size)) (state seed))
     (dotimes (i size numbers)
       (setf state (mod (* 16807 state) 2147483647)
@@ -556,8 +568,8 @@ rounding error it could be an eigenvalue."
   (sqrt (the (double-float 0d0) (%inner x x))))
 
 (defun %orthonormal (vectors)
-  "The VECTORS made orthogonal to those before them and of length 1, and a list of the lengths that they had then.  The first stays the first, and
-the longest that is left always comes next.  The vectors are overwritten."
+  "The VECTORS made orthogonal to those before them and of length 1, and a list of the lengths that they had then.  The first stays
+the first, and the longest that is left always comes next.  The vectors are overwritten."
   (loop with left = vectors
         while left
         for vector = (if directions (reduce (lambda (a b) (if (< (%length a) (%length b)) b a)) left) (first left))
@@ -572,7 +584,8 @@ the longest that is left always comes next.  The vectors are overwritten."
         finally (return (values directions lengths))))
 
 (defun %slowest-directions (factors block)
-  "The vectors of BLOCK as three solves with the COLUMN-FACTORS leave them, orthonormal, and a list of the lengths that they had in the last."
+  "The vectors of BLOCK as three solves with the COLUMN-FACTORS leave them, orthonormal, and a list of the lengths that they had in
+the last."
   (let ((lengths '()))
     (loop repeat 3
           do (setf (values block lengths) (%orthonormal (loop for x in block collect (%solve-columns factors x)))))
@@ -580,12 +593,13 @@ the longest that is left always comes next.  The vectors are overwritten."
 
 
 (defun steady-directions (map &key (size (map-norm map)) (tolerance (* 16 (matrix-rows map) double-float-epsilon)))
-  "How many linearly independent Hermitian matrices the MAP takes to about 0, when none of its eigenvalues has a positive real part and 0 has as many
-eigenvectors as its multiplicity.  One counts when its rate, about the absolute value of an eigenvalue, is at most TOLERANCE times SIZE:
-the size of the terms that MAP is a sum of, whose rounding it has.
+  "How many linearly independent Hermitian matrices the MAP takes to about 0, when none of its eigenvalues has a positive real part
+and 0 has as many eigenvectors as its multiplicity.  One counts when its rate, about the absolute value of an eigenvalue, is at most
+TOLERANCE times SIZE: the size of the terms that MAP is a sum of, whose rounding it has.
 
-The second value is one of them, a dense matrix that comes from the identity by solves with MAP alone, so it has zeros where MAP keeps them.  When there is
-none, it is for the smallest rate.  The third value is the smallest rate that didn't count, or NIL, and the fourth the largest that did, or 0."
+The second value is one of them, a dense matrix that comes from the identity by solves with MAP alone, so it has zeros where MAP
+keeps them.  When there is none, it is for the smallest rate.  The third value is the smallest rate that didn't count, or NIL, and
+the fourth the largest that did, or 0."
   (let* ((count (matrix-rows map)) (d (isqrt count)) (start (%numbers-of (identity-matrix d))) (size (float size 1d0)))
     (if (zerop size)
         (values count (%matrix-of-numbers start d) nil 0d0)
@@ -613,8 +627,8 @@ none, it is for the smallest rate.  The third value is the smallest rate that di
 ;;; that the others don't, and it can say instead what the trace of the solution is.  The row is full then, and goes last.
 
 (defun traced-map (map size)
-  "The Hermitian MAP, but with SIZE times the trace of a matrix as the first entry of its image.  When MAP keeps the trace and takes only one matrix, whose trace isn't 0, to 0, this
-map has an inverse."
+  "The Hermitian MAP, but with SIZE times the trace of a matrix as the first entry of its image.  When MAP keeps the trace and takes
+only one matrix, whose trace isn't 0, to 0, this map has an inverse."
   (let* ((count (matrix-rows map)) (d (isqrt count)) (starts (hermitian-map-starts map)) (places (hermitian-map-places map))
          (kept (length places)) (rows (%larger-copy places (+ kept d))) (columns (%places (+ kept d)))
          (values (%larger-copy (hermitian-map-values map) (+ kept d))))
@@ -626,8 +640,8 @@ map has an inverse."
             (aref values (+ kept i)) (float size 1d0)))))
 
 (defun %paired-map (map frequency)
-  "MAP + i FREQUENCY on pairs of real numbers, which are the parts of complex ones: the square map with [MAP, -FREQUENCY; FREQUENCY, MAP] on them.  The
-first row stays that of MAP."
+  "MAP + i FREQUENCY on pairs of real numbers, which are the parts of complex ones: the square map with [MAP, -FREQUENCY; FREQUENCY,
+MAP] on them.  The first row stays that of MAP."
   (let* ((count (matrix-rows map)) (starts (hermitian-map-starts map)) (places (hermitian-map-places map)) (from (hermitian-map-values map))
          (room (* 2 (+ count (length places)))) (rows (%places room)) (columns (%places room)) (values (%doubles room)) (filled 0))
     (flet ((put (row column value)
@@ -658,18 +672,18 @@ first row stays that of MAP."
     (map 'double-vector #'+ x (%solve-columns factors rest))))
 
 (defun approximate-inverse (map &key (drop 1d-3) (most most-positive-fixnum))
-  "A function that takes a Hermitian matrix to about the one that MAP makes it from, or NIL when there are no such factors.  In them numbers up to DROP times the
-largest in their column of MAP are left out (Saad 1994), but for a few steps of an iteration they are often good enough.  Neither factor gets room for more than MOST numbers.
-The first row of MAP may be full."
+  "A function that takes a Hermitian matrix to about the one that MAP makes it from, or NIL when there are no such factors.  In them
+numbers up to DROP times the largest in their column of MAP are left out (Saad 1994), but for a few steps of an iteration they are
+often good enough.  Neither factor gets room for more than MOST numbers.  The first row of MAP may be full."
   (let ((factors (%factorise-columns map (%column-order map '(0)) :late '(0) :drop (float drop 1d0) :most most)))
     (and factors
          (lambda (matrix)
            (%matrix-of-numbers (%solve-columns factors (%numbers-of matrix)) (matrix-rows matrix))))))
 
 (defun resolvent (map &key (size (map-norm map)))
-  "A function that solves A(X) + i W X = R, for A the Hermitian MAP of SIZE that keeps the trace, so that A(X) has the trace 0.  Its arguments are the
-real number W and the square matrix R of the trace 0.  Its value is the X of the trace 0, a dense matrix of any kind, or NIL when there is no single one: when MAP takes
-a matrix of the trace 0 to about -i W times itself."
+  "A function that solves A(X) + i W X = R, for A the Hermitian MAP of SIZE that keeps the trace, so that A(X) has the trace 0.  Its
+arguments are the real number W and the square matrix R of the trace 0.  Its value is the X of the trace 0, a dense matrix of any
+kind, or NIL when there is no single one: when MAP takes a matrix of the trace 0 to about -i W times itself."
   (let* ((d (isqrt (matrix-rows map))) (traced (traced-map map size)) (order (%column-order (%paired-map traced 1d0) '(0 1)))
          (tolerance (* 32 (matrix-rows map) double-float-epsilon size)))
     (lambda (frequency right)

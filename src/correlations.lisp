@@ -92,8 +92,8 @@ that from t on, which starts from C S(t) A for the state S(t)."
     (and solution (trace-of-product observable (reshaped solution size size)))))
 
 (defun %spectrum-by-elimination (generator time steady right observable)
-  "A function of a frequency W, whose value is tr(OBSERVABLE X) for the X of the trace 0 with (L + i W) X = RIGHT, or NIL when there is none, for L the
-dense matrix of GENERATOR at TIME, with the STEADY state."
+  "A function of a frequency W, whose value is tr(OBSERVABLE X) for the X of the trace 0 with (L + i W) X = RIGHT, or NIL when there
+is none, for L the dense matrix of GENERATOR at TIME, with the STEADY state."
   (let ((matrix (%without-steady-part (%superoperator generator time (evolution-generator-exact-p generator)) steady))
         (right (reshaped right (expt (matrix-rows right) 2) 1)))
     (lambda (frequency) (%resolvent-trace matrix frequency right observable))))
@@ -136,12 +136,15 @@ A generator that changes in time is taken as it is at TIME."
            (by-elimination (when (or (null map) (and exact (some #'rationalp frequencies)))
                              (%spectrum-by-elimination generator time steady right observable)))
            (values (mapcar-tasks (lambda (frequency)
-                                   (let ((value (funcall (if (and by-factors (not (and exact (rationalp frequency)))) by-factors by-elimination)
+                                   (let ((value (funcall (if (and by-factors (not (and exact (rationalp frequency))))
+                                                             by-factors
+                                                             by-elimination)
                                                          frequency)))
                                      (unless value
                                        (%refuse 'emission-spectrum 'frequencies frequency
                                                 "a frequency at which the system doesn't swing for ever"))
                                      (* 2 (realpart value))))
-                                 frequencies (expt size 6))))
+                                 ;; about what the factors take, and the elimination takes more
+                                 frequencies (expt size 5))))
       (values (coerce values 'vector)
               (realpart (* amplitude (conjugate amplitude)))))))

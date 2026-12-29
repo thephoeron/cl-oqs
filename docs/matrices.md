@@ -504,8 +504,8 @@ of column J are those of VALUES from (AREF STARTS J) below (AREF STARTS (1+ J)),
 ```text
 hermitian-map left jumps &key (most most-positive-fixnum)
 
-The map that takes a Hermitian S to K S + S K* and the sum of R L S L*, for the square matrix K = LEFT and the lists (R L) of a real number and
-a matrix in JUMPS.  It works in floats.  The value is NIL when more than MOST numbers would have to be kept on the way.
+The map that takes a Hermitian S to K S + S K* and the sum of R L S L*, for the square matrix K = LEFT and the lists (R L) of a
+real number and a matrix in JUMPS.  It works in floats.  The value is NIL when more than MOST numbers would have to be kept on the way.
 ```
 
 ### Function `map-image`
@@ -529,8 +529,8 @@ The largest sum of the absolute values in a column of the Hermitian MAP, a doubl
 ```text
 traced-map map size
 
-The Hermitian MAP, but with SIZE times the trace of a matrix as the first entry of its image.  When MAP keeps the trace and takes only one matrix, whose trace isn't 0, to 0, this
-map has an inverse.
+The Hermitian MAP, but with SIZE times the trace of a matrix as the first entry of its image.  When MAP keeps the trace and takes
+only one matrix, whose trace isn't 0, to 0, this map has an inverse.
 ```
 
 ### Function `approximate-inverse`
@@ -538,9 +538,9 @@ map has an inverse.
 ```text
 approximate-inverse map &key (drop 0.001d0) (most most-positive-fixnum)
 
-A function that takes a Hermitian matrix to about the one that MAP makes it from, or NIL when there are no such factors.  In them numbers up to DROP times the
-largest in their column of MAP are left out (Saad 1994), but for a few steps of an iteration they are often good enough.  Neither factor gets room for more than MOST numbers.
-The first row of MAP may be full.
+A function that takes a Hermitian matrix to about the one that MAP makes it from, or NIL when there are no such factors.  In them
+numbers up to DROP times the largest in their column of MAP are left out (Saad 1994), but for a few steps of an iteration they are
+often good enough.  Neither factor gets room for more than MOST numbers.  The first row of MAP may be full.
 ```
 
 ### Function `steady-directions`
@@ -548,12 +548,13 @@ The first row of MAP may be full.
 ```text
 steady-directions map &key (size (map-norm map)) (tolerance (* 16 (matrix-rows map) double-float-epsilon))
 
-How many linearly independent Hermitian matrices the MAP takes to about 0, when none of its eigenvalues has a positive real part and 0 has as many
-eigenvectors as its multiplicity.  One counts when its rate, about the absolute value of an eigenvalue, is at most TOLERANCE times SIZE:
-the size of the terms that MAP is a sum of, whose rounding it has.
+How many linearly independent Hermitian matrices the MAP takes to about 0, when none of its eigenvalues has a positive real part
+and 0 has as many eigenvectors as its multiplicity.  One counts when its rate, about the absolute value of an eigenvalue, is at most
+TOLERANCE times SIZE: the size of the terms that MAP is a sum of, whose rounding it has.
 
-The second value is one of them, a dense matrix that comes from the identity by solves with MAP alone, so it has zeros where MAP keeps them.  When there is
-none, it is for the smallest rate.  The third value is the smallest rate that didn't count, or NIL, and the fourth the largest that did, or 0.
+The second value is one of them, a dense matrix that comes from the identity by solves with MAP alone, so it has zeros where MAP
+keeps them.  When there is none, it is for the smallest rate.  The third value is the smallest rate that didn't count, or NIL, and
+the fourth the largest that did, or 0.
 ```
 
 ### Function `resolvent`
@@ -561,9 +562,9 @@ none, it is for the smallest rate.  The third value is the smallest rate that di
 ```text
 resolvent map &key (size (map-norm map))
 
-A function that solves A(X) + i W X = R, for A the Hermitian MAP of SIZE that keeps the trace, so that A(X) has the trace 0.  Its arguments are the
-real number W and the square matrix R of the trace 0.  Its value is the X of the trace 0, a dense matrix of any kind, or NIL when there is no single one: when MAP takes
-a matrix of the trace 0 to about -i W times itself.
+A function that solves A(X) + i W X = R, for A the Hermitian MAP of SIZE that keeps the trace, so that A(X) has the trace 0.  Its
+arguments are the real number W and the square matrix R of the trace 0.  Its value is the X of the trace 0, a dense matrix of any
+kind, or NIL when there is no single one: when MAP takes a matrix of the trace 0 to about -i W times itself.
 ```
 
 ## Steps without garbage
