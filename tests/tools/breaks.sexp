@@ -73,7 +73,7 @@
 ("null vectors have the wrong sign" "src/factors.lisp"
  "(scaled -1 (submatrix factors kept (list free)))" "(scaled 1 (submatrix factors kept (list free)))" contract)
 ("the tolerance of a pivot is ignored" "src/factors.lisp"
- "(<= pivot (* tolerance first))" "(zerop pivot)" contract)
+ "(<= pivot (* tolerance (max first scale)))" "(zerop pivot)" contract)
 ("LDL stops one term early" "src/factors.lisp"
  "(loop repeat (matrix-rows matrix)
           for (pivot size)" "(loop repeat (max 1 (1- (matrix-rows matrix)))
@@ -93,7 +93,86 @@
 ("kinds of number may be mixed" "src/matrices.lisp"
  "(assert (eq (exact-p target) (exact-p matrix)) ()" "(assert (or t (exact-p matrix)) ()" storage)
 ("a file of the library uses the storage" "tests/storage.lisp"
- "'(\"matrices\" \"factors\")" "'(\"factors\")" storage)
+ "'(\"matrices\" \"factors\" \"sparse\")" "'(\"factors\")" storage)
+
+;;; ------------------------------------------------------------------
+;;; Maps between Hermitian matrices, and their sparse factors
+
+("a map leaves out the other side" "src/sparse.lisp"
+ "(loop for h from 0 to i do (add h i h k x (- y)))" "nil" sparse)
+("a jump isn't conjugated" "src/sparse.lisp"
+ "(* rate (- (* y u) (* x v)))" "(* rate (+ (* y u) (* x v)))" sparse)
+("a rate is left out" "src/sparse.lisp"
+ "(* rate (+ (* x u) (* y v)))" "(+ (* x u) (* y v))" sparse)
+("a map takes the lower half of a state for the upper" "src/sparse.lisp"
+ "(sign (if (< k l) 1d0 -1d0))" "(sign 1d0)" sparse)
+("a map has no limit" "src/sparse.lisp"
+ "(when (<= room most)" "(when (or t (<= room most))" sparse)
+("numbers at one place aren't added" "src/sparse.lisp"
+ "do (incf sum (aref values place))" "do (setf sum (aref values place))" sparse)
+("a map keeps zeros" "src/sparse.lisp"
+ "(unless (zerop sum)" "(unless nil" sparse)
+("a map takes one half of any matrix" "src/sparse.lisp"
+ "(aref first above) (/ (+ (aref re above) (aref re below)) 2)" "(aref first above) (aref re above)" sparse)
+("the part that isn't Hermitian has the wrong sign" "src/sparse.lisp"
+ "(aref second below) (/ (- (aref re below) (aref re above)) 2)" "(aref second below) (/ (- (aref re above) (aref re below)) 2)" sparse)
+("an image isn't Hermitian" "src/sparse.lisp"
+ "(aref im below) (- 0d0 (aref numbers below))" "(aref im below) (aref numbers below)" sparse)
+("the size of a vector isn't checked" "src/sparse.lisp"
+ "(unless (= size (length numbers))" "(unless t" sparse)
+("a norm is that of the last column" "src/sparse.lisp"
+ "maximize (loop for n from (aref starts j)" "sum (loop for n from (aref starts j)" sparse)
+("columns stay in their first order" "src/sparse.lisp"
+ "(let ((place (aref heads least)))" "(let ((place (position +waiting+ states)))" sparse)
+("a place that waits goes early" "src/sparse.lisp"
+ "(coerce (append (nreverse order) last) 'place-vector)" "(coerce (append last (nreverse order)) 'place-vector)" sparse)
+("a twin gets lost" "src/sparse.lisp"
+ "(dolist (twin (reverse (svref (quotient-graph-twins graph) place))) (note twin))" "nil" sparse)
+("any two places are twins" "src/sparse.lisp"
+ "always (member element (svref elements b))" "always t" sparse)
+("places with some neighbours in common are twins" "src/sparse.lisp"
+ "always (find k (the place-vector (svref neighbours b)))" "always t" sparse)
+("a small pivot is taken because it is on the diagonal" "src/sparse.lisp"
+ "(>= (abs (aref x usual)) (* 1/10 largest))" "(/= 0 (aref x usual))" sparse)
+("a row that waits isn't kept back" "src/sparse.lisp"
+ "(not (member row late))" "(or t (member row late))" sparse)
+("factors have no limit" "src/sparse.lisp"
+ "(when (> (+ (max lower upper) size) room) (return nil))" "(setf room (max room (+ (max lower upper) size)))" sparse)
+("small numbers stay in the factors" "src/sparse.lisp"
+ "(max cut (* drop (abs (aref values n))))" "0d0" sparse)
+("L isn't divided by the pivot" "src/sparse.lisp"
+ "(aref lower-values lower) (/ value pivot)" "(aref lower-values lower) value" sparse)
+("a solution stays in the order of the pivots" "src/sparse.lisp"
+ "(setf (aref x (aref order k)) (aref y k))" "(setf (aref x k) (aref y k))" sparse)
+("a singular shift isn't noticed" "src/sparse.lisp"
+ "then (* 2 more)" "then more repeat 3" sparse)
+("the shift stays in the rates" "src/sparse.lisp"
+ "collect (abs (- (/ (max length 1d-300)) shift))" "collect (/ (max length 1d-300))" sparse)
+("a block of directions never grows" "src/sparse.lisp"
+ "(when (or moving (= width count))" "(when t" sparse)
+("directions aren't told apart" "src/sparse.lisp"
+ "do (dolist (other left) (add-real-row other (- (%inner vector other)) vector (length vector)))" "do nil" sparse)
+("the size of the terms is ignored" "src/sparse.lisp"
+ "(size (float size 1d0)))
+    (if (zerop size)" "(size (map-norm map)))
+    (if (zerop size)" sparse)
+("the direction isn't refined, but spoilt" "src/sparse.lisp"
+ "(map-into x (lambda (x y) (- x (/ y size))) x left)" "(map-into x (lambda (x y) (+ x (/ y size) 1d-9)) x left)" sparse)
+("a trace row beside the old row" "src/sparse.lisp"
+ "(when (zerop (aref rows n)) (setf (aref values n) 0d0))" "nil" sparse)
+("a frequency has the other sign" "src/sparse.lisp"
+ "(put (* 2 j) (1+ (* 2 j)) (- frequency))
+          (put (1+ (* 2 j)) (* 2 j) frequency)" "(put (* 2 j) (1+ (* 2 j)) frequency)
+          (put (1+ (* 2 j)) (* 2 j) (- frequency))" sparse)
+("a resolvent at a line without width" "src/sparse.lisp"
+ "(> (column-factors-smallest factors) tolerance)" "(> (column-factors-smallest factors) -1)" sparse)
+("the trace of a resolvent is that of its right side" "src/sparse.lisp"
+ "(setf (aref first 0) 0d0
+                  (aref second 0) 0d0)" "nil" sparse)
+("no row leads to another" "src/rows.lisp"
+ "(if (minusp column) 0 (aref starts (1+ column)))" "0" sparse)
+("a multiple of a column is added in place of taken off" "src/rows.lisp"
+ "(+ (aref target place) (* weight (aref values n)))" "(- (aref target place) (* weight (aref values n)))" sparse)
 
 ;;; ------------------------------------------------------------------
 ;;; Spaces
@@ -215,13 +294,17 @@
 ("a steady state isn't scaled to the trace 1" "src/evolution.lisp"
  "(state (scaled (/ trace) matrix))" "(state (scaled 1 matrix))" evolution stable)
 ("the first of several steady states is taken" "src/evolution.lisp"
- "(cond ((rest nulls)
-           (error" "(cond ((and nil (rest nulls))
-           (error" evolution)
+ "(cond ((> count 1)" "(cond ((> count 99)" evolution)
 ("a steady state is that of time 0" "src/evolution.lisp"
- "(%superoperator generator (or time 0) (evolution-generator-exact-p generator))" "(%superoperator generator 0 (evolution-generator-exact-p generator))" evolution)
+ "(let* ((time (or time 0)) (map (unless" "(let* ((time 0) (map (unless" evolution)
 ("rounding that is left of terms which cancel is taken for a pivot" "src/evolution.lisp"
- "(list :scale (%term-size generator (or time 0)))" "nil" evolution)
+ "(list :scale (%term-size generator time))" "nil" evolution weak-coupling)
+("rounding that is left of terms which cancel is taken for a rate" "src/evolution.lisp"
+ "(max (map-norm map) (%term-size generator time))" "(max (map-norm map) 0)" evolution)
+("a tolerance for rates is ignored" "src/evolution.lisp"
+ ":size (%map-size generator map time) (when tolerance (list :tolerance tolerance))" ":size (%map-size generator map time) nil" evolution)
+("a map has the rates of time 0" "src/evolution.lisp"
+ "collect (list (%rate-at rate time) operator)" "collect (list (%rate-at rate 0) operator)" evolution)
 ("a missing steady state is taken for something else" "src/evolution.lisp"
  "(error 'no-steady-state :operator operator :smallest-kept kept)" "(error 'several-steady-states :operator 'steady-state :count 0)" evolution)
 ("every state is called positive" "src/evolution.lisp"
@@ -305,6 +388,8 @@
  "collect (+ time delay)" "collect (+ time (* 2 delay))" correlations)
 ("the line at 0 is in the spectrum" "src/correlations.lisp"
  "(combination (list -1 amplitude) (list taking steady))" "(combination (list -1 0) (list taking steady))" correlations)
+("a frequency in floats takes the slow way" "src/correlations.lisp"
+ "(not (and exact (rationalp frequency)))" "(rationalp frequency)" correlations)
 ("the spectrum has the other sign of the frequency" "src/correlations.lisp"
  "(list 1 (complex 0 frequency))" "(list 1 (complex 0 (- frequency)))" correlations)
 ("an oscillator is no ladder of levels" "src/spaces.lisp"

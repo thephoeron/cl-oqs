@@ -91,6 +91,20 @@ that from t on, which starts from C S(t) A for the state S(t)."
          (solution (solve (factorise shifted) right)))
     (and solution (trace-of-product observable (reshaped solution size size)))))
 
+(defun %spectrum-by-elimination (generator time steady right observable)
+  "A function of a frequency W, whose value is tr(OBSERVABLE X) for the X of the trace 0 with (L + i W) X = RIGHT, or NIL when there is none, for L the
+dense matrix of GENERATOR at TIME, with the STEADY state."
+  (let ((matrix (%without-steady-part (%superoperator generator time (evolution-generator-exact-p generator)) steady))
+        (right (reshaped right (expt (matrix-rows right) 2) 1)))
+    (lambda (frequency) (%resolvent-trace matrix frequency right observable))))
+
+(defun %spectrum-by-factors (generator map time right observable)
+  "The same by the factors of MAP, the HERMITIAN-MAP of GENERATOR at TIME."
+  (let ((solution (resolvent map :size (%map-size generator map time))))
+    (lambda (frequency)
+      (let ((x (funcall solution frequency right)))
+        (and x (trace-of-product observable x))))))
+
 (defun emission-spectrum (generator operator frequencies &key (time nil))
   "The spectrum of the light that a system sends out in its steady state under GENERATOR through OPERATOR,
 which takes a photon from it, such as a lowering operator: the values at the numbers in the list
@@ -110,15 +124,20 @@ A generator that changes in time is taken as it is at TIME."
     (%check-list 'emission-spectrum 'frequencies frequencies)
     (dolist (frequency frequencies) (%check-real 'emission-spectrum 'frequencies frequency))
     (let* ((size (evolution-generator-dimension generator))
-           (exact (evolution-generator-exact-p generator))
            (observable (%matrix 'emission-spectrum 'operator operator :dimension size))
            (steady (matrix-of (%steady-state 'emission-spectrum generator time nil)))
            (taking (product steady (adjoint observable)))
            (amplitude (matrix-trace taking))
-           (right (reshaped (combination (list -1 amplitude) (list taking steady)) (* size size) 1))
-           (matrix (%without-steady-part (%superoperator generator (or time 0) exact) steady))
+           (right (combination (list -1 amplitude) (list taking steady)))
+           (time (or time 0))
+           (exact (and (evolution-generator-exact-p generator) (exact-p right)))
+           (map (unless (and exact (every #'rationalp frequencies)) (%hermitian-map generator time)))
+           (by-factors (and map (%spectrum-by-factors generator map time right observable)))
+           (by-elimination (when (or (null map) (and exact (some #'rationalp frequencies)))
+                             (%spectrum-by-elimination generator time steady right observable)))
            (values (mapcar-tasks (lambda (frequency)
-                                   (let ((value (%resolvent-trace matrix frequency right observable)))
+                                   (let ((value (funcall (if (and by-factors (not (and exact (rationalp frequency)))) by-factors by-elimination)
+                                                         frequency)))
                                      (unless value
                                        (%refuse 'emission-spectrum 'frequencies frequency
                                                 "a frequency at which the system doesn't swing for ever"))

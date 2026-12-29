@@ -12,6 +12,7 @@
   :documentation "What the rest of the library may expect of the matrix package.")
 (defsuite storage :parent all
   :documentation "The storage of matrices, which only the matrix package sees.")
+(defsuite sparse :parent all :documentation "Maps between Hermitian matrices, and their sparse factors.")
 (defsuite spaces :parent all :documentation "Spaces and operators.")
 (defsuite generators :parent all :documentation "Generators of the Lindblad form and others.")
 (defsuite integrators :parent all :documentation "Runge-Kutta steps.")

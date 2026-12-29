@@ -97,6 +97,19 @@ drive, decays by itself, and Y and Z turn into each other.  In rationals for rat
         (expect (close-p integral (aref values 0) (* 3d-4 (max 1 (abs integral)))))
         (expect (close-p line own-line 1d-10))))))
 
+(deftest spectra-by-both-ways
+    (:suite correlations :trials 10 :claim "A rational spectrum is that in floats, for drawn systems, whatever is rational and what is not")
+  (with-factors ((seed (integers 0 *seeds*)) (frequency (one-of '(0 1/2 -3/2 7/3))))
+    (let* ((prng (make-prng seed)) (n (+ 2 (prng-below prng 2))) (h (drawn-hermitian prng n)) (v (drawn-array prng n n))
+           (jumps (list (cons 1 (lowering-operator (make-levels n))) (cons 1/2 (raising-operator (make-levels n))) (cons 1/3 (drawn-array prng n n))))
+           (exact (make-lindblad-generator h jumps)) (floating (make-lindblad-generator (in-floats h) jumps)))
+      (flet ((value (g v frequency) (aref (emission-spectrum g v (list frequency)) 0)))
+        (let ((expected (value exact v frequency)))
+          (expect (rationalp expected))
+          (loop for value in (list (value exact v (float frequency 1d0)) (value exact (in-floats v) frequency) (value floating v frequency)
+                                   (aref (emission-spectrum exact v (list 100d0 frequency)) 1))
+                do (expect (close-p value expected (* 1d-11 (max 1 (abs expected)))))))))))
+
 (deftest spectra-of-changing-generators
     (:suite correlations :claim "A generator that changes in time has a spectrum only at a time, and is then taken as it is there")
   (let ((g (make-lindblad-generator (cons (lambda (time) (float time 1d0)) (pauli-operator :x)) (list (cons 1 *lower*)))))

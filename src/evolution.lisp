@@ -342,11 +342,14 @@ kept, so this takes less memory than EVOLVE."
   "The state that GENERATOR leaves as it is, with the trace 1: a fresh array, in rationals when
 GENERATOR is exact, and in floats otherwise.
 
-It comes from one elimination on the matrix of GENERATOR.  In floats, a pivot counts as 0 when it is at
-most TOLERANCE times the largest or the size of GENERATOR's terms, by default a few times the rounding error.  The second and third
-values are then the smallest pivot that was kept, if any, and the largest that counted as 0, so that a system
-which relaxes very slowly can be told from one with two steady states.  In rationals both are NIL, and
-there is no doubt.
+In floats, a state is steady when it changes at no more than a rate that counts as 0: TOLERANCE times the size of GENERATOR, which is the
+largest column sum of its matrix, or of its terms when they cancel.  By default it is 16 times the squared dimension times the rounding
+error.  The second and third values are then rates: about the slowest at which the system relaxes, or NIL when it doesn't, and the largest that counted as 0.
+So a system which relaxes very slowly can be told from one with two steady states.  In rationals both are NIL, and there is no doubt.
+
+For a generator in Lindblad form in floats it works with sparse matrices, and takes little time as long as each level or part of the system touches only a few
+others.  In rationals, and for generators of other kinds, it is one elimination on the full matrix.  For other kinds the two values are pivots of that elimination, which are
+no more than hints at the rates.
 
 When more than one state is steady, it signals SEVERAL-STEADY-STATES and picks none.  When none is
 found, it signals NO-STEADY-STATE.  A generator that changes in time has a steady state only at a TIME."
@@ -377,25 +380,54 @@ rounding, or 0 when nothing is known of them.")
     (reduce #'+ (%couplings generator) :key (lambda (coupling) (* (one-norm (dense-of (car coupling))) (one-norm (dense-of (cdr coupling)))))
                                        :initial-value (one-norm (dense-of (%constant-hamiltonian generator))))))
 
+(defgeneric %hermitian-map (generator time)
+  (:documentation "GENERATOR at TIME as a HERMITIAN-MAP in floats, whose eigenvalues have no positive real part, or NIL when its kind
+of generator promises less.")
+  (:method ((generator evolution-generator) time)
+    "Nothing is promised."
+    (declare (ignore time))
+    nil)
+  (:method ((generator lindblad-generator) time)
+    "From the part without jumps, and the jumps."
+    (hermitian-map (%loss-matrix generator time)
+                   (loop for (rate operator nil) in (lindblad-parts-jumps (%lindblad-parts generator nil))
+                         collect (list (%rate-at rate time) operator)))))
+
+(defun %map-size (generator map time)
+  "The largest column sum of the HERMITIAN-MAP of GENERATOR at TIME, or that of its terms when it is larger."
+  (max (map-norm map) (%term-size generator time)))
+
+(defun %steady-by-factors (generator map time tolerance)
+  "How many states the HERMITIAN-MAP of GENERATOR at TIME leaves as they are, one of them, the smallest rate that didn't count as 0, and the largest that did."
+  (apply #'steady-directions map :size (%map-size generator map time) (when tolerance (list :tolerance tolerance))))
+
+(defun %steady-by-elimination (generator time tolerance)
+  "The same from the dense matrix of GENERATOR at TIME, but with pivots in place of rates."
+  (let* ((size (evolution-generator-dimension generator))
+         (exact (evolution-generator-exact-p generator))
+         (factors (apply #'factorise (%superoperator generator time exact)
+                         (append (unless exact (list :scale (%term-size generator time)))
+                                 (when tolerance (list :tolerance tolerance)))))
+         (nulls (null-vectors factors)))
+    (values (length nulls)
+            (and nulls (reshaped (first nulls) size size))
+            (factorisation-smallest-kept factors)
+            (factorisation-largest-dropped factors))))
+
 (defun %steady-state (operator generator time tolerance)
   "What STEADY-STATE returns, with its errors in the name of OPERATOR."
   (%check-steady-time operator generator time)
-  (let* ((size (evolution-generator-dimension generator))
-         (exact (evolution-generator-exact-p generator))
-         (matrix (%superoperator generator (or time 0) exact))
-         (factors (apply #'factorise matrix (append (unless exact (list :scale (%term-size generator (or time 0))))
-                                                    (when tolerance (list :tolerance tolerance)))))
-         (nulls (null-vectors factors))
-         (kept (factorisation-smallest-kept factors))
-         (dropped (factorisation-largest-dropped factors))
-         (state (and nulls (null (rest nulls))
-                     (%without-imaginary-trace (reshaped (first nulls) size size)))))
-    (cond ((rest nulls)
-           (error 'several-steady-states :operator operator :count (length nulls)
-                                         :smallest-kept kept :largest-dropped dropped))
-          ((null state)
-           (error 'no-steady-state :operator operator :smallest-kept kept)))
-    (values (array-of state) kept dropped)))
+  (let* ((time (or time 0)) (map (unless (evolution-generator-exact-p generator) (%hermitian-map generator time))))
+    (multiple-value-bind (count matrix kept dropped)
+        (if map
+            (%steady-by-factors generator map time tolerance)
+            (%steady-by-elimination generator time tolerance))
+      (let ((state (and (= 1 count) (%without-imaginary-trace matrix))))
+        (cond ((> count 1)
+               (error 'several-steady-states :operator operator :count count :smallest-kept kept :largest-dropped dropped))
+              ((null state)
+               (error 'no-steady-state :operator operator :smallest-kept kept)))
+        (values (array-of state) kept dropped)))))
 
 ;;; ------------------------------------------------------------------
 ;;; Positivity

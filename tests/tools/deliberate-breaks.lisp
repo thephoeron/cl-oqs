@@ -64,7 +64,7 @@ and of forms that undo it, which are read in the package CL-OQS."
   (evaluate text package)
   (when (string= file "src/rows.lisp")
     (handler-bind ((warning #'muffle-warning))
-      (dolist (caller '("src/matrices.lisp" "src/factors.lisp"))
+      (dolist (caller '("src/matrices.lisp" "src/factors.lisp" "src/sparse.lisp"))
         (load (merge-pathnames caller (uiop:getcwd)))))))
 
 (defun fails-p (test)

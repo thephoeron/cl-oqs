@@ -78,6 +78,12 @@
                                     (list 'generator (lambda () (run-measurement g #(1 0 0) '(1) '()))))
           do (expect-signals unsupported-generator (funcall thunk)) (expect name))))
 
+(deftest terms-of-a-bath-that-cancel
+    (:suite weak-coupling :claim "Rounding that is left of terms which cancel is no relaxation")
+  (let ((g (make-bloch-redfield-generator (plain-sum 0.1d0 (plain-identity 2))
+                                          (loop for k from 1 to 3 collect (cons (plain-sum (* k 1.1d0) (plain-identity 2)) (constantly (/ 0.7d0 k)))))))
+    (expect-equal 4 (handler-case (progn (steady-state g) 1) (several-steady-states (c) (several-steady-states-count c))))))
+
 (deftest degenerate-levels
     (:suite weak-coupling :claim "Levels with the same energy, or the same gap, take part in one jump together")
   ;; an oscillator has one gap, so its bath gives the jumps a and a*, and nothing else

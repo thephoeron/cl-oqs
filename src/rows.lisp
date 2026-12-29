@@ -79,3 +79,54 @@
           do (let* ((x (aref re i)) (y (aref im i)) (square (+ (* x x) (* y y))))
                (when (> square best) (setf best square place i))))
     (values best place)))
+
+;;; ------------------------------------------------------------------
+;;; Sparse columns
+;;;
+;;; Their callers have checked that a sparse matrix is square, and only src/sparse.lisp makes one, so every place in it is a row.
+
+(deftype place-vector ()
+  "A vector of places in a matrix, or of -1 for none, in half of the memory of an INDEX-VECTOR."
+  '(simple-array (signed-byte 32) (*)))
+
+(declaim (inline add-scattered-real))
+
+(defun add-scattered-real (target weight values places low high)
+  "Add the real WEIGHT times the numbers of VALUES from LOW below HIGH to those of TARGET at their PLACES."
+  (declare (type double-vector target values) (type place-vector places) (type index low high) (type double-float weight)
+           (optimize (speed 3) (safety 0)))
+  (loop for n of-type index from low below high
+        do (let ((place (aref places n)))
+             (setf (aref target place) (+ (aref target place) (* weight (aref values n)))))))
+
+(defun reach (root step starts places column-of marks stack top path heads)
+  "Put ROOT, and each row that can be reached from it, on STACK below TOP, a row before those that it leads to, and return the new top.
+Row I leads to the PLACES from (AREF STARTS C) below (AREF STARTS (1+ C)) for C = (AREF COLUMN-OF I), and to none when C is -1.  Rows
+that have STEP in MARKS are left out, and get it there when they are found.  PATH and HEADS are work space."
+  (declare (type place-vector starts places column-of marks stack path heads) (type (signed-byte 32) root step) (type index top)
+           (optimize (speed 3) (safety 0)))
+  (unless (= step (aref marks root))
+    (let ((depth 0))
+      (declare (type fixnum depth))
+      (flet ((enter (row)
+               (declare (type (signed-byte 32) row))
+               (let ((column (aref column-of row)))
+                 (setf (aref marks row) step
+                       (aref path depth) row
+                       (aref heads depth) (if (minusp column) 0 (aref starts column))))))
+        (declare (inline enter))
+        (enter root)
+        (loop while (>= depth 0)
+              do (let* ((row (aref path depth)) (column (aref column-of row)) (end (if (minusp column) 0 (aref starts (1+ column))))
+                        (head (aref heads depth)))
+                   (declare (type fixnum end head))
+                   (loop while (and (< head end) (= step (aref marks (aref places head))))
+                         do (incf head))
+                   (cond ((< head end)
+                          (setf (aref heads depth) (1+ head))
+                          (incf depth)
+                          (enter (aref places head)))
+                         (t (decf depth)
+                            (decf top)
+                            (setf (aref stack top) row))))))))
+  top)

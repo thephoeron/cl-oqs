@@ -142,6 +142,12 @@
            ;; maps that are functions
            #:exponential-action
            #:solve-by-iteration
+           ;; sparse maps between Hermitian matrices
+           #:hermitian-map
+           #:map-image
+           #:map-norm
+           #:steady-directions
+           #:resolvent
            ;; steps without garbage
            #:make-numbers
            #:combine-into

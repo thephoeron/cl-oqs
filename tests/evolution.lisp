@@ -309,6 +309,7 @@ time, whose matrix is FINE."
       (expect-equal 1 (count-of (make-lindblad-generator (pauli-operator :x) (append dephasing (list (cons 1 *lower*)))))))
     ;; when the terms cancel, what rounding leaves of them is no relaxation
     (expect-equal 4 (count-of (make-lindblad-generator (plain-sum 1/7 (plain-identity 2)) (list (cons 0.3d0 (plain-sum #C(0.1d0 0.7d0) (plain-identity 2)))))))
+    (expect-equal 4 (count-of (make-lindblad-generator nil (loop for k from 1 to 3 collect (cons (* k 0.7d0) (plain-sum (complex (* k 1.1d0) 0.9d0) (plain-identity 2)))))))
     (expect (= 1 (aref (steady-state (make-lindblad-generator nil (list (cons 0.3d0 #2A((#C(0.7d0 0.1d0))))))) 0 0)))
     ;; relaxation at 1e-9 is slow but there; a tolerance above it takes it for none
     (let ((slow (make-lindblad-generator nil (list (cons 1d0 (pauli-operator :z)) (cons 1d-9 *lower*)))))
@@ -345,7 +346,9 @@ time, whose matrix is FINE."
     (:suite evolution :claim "A generator that changes has a steady state only at a time that is given")
   (let ((g (make-lindblad-generator (cons (lambda (time) (/ time 2)) (pauli-operator :x)) (list (cons 1 *lower*)))))
     (expect (close-p (steady-state g :time 3) (steady-state (driven-atom 3)) 1d-13))
-    (expect-signals argument-error (steady-state g))))
+    (expect-signals argument-error (steady-state g)))
+  (let ((g (make-lindblad-generator (pauli-operator :x) (list (cons (lambda (time) time) *lower*)))))
+    (expect (close-p (steady-state g :time 3) (steady-state (make-lindblad-generator (pauli-operator :x) (list (cons 3 *lower*)))) 1d-13))))
 
 ;;; ------------------------------------------------------------------
 ;;; Positivity and refusals

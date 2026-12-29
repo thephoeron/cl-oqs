@@ -83,8 +83,8 @@ that give their values back in order, and its report.")
     (multiple-value-bind (found status) (find-symbol (symbol-name symbol) '#:cl-oqs)
       (expect (and (eq found symbol) (eq status :external)) (symbol-name symbol)))))
 
-(deftest pivots-in-reports
-    (:suite conditions :claim "The reports about steady states give the pivots when there are any")
-  (expect (search "pivot kept is" (report-of 'several-steady-states '(:count 2 :smallest-kept 1d0 :largest-dropped 1d-15))))
-  (expect (search "largest taken for 0" (report-of 'several-steady-states '(:count 2 :smallest-kept 1d0 :largest-dropped 1d-15))))
-  (expect (search "smallest pivot, 1.0" (report-of 'no-steady-state '(:smallest-kept 1d0)))))
+(deftest rates-in-reports
+    (:suite conditions :claim "The reports about steady states give the rates when there are any")
+  (expect (search "the smallest that wasn't is 1.00" (report-of 'several-steady-states '(:count 2 :smallest-kept 1d0 :largest-dropped 1d-15))))
+  (expect (search "the largest rate taken for 0 is 1.00" (report-of 'several-steady-states '(:count 2 :smallest-kept 1d0 :largest-dropped 1d-15))))
+  (expect (search "smallest rate, 1.0" (report-of 'no-steady-state '(:smallest-kept 1d0)))))
