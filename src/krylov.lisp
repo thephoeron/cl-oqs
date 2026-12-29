@@ -40,11 +40,12 @@ that matrix: the numbers Z with the sum over I of Z[I] H[I, J] = 0 for each J, a
             (return (values basis table (1+ column) t)))
           (setf (aref table (1+ column) column) norm
                 basis (append basis (list (scaled (/ norm) image))))
-          (let ((next (/ (loop for z in beside for row from 0 sum (* z (aref table row column))) (- norm))))
-            (setf beside (append beside (list next)))
-            (incf square (expt (abs next) 2)))
-          (when (>= (* square enough enough) 1)
-            (return (values basis table (1+ column) nil))))))))
+          (when (plusp enough)
+            (let ((next (/ (loop for z in beside for row from 0 sum (* z (aref table row column))) (- norm))))
+              (setf beside (append beside (list next)))
+              (incf square (expt (abs next) 2)))
+            (when (>= (* square enough enough) 1)
+              (return (values basis table (1+ column) nil)))))))))
 
 (defun %small-exponential (table size length)
   "The exponential of LENGTH times the first SIZE rows and columns of TABLE, whose rows from SIZE on are kept but take no
