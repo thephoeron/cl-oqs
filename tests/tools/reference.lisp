@@ -138,13 +138,13 @@ returns one of its matrices.
 It has all of the library's linear algebra, so that a better one can replace it one day
 ([ROADMAP.md](../ROADMAP.md#linear-algebra-now-and-later)). Four rules make that possible:
 
-1. No file outside `src/matrices.lisp` and `src/factors.lisp` touches the storage of a matrix.
+1. No file outside `src/matrices.lisp`, `src/factors.lisp` and `src/sparse.lisp` touches the storage of a matrix.
    [storage.lisp](../tests/storage.lisp) checks the sources for it.
 2. The operations below work on whole matrices, and what each does is all that callers may rely on.
 3. The contract has [tests of its own](../tests/contract.lisp), against plain code by the definitions on ordinary
-   arrays. A replacement has to pass them.
-4. Every operation works in floats, and all but the exponential, the eigenvectors and the steps of a solver work in
-   rationals too, without rounding.
+   arrays, as have the [maps between Hermitian matrices](../tests/sparse.lisp). A replacement has to pass them.
+4. Every operation works in floats, and all but the exponential, the eigenvectors, the steps of a solver and the maps between
+   Hermitian matrices work in rationals too, without rounding.
 
 A matrix is dense or sparse, and has double-floats or rationals. A mixture of floats and rationals gives floats. This
 page is made from the docstrings by [reference.lisp](../tests/tools/reference.lisp)."))

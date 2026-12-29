@@ -99,6 +99,16 @@
     (expect (< (apart (steady-state g :time 1) (steady-state-by-iteration g :time 1)) 1d-8))
     (expect-signals argument-error (steady-state-by-iteration g))))
 
+(deftest losses-undone
+    (:suite large-steps :trials 10 :claim "What the losses do to a state is undone to a hundredth, but for a small shift")
+  (with-factors ((seed (integers 0 *seeds*)))
+    (let* ((prng (make-prng seed)) (n (1+ (prng-below prng 6))) (lost (plain-sum 1 (drawn-positive prng n n) 1/7 (plain-identity n)))
+           (loss (plain-sum #C(0 -1) (drawn-hermitian prng n :floats t) -1/2 lost)) (y (drawn-hermitian prng n :floats t))
+           (shift (/ (cl-oqs/matrices:one-norm (dense loss)) 5000))
+           (x (back (funcall (cl-oqs::%loss-inverse (dense (plain-sum 1 loss 1d-9 (plain-identity n)))) (dense y)))))
+      (expect (close-p (plain-sum 1 (plain-product loss x) 1 (plain-product x (plain-adjoint loss)) (- shift) x) y
+                       (* 3d-2 (max 1 (largest y))))))))
+
 (deftest two-ways-to-iterate
     (:suite large-steps :claim "Both ways of the iteration lead to one state, and the one with factors is taken when they fit into the memory that is promised")
   (dolist (generator (list (fed-cavity 12) (cl-oqs/benchmark::driven-oscillator 14) (cl-oqs/benchmark::jaynes-cummings 5)))
@@ -118,7 +128,9 @@
   ;; with two steady states there are no factors, or bad ones, and any of the states will do
   (multiple-value-bind (state rate) (steady-state-by-iteration (make-lindblad-generator (plain-sum 0.3d0 (pauli-operator :z)) (list (cons 1 (pauli-operator :z)))))
     (expect (close-p 1 (plain-trace state) 1d-13))
-    (expect (< rate 1d-9))))
+    (expect (< rate 1d-9)))
+  ;; and when nothing happens at all, any state is steady
+  (expect-values (list (plain-sum 0.5d0 (plain-identity 2)) 0d0 0) (steady-state-by-iteration (make-lindblad-generator #2A((0 0) (0 0)) '())) :test #'equalp))
 
 (deftest iterations-that-fail
     (:suite large-steps :claim "An iteration that isn't done says how far it came, and steps have a limit")
@@ -128,7 +140,7 @@
       (expect (<= 5 (not-converged-steps condition) 9))))
   ;; the applications of both ways are counted
   (handler-case (progn (steady-state-by-iteration (cl-oqs/benchmark::driven-oscillator 14) :limit 3) (expect nil))
-    (not-converged (condition) (expect (<= 5 (not-converged-steps condition) 8))))
+    (not-converged (condition) (expect (<= 4 (not-converged-steps condition) 5))))
   (expect-signals not-converged (steady-state-by-iteration (fed-cavity 12) :limit 1))
   (dolist (method *large-methods*)
     (expect-signals step-limit-reached (evolve (pulsed-atom) #(1 0) '(2) :method method :tolerance 1d-12 :step-limit 3)))

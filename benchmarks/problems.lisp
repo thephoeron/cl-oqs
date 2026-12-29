@@ -193,7 +193,7 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
                  (loop with means = (evolve-means generator state (paper-times) (list n) :tolerance tolerance)
                        for k from 0 below 100 by 11 collect (aref means k 0)))))
 
-(add-problem "oscillator-steady" "0.1.0" '(10 20)
+(add-problem "oscillator-steady" "0.1.0" '(10 20 100)
              (lambda (size tolerance)
                (declare (ignore tolerance))
                (multiple-value-bind (generator state n) (driven-oscillator size)
@@ -297,6 +297,33 @@ over POINTS apart, with the momentum of a wave that repeats after 10."
                  (declare (ignore state))
                  (let ((steady (steady-state-by-iteration generator :tolerance (or tolerance 1d-10))))
                    (list (realpart (expectation n steady)) (realpart (+ (aref steady 0 0) (aref steady 1 1))))))))
+
+(add-problem "oscillator-iterated" "0.9.0" '(20 100)
+             (lambda (size tolerance)
+               (multiple-value-bind (generator state n) (driven-oscillator size)
+                 (declare (ignore state))
+                 (let ((steady (steady-state-by-iteration generator :tolerance (or tolerance 1d-10))))
+                   (list (realpart (expectation n steady)) (realpart (aref steady 0 0)))))))
+
+(defun spin-chain (length)
+  "The generator of LENGTH spins in a row, each of which falls to its lower level at the rate 1, the operator that tells whether the first is
+up, and the product of Pauli's Z on the first two."
+  (let ((space (apply #'make-product-space (loop repeat length collect (qubit)))))
+    (flet ((on (place operator) (operator-on space place operator)))
+      (let ((z (loop for k below length collect (on k (pauli-operator :z)))) (x (loop for k below length collect (on k (pauli-operator :x))))
+            (lower (lowering-operator (qubit))))
+        (values (make-lindblad-generator
+                 (operator-combination (append (loop repeat (1- length) collect 1/2) (loop repeat length collect 3/4) (loop repeat length collect 1/5))
+                                       (append (loop for (a b) on z when b collect (operator-product a b)) x z))
+                 (loop for k below length collect (cons 1 (on k lower))))
+                (on 0 (operator-product (operator-adjoint lower) lower))
+                (operator-product (first z) (second z)))))))
+
+(add-problem "chain-iterated" "0.9.0" '(3 6)
+             (lambda (size tolerance)
+               (multiple-value-bind (generator up both) (spin-chain size)
+                 (let ((steady (steady-state-by-iteration generator :tolerance (or tolerance 1d-10))))
+                   (list (realpart (expectation up steady)) (realpart (expectation both steady)))))))
 
 (add-problem "oscillator-by-actions" "0.4.0" '(8 20 50)
              (lambda (size tolerance) (oscillator-means size :exponential-action tolerance)))

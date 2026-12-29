@@ -226,19 +226,22 @@ generator of channels or none was promised.")
 (defun %iterate-from-losses (generator loss changed goal dimension limit)
   "A matrix of the trace 1 that GENERATOR takes to about 0, and how often it was applied.  LOSS is its part without jumps, CHANGED the
 function that applies it, and GOAL the largest rate to be left."
-  (let* ((size (evolution-generator-dimension generator)) (inverse (%loss-inverse loss))
-         (mixed (dense-of (floating (scaled (/ size) (identity-matrix size))))))
-    ;; the right side is a better start than nothing at all, which would have no trace
-    (multiple-value-bind (solution residual count)
-        (solve-by-iteration (lambda (target y)
-                              (declare (ignore target))
-                              (let ((x (funcall inverse y)))
-                                (add-scaled (funcall changed x) (- (matrix-trace x)) mixed)))
-                            (scaled -1 mixed) (scaled -1 mixed)
-                            ;; the goal is for the norm of L(S), and the solver's for a part of that of MIXED
-                            :tolerance (* goal (sqrt size) 1/2) :dimension dimension :limit limit)
-      (declare (ignore residual))
-      (values (%with-trace (funcall inverse solution) 1) count))))
+  (let* ((size (evolution-generator-dimension generator)) (mixed (dense-of (floating (scaled (/ size) (identity-matrix size))))))
+    (if (zerop (one-norm loss))
+        ;; nothing happens, so any state is steady
+        (values mixed 0)
+        (let ((inverse (%loss-inverse loss)))
+          ;; the right side is a better start than nothing at all, which would have no trace
+          (multiple-value-bind (solution residual count)
+              (solve-by-iteration (lambda (target y)
+                                    (declare (ignore target))
+                                    (let ((x (funcall inverse y)))
+                                      (add-scaled (funcall changed x) (- (matrix-trace x)) mixed)))
+                                  (scaled -1 mixed) (scaled -1 mixed)
+                                  ;; the goal is for the norm of L(S), and the solver's for a part of that of MIXED
+                                  :tolerance (* goal (sqrt size) 1/2) :dimension dimension :limit limit)
+            (declare (ignore residual))
+            (values (%with-trace (funcall inverse solution) 1) count))))))
 
 (defun %iterate-from-factors (generator time goal dimension limit)
   "The same by incomplete factors of the sparse matrix of GENERATOR, or NIL when they need more memory than DIMENSION states, or don't exist.

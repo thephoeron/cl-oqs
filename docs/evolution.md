@@ -72,8 +72,7 @@ for can be missed altogether, as in any adaptive solver. Name a time near it in 
 
 ## Steady states
 
-`steady-state` solves L(S) = 0 with the trace 1 by one elimination. For an exact generator it does so in
-rationals.
+`steady-state` solves L(S) = 0 with the trace 1. For an exact generator it does so in rationals.
 
 ```lisp
 (steady-state *atom*)
@@ -88,16 +87,33 @@ There can be more than one steady state, and then the library picks none:
 ```
 
 In floats the count of steady states is a judgement, since a system that relaxes very slowly looks almost like one
-that has two. The second and third values are the smallest pivot that counted as different from 0 and the largest
-that counted as 0. If they are close to each other, don't trust the count, or give rationals.
+that has two. The second value is about the slowest rate at which the system relaxes, and the third the largest rate that counted as 0. If they are
+close to each other, don't trust the count, or give rationals. `:tolerance` says what counts as 0, as a part of the largest column sum of the generator's
+matrix. Here the relaxation at about half of the atom's decay is far from any doubt:
 
-The matrix has as many entries as the fourth power of the dimension, so this too is for dimensions up to
-about 30.
+```lisp
+(multiple-value-bind (state slowest dropped)
+    (steady-state (make-lindblad-generator (operator-combination '(1d0) (list (pauli-operator :x)))
+                                           (list (cons 1 (lowering-operator (qubit))))))
+  (list (type-of (realpart (aref state 0 0))) (< 1/10 slowest 1) (< dropped 1d-12)))   ; => (DOUBLE-FLOAT T T)
+```
+
+How large a system may be depends on the numbers and on the generator:
+
+- **In floats, in Lindblad form,** the library factorises a sparse matrix. When each level touches only a few others, as in an oscillator or an atom in a
+  cavity, a hundred levels take about a tenth of a second. Many parts that all touch each other fill the factors: a chain of six spins, with 64 levels, takes ten
+  seconds or so.
+- **In rationals, and for [other kinds of generator](generators.md#a-generator-of-your-own),** it eliminates a full matrix with as many entries as the fourth power of the dimension, so
+  this is for up to about 30 levels. For other kinds of generator the second and third values are pivots of that elimination, which only hint at the rates.
 
 ### Larger systems
 
-`steady-state-by-iteration` needs memory for about 130 states instead. It starts from what the losses alone do to a state, which
-it can undo quickly, and improves on that in a Krylov space (GMRES). It is in floats, and for generators in Lindblad form.
+`steady-state-by-iteration` needs memory for about 130 states, or for `:dimension` and 30 more. It starts from a state that is nearly right, and improves on it in a
+Krylov space (GMRES). It is in floats, and for generators in Lindblad form. The start comes from one of two ways, and the library picks it:
+
+- Factors of the generator's sparse matrix without their small numbers, when these fit into that memory. About ten applications of the generator are enough then.
+- What the losses alone do to a state, which can be undone quickly and in little memory. This is the way for chains of five spins and more, and for whatever the first
+  way doesn't solve.
 
 ```lisp
 (defparameter *space* (make-oscillator 40))

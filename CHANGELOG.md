@@ -3,10 +3,24 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
 the [stable surface](README.md#stable-surface) promises.
 
-## Unreleased
+## 0.9.0
+
+Steady states and spectra come from sparse matrices, and no exported name changes. What a function returns changes in one place:
+
+- **Changed:** the second and third values of `steady-state` in floats, for generators in Lindblad form, are rates now, and no pivots of an elimination: about the slowest
+  rate at which the system relaxes, and the largest that counted as 0. So are `several-steady-states-smallest-kept`, `several-steady-states-largest-dropped` and
+  `no-steady-state-smallest-kept`. `:tolerance` is a part of the largest column sum of the generator's matrix, and no longer of its largest entry.
+- `steady-state` and `emission-spectrum` in floats, for generators in Lindblad form, factorise a sparse matrix. [The times](benchmarks/README.md#before-and-after-090)
+  say how much faster that is. They still tell whether there is more than one steady state, and count them. Rationals and other kinds of generator go the old way.
+- `steady-state-by-iteration` starts from sparse factors without their small numbers when these fit into the memory that it promises, and from the losses
+  otherwise. It stops as soon as the goal is reached, and counts its applications against `:limit` in every round.
+
+Mended:
 
 - `steady-state` in floats said that there is no steady state when the terms of a generator cancel, as for a system of one level that decays or for a
   jump that is a multiple of 1. What rounding leaves of such terms counts as 0 now.
+- `emission-spectrum` of a rational generator at a rational frequency was an error when the operator was in floats.
+- `steady-state-by-iteration` with a `:limit` of 1 was a division by zero, and is a `not-converged` now.
 - The reference shows the class that a reader reads from, and no name of SBCL's own.
 
 ## 0.8.0

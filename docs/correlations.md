@@ -33,8 +33,9 @@ One atom can't send out two photons at once, so the first number is 0. For a mea
 ## The spectrum of the light
 
 `emission-spectrum` needs no evolution in time. It solves one linear system for each frequency, and in rationals when the
-generator, the operator and the frequency are rational. This is Mollow's triplet at its three peaks, 0 being the frequency of the
-laser:
+generator, the operator and the frequency are rational. For many frequencies, or more than a few levels, give the frequencies in floats: a
+generator in Lindblad form then goes through sparse factors, which takes a small part of the time. This is Mollow's triplet at its three peaks, 0 being
+the frequency of the laser:
 
 ```lisp
 (emission-spectrum *atom* *lower* '(-3 0 3))      ; => #(9396/28823 7128/6859 9396/28823), 9/361

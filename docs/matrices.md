@@ -6,13 +6,13 @@ returns one of its matrices.
 It has all of the library's linear algebra, so that a better one can replace it one day
 ([ROADMAP.md](../ROADMAP.md#linear-algebra-now-and-later)). Four rules make that possible:
 
-1. No file outside `src/matrices.lisp` and `src/factors.lisp` touches the storage of a matrix.
+1. No file outside `src/matrices.lisp`, `src/factors.lisp` and `src/sparse.lisp` touches the storage of a matrix.
    [storage.lisp](../tests/storage.lisp) checks the sources for it.
 2. The operations below work on whole matrices, and what each does is all that callers may rely on.
 3. The contract has [tests of its own](../tests/contract.lisp), against plain code by the definitions on ordinary
-   arrays. A replacement has to pass them.
-4. Every operation works in floats, and all but the exponential, the eigenvectors and the steps of a solver work in
-   rationals too, without rounding.
+   arrays, as have the [maps between Hermitian matrices](../tests/sparse.lisp). A replacement has to pass them.
+4. Every operation works in floats, and all but the exponential, the eigenvectors, the steps of a solver and the maps between
+   Hermitian matrices work in rationals too, without rounding.
 
 A matrix is dense or sparse, and has double-floats or rationals. A mixture of floats and rationals gives floats. This
 page is made from the docstrings by [reference.lisp](../tests/tools/reference.lisp).
@@ -488,6 +488,82 @@ SIAM J. Sci. Stat. Comput. 7, 856), started again after every DIMENSION applicat
 norm of the residual is TOLERANCE times that of RIGHT, after LIMIT applications, or when a round brings
 less than a hundredth of an improvement.  Returns X, the norm of its residual over that of RIGHT, and the
 number of applications.
+```
+
+## Sparse maps between Hermitian matrices
+
+### Class `hermitian-map`
+
+```text
+A linear map from Hermitian matrices to Hermitian matrices, as the square matrix on their real numbers, by columns.  The numbers
+of column J are those of VALUES from (AREF STARTS J) below (AREF STARTS (1+ J)), and PLACES has their rows, each once.
+```
+
+### Function `hermitian-map`
+
+```text
+hermitian-map left jumps &key (most most-positive-fixnum)
+
+The map that takes a Hermitian S to K S + S K* and the sum of R L S L*, for the square matrix K = LEFT and the lists (R L) of a real number and
+a matrix in JUMPS.  It works in floats.  The value is NIL when more than MOST numbers would have to be kept on the way.
+```
+
+### Function `map-image`
+
+```text
+map-image map matrix
+
+What the Hermitian MAP makes of the Hermitian part of the square dense MATRIX: a fresh dense matrix, equal to its own adjoint.
+```
+
+### Function `map-norm`
+
+```text
+map-norm map
+
+The largest sum of the absolute values in a column of the Hermitian MAP, a double-float.
+```
+
+### Function `traced-map`
+
+```text
+traced-map map size
+
+The Hermitian MAP, but with SIZE times the trace of a matrix as the first entry of its image.  When MAP keeps the trace and takes only one matrix, whose trace isn't 0, to 0, this
+map has an inverse.
+```
+
+### Function `approximate-inverse`
+
+```text
+approximate-inverse map &key (drop 0.001d0) (most most-positive-fixnum)
+
+A function that takes a Hermitian matrix to about the one that MAP makes it from, or NIL when there are no such factors.  In them numbers up to DROP times the
+largest in their column of MAP are left out (Saad 1994), but for a few steps of an iteration they are often good enough.  Neither factor gets room for more than MOST numbers.
+The first row of MAP may be full.
+```
+
+### Function `steady-directions`
+
+```text
+steady-directions map &key (size (map-norm map)) (tolerance (* 16 (matrix-rows map) double-float-epsilon))
+
+How many linearly independent Hermitian matrices the MAP takes to about 0, when none of its eigenvalues has a positive real part and 0 has as many
+eigenvectors as its multiplicity.  One counts when its rate, about the absolute value of an eigenvalue, is at most TOLERANCE times SIZE:
+the size of the terms that MAP is a sum of, whose rounding it has.
+
+The second value is one of them, a dense matrix that comes from the identity by solves with MAP alone, so it has zeros where MAP keeps them.  When there is
+none, it is for the smallest rate.  The third value is the smallest rate that didn't count, or NIL, and the fourth the largest that did, or 0.
+```
+
+### Function `resolvent`
+
+```text
+resolvent map &key (size (map-norm map))
+
+A function that solves A(X) + i W X = R, for A the Hermitian MAP of SIZE that keeps the trace, so that A(X) has the trace 0.  Its arguments are the
+real number W and the square matrix R of the trace 0.  Its value is the X of the trace 0, a dense matrix of any kind, or NIL when there is no single one: when MAP takes
+a matrix of the trace 0 to about -i W times itself.
 ```
 
 ## Steps without garbage
