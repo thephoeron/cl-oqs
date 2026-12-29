@@ -220,6 +220,8 @@
            (error" evolution)
 ("a steady state is that of time 0" "src/evolution.lisp"
  "(%superoperator generator (or time 0) (evolution-generator-exact-p generator))" "(%superoperator generator 0 (evolution-generator-exact-p generator))" evolution)
+("rounding that is left of terms which cancel is taken for a pivot" "src/evolution.lisp"
+ "(list :scale (%term-size generator (or time 0)))" "nil" evolution)
 ("a missing steady state is taken for something else" "src/evolution.lisp"
  "(error 'no-steady-state :operator operator :smallest-kept kept)" "(error 'several-steady-states :operator 'steady-state :count 0)" evolution)
 ("every state is called positive" "src/evolution.lisp"

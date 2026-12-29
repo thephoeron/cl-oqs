@@ -373,10 +373,11 @@ double-float, or the integer 0 when an exact MATRIX is its own adjoint.
 ### Function `factorise`
 
 ```text
-factorise matrix &key (tolerance (* 16 (matrix-rows matrix) double-float-epsilon))
+factorise matrix &key (tolerance (* 16 (matrix-rows matrix) double-float-epsilon)) (scale 0)
 
 The FACTORISATION of the square MATRIX.  Each pivot in floats is the largest entry that is
-left, and elimination stops at the first that is at most TOLERANCE times the first of all.
+left, and elimination stops at the first that is at most TOLERANCE times the first of all, or times SCALE
+when that is larger: the size of the terms that MATRIX is a sum of, whose rounding it has.
 FACTORISATION-SMALLEST-KEPT and FACTORISATION-LARGEST-DROPPED then tell how clear that cut
 was.  In rationals only a pivot of 0 stops it, and both are NIL.
 ```

@@ -16,7 +16,9 @@
 (push (uiop:getcwd) asdf:*central-registry*)
 (ql:quickload "cl-oqs/tests" :silent t)
 
-(defpackage #:cl-oqs/reference (:use #:cl))
+(defpackage #:cl-oqs/reference
+  (:documentation "The tool that makes the reference from the docstrings.")
+  (:use #:cl))
 (in-package #:cl-oqs/reference)
 
 (defun file-lines (name)
@@ -52,12 +54,22 @@ title and symbols."
                               (t "function"))
                         'function)))))
 
+(defun read-class (symbol)
+  "The name of the class whose slot SYMBOL reads, a symbol, or OBJECT when SYMBOL isn't a reader."
+  (let ((readers (remove-if-not (lambda (method) (typep method 'sb-mop:standard-reader-method))
+                                (ignore-errors (sb-mop:generic-function-methods (fdefinition symbol))))))
+    (if readers
+        (class-name (first (sb-mop:method-specializers (first readers))))
+        (intern "OBJECT" (symbol-package symbol)))))
+
 (defun shown-lambda-list (symbol)
-  "The lambda list of the function SYMBOL as the page shows it."
+  "The lambda list of the function SYMBOL as the page shows it.  SBCL has names of its own for the argument of a reader, in whose place
+the class is shown."
   (let ((*print-case* :downcase) (*package* (symbol-package symbol)) (*print-pretty* nil))
     (format nil "~{~S~^ ~}" (mapcar (lambda (item) (if (and (consp item) (null (cdr item))) (first item) item))
                                     (mapcar (lambda (item) (if (and (consp item) (cddr item)) (subseq item 0 2) item))
-                                            (substitute (intern "OBJECT" *package*) 'sb-kernel:instance (sb-introspect:function-lambda-list symbol)))))))
+                                            (substitute-if (read-class symbol) (lambda (item) (member item '(sb-kernel:instance sb-pcl::object)))
+                                                           (sb-introspect:function-lambda-list symbol)))))))
 
 (defun reader-documentation (symbol)
   "The documentation of the slot that SYMBOL reads, when it is the reader of a class or a condition."
@@ -94,6 +106,8 @@ title and symbols."
                                         (reader-documentation symbol))
                                    (and (eq type 'function) (condition-reader-documentation symbol)))
                    do (unless words (complain "The ~A ~A has no documentation." word symbol))
+                      (when (and (eq type 'function) (search "::" (shown-lambda-list symbol)))
+                        (complain "The arguments of ~A have a name from another package." symbol))
                       (format out "~%### ~A `~(~A~)`~%~%```text~%~@[~A~%~%~]~A~%```~%"
                               (string-capitalize word :end 1) symbol
                               (when (eq type 'function)

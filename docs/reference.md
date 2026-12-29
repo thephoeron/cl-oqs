@@ -422,7 +422,7 @@ A spin with QUANTUM-NUMBER J, a multiple of 1/2 that is at least 1/2.
 ### Generic function `spin-quantum-number`
 
 ```text
-spin-quantum-number sb-pcl::object
+spin-quantum-number spin
 
 The largest value J of the z component, a half or whole number.
 ```
@@ -611,7 +611,7 @@ generator is a subclass with a method on EVOLUTION-GENERATOR-ACTION.
 ### Generic function `evolution-generator-dimension`
 
 ```text
-evolution-generator-dimension sb-pcl::object
+evolution-generator-dimension evolution-generator
 
 The dimension of the space.
 ```
@@ -619,7 +619,7 @@ The dimension of the space.
 ### Generic function `evolution-generator-time-dependence`
 
 ```text
-evolution-generator-time-dependence sb-pcl::object
+evolution-generator-time-dependence evolution-generator
 
 :CONSTANT, :PIECEWISE-CONSTANT, when it changes only at
 the breakpoints, or :SMOOTH.
@@ -827,8 +827,8 @@ The state that GENERATOR leaves as it is, with the trace 1: a fresh array, in ra
 GENERATOR is exact, and in floats otherwise.
 
 It comes from one elimination on the matrix of GENERATOR.  In floats, a pivot counts as 0 when it is at
-most TOLERANCE times the largest, by default a few times the rounding error.  The second and third
-values are then the smallest pivot that was kept and the largest that counted as 0, so that a system
+most TOLERANCE times the largest or the size of GENERATOR's terms, by default a few times the rounding error.  The second and third
+values are then the smallest pivot that was kept, if any, and the largest that counted as 0, so that a system
 which relaxes very slowly can be told from one with two steady states.  In rationals both are NIL, and
 there is no doubt.
 
@@ -1026,7 +1026,7 @@ It catches the part EFFICIENCY of the light, from 0 to 1.
 ### Generic function `detector-kind`
 
 ```text
-detector-kind sb-pcl::object
+detector-kind detector
 
 :HOMODYNE, :HETERODYNE or :COUNTER.
 ```
@@ -1034,7 +1034,7 @@ detector-kind sb-pcl::object
 ### Generic function `detector-jump`
 
 ```text
-detector-jump sb-pcl::object
+detector-jump detector
 
 The place of the jump in the generator's list.
 ```
@@ -1042,7 +1042,7 @@ The place of the jump in the generator's list.
 ### Generic function `detector-efficiency`
 
 ```text
-detector-efficiency sb-pcl::object
+detector-efficiency detector
 
 The part of the light that it catches.
 ```
@@ -1050,7 +1050,7 @@ The part of the light that it catches.
 ### Generic function `detector-phase`
 
 ```text
-detector-phase sb-pcl::object
+detector-phase detector
 
 The phase of its laser.
 ```
@@ -1093,7 +1093,7 @@ The states of RUN at its times, a fresh list of density matrices.
 ### Generic function `measured-run-record`
 
 ```text
-measured-run-record sb-pcl::object
+measured-run-record measured-run
 
 What the detectors showed.
 ```
@@ -1116,7 +1116,7 @@ rises.  STATES-OF-RECORD turns it into states, for instance one that comes from 
 ### Generic function `measurement-record-detectors`
 
 ```text
-measurement-record-detectors sb-pcl::object
+measurement-record-detectors measurement-record
 
 The detectors, in a list.
 ```
@@ -1200,7 +1200,7 @@ A completely positive map on states.
 ### Generic function `quantum-channel-dimension`
 
 ```text
-quantum-channel-dimension sb-pcl::object
+quantum-channel-dimension quantum-channel
 
 The dimension of the space.
 ```
@@ -1390,7 +1390,7 @@ A system, the terms of its Hamiltonian that a pulse can change, and a goal.
 ### Generic function `control-problem-goal`
 
 ```text
-control-problem-goal sb-pcl::object
+control-problem-goal control-problem
 
 What a pulse should do.
 ```
@@ -1469,7 +1469,7 @@ give the random numbers, as for RUN-TRAJECTORY.
 ### Generic function `pulse-duration`
 
 ```text
-pulse-duration sb-pcl::object
+pulse-duration pulse
 
 How long it takes, a double-float.
 ```
@@ -1485,7 +1485,7 @@ The amplitudes of the sliced PULSE as a fresh array: a row for each slice, a col
 ### Generic function `pulse-functions`
 
 ```text
-pulse-functions sb-pcl::object
+pulse-functions function-pulse
 
 The functions of time whose sums the amplitudes are, in a list.
 ```

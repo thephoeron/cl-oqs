@@ -139,9 +139,10 @@ the factors there.  Returns the values of %FIND-PIVOT for the next step.")
                                 (* factor (svref entries (+ (* step size) j)))))))
       (%find-pivot matrix (1+ step)))))
 
-(defun factorise (matrix &key (tolerance (* 16 (matrix-rows matrix) double-float-epsilon)))
+(defun factorise (matrix &key (tolerance (* 16 (matrix-rows matrix) double-float-epsilon)) (scale 0))
   "The FACTORISATION of the square MATRIX.  Each pivot in floats is the largest entry that is
-left, and elimination stops at the first that is at most TOLERANCE times the first of all.
+left, and elimination stops at the first that is at most TOLERANCE times the first of all, or times SCALE
+when that is larger: the size of the terms that MATRIX is a sum of, whose rounding it has.
 FACTORISATION-SMALLEST-KEPT and FACTORISATION-LARGEST-DROPPED then tell how clear that cut
 was.  In rationals only a pivot of 0 stops it, and both are NIL."
   (let* ((size (%check-square matrix))
@@ -153,7 +154,7 @@ was.  In rationals only a pivot of 0 stops it, and both are NIL."
     (multiple-value-bind (row column pivot) (%find-pivot work 0)
       (loop with first = pivot
             for step below size
-            do (when (if exact (zerop pivot) (<= pivot (* tolerance first)))
+            do (when (if exact (zerop pivot) (<= pivot (* tolerance (max first scale))))
                  (return (%factorisation size work rows columns step kept (if exact nil pivot))))
                (unless exact (setf kept pivot))
                (unless (= row step)

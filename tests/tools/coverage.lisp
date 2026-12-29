@@ -15,7 +15,9 @@
 (push (uiop:getcwd) asdf:*central-registry*)
 (ql:quickload '("cl-falsify" "cl-isaac") :silent t)
 
-(defpackage #:cl-oqs/coverage (:use #:cl))
+(defpackage #:cl-oqs/coverage
+  (:documentation "The tool that measures which branches the tests take.")
+  (:use #:cl))
 (in-package #:cl-oqs/coverage)
 
 (defun page-lines (page)

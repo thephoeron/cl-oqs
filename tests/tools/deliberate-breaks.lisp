@@ -16,7 +16,9 @@
 (push (uiop:getcwd) asdf:*central-registry*)
 (ql:quickload "cl-oqs/tests" :silent t)
 
-(defpackage #:cl-oqs/breaks (:use #:cl))
+(defpackage #:cl-oqs/breaks
+  (:documentation "The tool that breaks the library on purpose, to see that the tests notice.")
+  (:use #:cl))
 (in-package #:cl-oqs/breaks)
 
 (defstruct break-in

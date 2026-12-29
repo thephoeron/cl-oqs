@@ -307,6 +307,9 @@ time, whose matrix is FINE."
       (expect-equal 2 (count-of (make-lindblad-generator (plain-sum 0.3d0 (pauli-operator :z)) dephasing)))
       (expect-equal 4 (count-of (make-lindblad-generator #2A((0 0) (0 0)) nil)))
       (expect-equal 1 (count-of (make-lindblad-generator (pauli-operator :x) (append dephasing (list (cons 1 *lower*)))))))
+    ;; when the terms cancel, what rounding leaves of them is no relaxation
+    (expect-equal 4 (count-of (make-lindblad-generator (plain-sum 1/7 (plain-identity 2)) (list (cons 0.3d0 (plain-sum #C(0.1d0 0.7d0) (plain-identity 2)))))))
+    (expect (= 1 (aref (steady-state (make-lindblad-generator nil (list (cons 0.3d0 #2A((#C(0.7d0 0.1d0))))))) 0 0)))
     ;; relaxation at 1e-9 is slow but there; a tolerance above it takes it for none
     (let ((slow (make-lindblad-generator nil (list (cons 1d0 (pauli-operator :z)) (cons 1d-9 *lower*)))))
       (expect-equal 1 (count-of slow))

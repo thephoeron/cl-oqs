@@ -13,7 +13,9 @@
 ;;;;   sbcl --script tests/tools/strings.lisp
 ;;;; It prints each place it finds, and last STRINGS-CHECKED or STRINGS-FOUND.
 
-(defpackage #:cl-oqs/strings-tool (:use #:cl))
+(defpackage #:cl-oqs/strings-tool
+  (:documentation "The tool that looks for strings that could be of base characters only.")
+  (:use #:cl))
 (in-package #:cl-oqs/strings-tool)
 
 (defparameter *here* (or *load-truename* *default-pathname-defaults*)

@@ -343,8 +343,8 @@ kept, so this takes less memory than EVOLVE."
 GENERATOR is exact, and in floats otherwise.
 
 It comes from one elimination on the matrix of GENERATOR.  In floats, a pivot counts as 0 when it is at
-most TOLERANCE times the largest, by default a few times the rounding error.  The second and third
-values are then the smallest pivot that was kept and the largest that counted as 0, so that a system
+most TOLERANCE times the largest or the size of GENERATOR's terms, by default a few times the rounding error.  The second and third
+values are then the smallest pivot that was kept, if any, and the largest that counted as 0, so that a system
 which relaxes very slowly can be told from one with two steady states.  In rationals both are NIL, and
 there is no doubt.
 
@@ -361,12 +361,30 @@ found, it signals NO-STEADY-STATE.  A generator that changes in time has a stead
   (unless (or time (eq :constant (evolution-generator-time-dependence generator)))
     (%refuse operator 'time time "a time, since the generator depends on it")))
 
+(defgeneric %term-size (generator time)
+  (:documentation "About the largest column sum of the terms of GENERATOR at TIME, which may cancel in its matrix and leave their
+rounding, or 0 when nothing is known of them.")
+  (:method ((generator evolution-generator) time)
+    "Nothing is known."
+    (declare (ignore time))
+    0)
+  (:method ((generator lindblad-generator) time)
+    "That of the part without jumps."
+    (one-norm (%loss-matrix generator time)))
+  (:method ((generator bloch-redfield-generator) time)
+    "Those of the Hamiltonian and of the products for each coupling."
+    (declare (ignore time))
+    (reduce #'+ (%couplings generator) :key (lambda (coupling) (* (one-norm (dense-of (car coupling))) (one-norm (dense-of (cdr coupling)))))
+                                       :initial-value (one-norm (dense-of (%constant-hamiltonian generator))))))
+
 (defun %steady-state (operator generator time tolerance)
   "What STEADY-STATE returns, with its errors in the name of OPERATOR."
   (%check-steady-time operator generator time)
   (let* ((size (evolution-generator-dimension generator))
-         (matrix (%superoperator generator (or time 0) (evolution-generator-exact-p generator)))
-         (factors (if tolerance (factorise matrix :tolerance tolerance) (factorise matrix)))
+         (exact (evolution-generator-exact-p generator))
+         (matrix (%superoperator generator (or time 0) exact))
+         (factors (apply #'factorise matrix (append (unless exact (list :scale (%term-size generator (or time 0))))
+                                                    (when tolerance (list :tolerance tolerance)))))
          (nulls (null-vectors factors))
          (kept (factorisation-smallest-kept factors))
          (dropped (factorisation-largest-dropped factors))

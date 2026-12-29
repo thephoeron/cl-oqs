@@ -3,6 +3,12 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
 the [stable surface](README.md#stable-surface) promises.
 
+## Unreleased
+
+- `steady-state` in floats said that there is no steady state when the terms of a generator cancel, as for a system of one level that decays or for a
+  jump that is a multiple of 1. What rounding leaves of such terms counts as 0 now.
+- The reference shows the class that a reader reads from, and no name of SBCL's own.
+
 ## 0.8.0
 
 The interface is settled, and nothing is added to the library. Some names change, most of them because another library that is used

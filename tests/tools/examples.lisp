@@ -22,10 +22,12 @@
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (push (uiop:getcwd) asdf:*central-registry*)
 
-(defpackage #:cl-oqs/examples (:use #:cl))
+(defpackage #:cl-oqs/examples
+  (:documentation "The tool that runs the examples of the documentation.")
+  (:use #:cl))
 (in-package #:cl-oqs/examples)
 
-(defvar *differences* 0)
+(defvar *differences* 0 "How many examples gave something else than their page says.")
 
 ;;; ------------------------------------------------------------------
 ;;; Reading a page
@@ -46,9 +48,11 @@
           finally (return (nreverse blocks)))))
 
 (defun blank-line-p (text start end)
+  "True when TEXT has nothing but spaces and tabs from START to END."
   (every (lambda (c) (member c '(#\Space #\Tab))) (subseq text start end)))
 
 (defun line-end (text position)
+  "The place of the end of the line of TEXT that has POSITION in it."
   (or (position #\Newline text :start position) (length text)))
 
 (defun skip-space (text position)

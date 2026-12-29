@@ -28,7 +28,9 @@
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 
-(defpackage #:cl-oqs/lispworks-tool (:use #:cl))
+(defpackage #:cl-oqs/lispworks-tool
+  (:documentation "The tool that runs every test in LispWorks and writes a report.")
+  (:use #:cl))
 (in-package #:cl-oqs/lispworks-tool)
 
 (defparameter *root*
