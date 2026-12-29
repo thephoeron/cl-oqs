@@ -101,7 +101,7 @@ drive, decays by itself, and Y and Z turn into each other.  In rationals for rat
     (:suite correlations :trials 10 :claim "A rational spectrum is that in floats, for drawn systems, whatever is rational and what is not")
   (with-factors ((seed (integers 0 *seeds*)) (frequency (one-of '(0 1/2 -3/2 7/3))))
     (let* ((prng (make-prng seed)) (n (+ 2 (prng-below prng 2))) (h (drawn-hermitian prng n)) (v (drawn-array prng n n))
-           (jumps (list (cons 1 (lowering-operator (make-levels n))) (cons 1/2 (raising-operator (make-levels n))) (cons 1/3 (drawn-array prng n n))))
+           (jumps (list (cons 1 (transition-operator (make-levels n) 0 (1- n))) (cons 1/2 (transition-operator (make-levels n) 1 0)) (cons 1/3 (drawn-array prng n n))))
            (exact (make-lindblad-generator h jumps)) (floating (make-lindblad-generator (in-floats h) jumps)))
       (flet ((value (g v frequency) (aref (emission-spectrum g v (list frequency)) 0)))
         (let ((expected (value exact v frequency)))
