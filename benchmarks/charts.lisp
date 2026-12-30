@@ -159,7 +159,7 @@ function from the exponent of a line to its name, or to NIL for a line without o
   (cond ((>= power 0) (format nil "~D s" (expt 10 power)))
         ((= power -1) "0.1 s")
         ((>= power -3) (format nil "~D ms" (expt 10 (+ power 3))))
-        (t (format nil "0.~A1 ms" (make-string (- -4 power) :initial-element #\0)))))
+        (t (format nil "0.~A1 ms" (make-string (- -4 power) :initial-element #\0 :element-type 'character)))))
 
 (defun power-name (power)
   "10^POWER as the tables write it, for every other POWER."
