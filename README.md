@@ -57,7 +57,7 @@ An atom with two levels decays at the rate 1/100 while a pulse of light turns it
 ```
 
 The list `*exact*` goes into open-blackfire's `make-quantum-operation` as it is. The
-[documentation](docs/README.md) has more examples, and a [reference](docs/reference.md) of every symbol.
+[documentation](docs/index.md) has more examples, and a [reference](docs/reference.md) of every symbol.
 
 ## Installing
 
@@ -112,7 +112,7 @@ for LispWorks too.
 
 ## Documents
 
-- [docs/](docs/README.md): the documentation.
+- [docs/](docs/index.md): the documentation.
 - [tests/](tests/README.md): what is tested, how to run it, and the tools.
 - [benchmarks/](benchmarks/README.md): the problems, times, and how to repeat the comparison.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each release.

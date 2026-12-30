@@ -129,7 +129,7 @@ the class is shown."
 Every symbol that the package `cl-oqs` exports, with its documentation in the code. This page is made
 by [reference.lisp](../tests/tools/reference.lisp) and not written by hand. In the texts, words in
 capitals are arguments or symbols, `V*` is the adjoint of V, and `(x)` the tensor product. The
-[other pages](README.md) explain how the parts work together, with examples.")
+[other pages](index.md) explain how the parts work together, with examples.")
     ("CL-OQS/MATRICES" "docs/matrices.md" "# The matrix package
 
 `cl-oqs/matrices` is internal. Its interface can change in any release, and no function of `cl-oqs` takes or
