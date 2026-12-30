@@ -6,10 +6,10 @@ must be true before it counts as done. [PITCH.md](PITCH.md) is the approved
 pitch, and stays as it was approved. [BUILD-PLAN.md](BUILD-PLAN.md) breaks the
 same releases into milestones, features and tasks.
 
-**Status: being built.** Colin approved the whole plan on 2026-12-27, to be built in
+**Status: built, up to 1.0.0.** Colin approved the whole plan on 2026-12-27, and it was built in
 one pass on one pull request, whose text holds the choices made on the way and the
-commit of each release. The [changelog](CHANGELOG.md) says what is done. Nothing here
-is a promise of a date.
+commit of each release. The [changelog](CHANGELOG.md) says what each one has. What is left is
+[the move to EigenLisp's linear algebra](#linear-algebra-now-and-later), which waits for its libraries.
 
 - [The releases](#the-releases)
 - [What this page corrects](#what-this-page-corrects)
@@ -239,6 +239,7 @@ done right, and a fault there is cheap to mend before 1.0.0 and dear after it.
 It comes at the end, in M19, together with every fix that LispWorks needs. No earlier release
 stops for it, and each says that it is untested there. The cost is that faults on LispWorks
 show late and all at once. One that changes the interface leads to another 0.x release before 1.0.0.
+Colin ran it on 2026-12-30 with 0.9.0, and every test passed.
 
 **D10, where control lives.** This page first gave control a system of its own, only to
 keep cl-grnm out of the core. That reason is gone, so it is a package, `cl-oqs/control`,
@@ -298,7 +299,7 @@ The results of other libraries come on top of these and replace none of them.
 The tests use cl-falsify, with recorded seeds. Every exported symbol is tested,
 branch coverage is measured on SBCL, and each test is shown able to fail by a
 deliberate break. CI runs on SBCL, CCL, ECL, ABCL, Clasp, CLISP and CMUCL; SBCL
-has to pass, and every result is listed. LispWorks is listed as untested until M19 (D9).
+has to pass, and every result is listed. LispWorks was listed as untested until M19 (D9).
 Tests read CR LF and LF alike.
 
 Each release also states what it does *not* guarantee, next to what it does.
@@ -524,7 +525,7 @@ spectrum and the slices of a pulse. The core starts no thread.
 of cl-photonic 0.6.0, where the core hands out numbered tasks and lparallel only runs them.
 
 *Where lparallel loads.* cl-photonic's tests pass with it on SBCL, CCL, ECL, ABCL and Clasp, in CI,
-and on LispWorks by hand. This library's own run on LispWorks waits for M19. CLISP and
+and on LispWorks by hand. So do this library's, whose run on LispWorks came in M19. CLISP and
 CMUCL run the same code on one thread, with a warning:
 
 - *CLISP,* as CI installs it, is built without threads.
@@ -651,6 +652,23 @@ A fix inside the code goes in under the same interface, and all of CI runs again
 Nothing in the gate waits for anyone outside Colin's own projects. EigenLisp's libraries are
 not in the gate either: 1.0.0 is complete with the linear algebra written here.
 
+*How it was met,* on 2026-12-30:
+
+1. The review of M19 read everything up to 0.8.0, and a second one the code and the tests of 0.9.0. Every fault that they found
+   is fixed. One thing that isn't a fault stays open: [some runs of trajectories](benchmarks/README.md#before-and-after-090) took 8 to 12 percent
+   longer in 0.9.0 than in 0.8.0, with the same code.
+2. LispWorks needed no fix, so the interface is that of 0.9.0.
+3. A [tool](tests/tools/reference.lisp) checks that each of the 167 symbols is documented. A search of the tests finds each
+   of them used, but for nine names of classes. The test of the class diagrams reaches five of those. No test uses the names `control-problem`,
+   `detector`, `measured-run` and `measurement-record`, only what makes and reads their objects. A check by hand found that these are of the class
+   that the name says. The two branches are [listed](tests/README.md#branches-that-no-test-reaches).
+4. 261 deliberate breaks are all noticed, and each of the 197 tests failed for at least one.
+5. The [README](README.md#tested-on) lists the result on each Lisp. EigenLisp's ME hasn't come. The run on LispWorks was one of 0.9.0 and not of
+   1.0.0 itself. It counts because the code and the tests are the same, and only the version number differs. The
+   [comparison](benchmarks/README.md#results-of-100) was run on this version, against the results of the other three that were kept from
+   the versions named there.
+6. The optional tests pass with open-blackfire at c6dc835, hyperlattices at c5cd73b and cl-photonic at 43acae6.
+
 ## Linear algebra, now and later
 
 The library writes the linear algebra it needs, in portable Common Lisp. When EigenLisp, another
@@ -699,7 +717,7 @@ Colin's plan, which it doesn't spell out.
 After 1.0.0, a change to any of these needs 2.0.0:
 
 - the exported names of `cl-oqs` and `cl-oqs/control`, with their arguments, their values
-  and the conditions they signal;
+  and the conditions they signal, and the three of the optional `cl-oqs/parallel`;
 - the generic functions that a new kind of generator has to implement, and the relation of
   `evolution-generator` to `lindblad-generator`;
 - the conventions: ħ = 1, rates apart from operators, the order of factors in a tensor

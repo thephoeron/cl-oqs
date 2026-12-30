@@ -92,7 +92,7 @@ For the source, none of the three has the figures ready-made. Take the integral 
 any rule for a pulse that is 0 at both ends, and that over the delay by Gauss's rule with 8 nodes on 16 panels up to a delay of 4 and 8
 more up to 20.
 
-## Results of 0.9.0
+## Results of 1.0.0
 
 The largest difference between a number of CL-OQS and the same one of the other library, over all sizes, with relative
 tolerances of 1e-10 on both sides. For the trajectories it is in standard errors of the difference, over 20 numbers for each size
@@ -102,7 +102,7 @@ channels in this form, and QuantumOptics.jl gets a spectrum from a Fourier trans
 first value its whole weight, is 0.00145 and 0.00215 too.
 
 The other libraries' delays run on beyond the end of the pulse, and `photon-pulse-figures` stops there. The light that is left then, about
-e^{-18}, makes the 4e-9 in the last row.
+e^{-18}, makes the 4e-9 in the row of `source`.
 
 **One run from a given record.** For the first size of `homodyne-trajectories`, take K steps from 0 to 1 and let the detector show 0.3/K ± √(1/K) in
 each, with + where the next x is 2³⁰ or more, for x ← 1103515245 x + 12345 modulo 2³¹ from x = 1. At the end `states-of-record` has ⟨n⟩ = 0.41983 for
@@ -116,18 +116,18 @@ back a run of its own in QuTiP 5.4.0: fed with what it measured in 1000 steps, i
 | `cavity` | 5e-11 | 3e-11 | 3e-11 |
 | `cavity-in-time` | 1e-11 | 7e-13 | 7e-13 |
 | `jaynes-cummings` | 7e-10 | 5e-11 | 5e-11 |
-| `jaynes-cummings-steady` | 2e-16 | 3e-15 | 3e-15 |
+| `jaynes-cummings-steady` | 1e-16 | 2e-15 | 3e-15 |
 | `particle` | 6e-11 | 4e-11 | 3e-11 |
 | `oscillator` | 8e-11 | 3e-11 | 3e-11 |
-| `oscillator-steady` | 2e-14 | 4e-15 | 1e-14 |
+| `oscillator-steady` | 2e-14 | 2e-14 | 9e-14 |
 | `oscillator-trajectories` | 2.8 standard errors | 2.5 standard errors | 2.1 standard errors |
 | `gate` | 4e-11 | none | none |
 | `jaynes-cummings-pairs` | 1e-9 | 5e-11 | 5e-11 |
-| `jaynes-cummings-spectrum` | 8e-15 | none | 1e-14 |
+| `jaynes-cummings-spectrum` | 7e-15 | none | 1e-14 |
 | `source` | 4e-9 | 4e-9 | 4e-9 |
 | `slices` | 2e-10 | 8e-13 | 8e-13 |
 | `jaynes-cummings-iterated` | 9e-13 | 9e-12 | 9e-13 |
-| `oscillator-iterated` | 3e-9 | 3e-9 | 3e-9 |
+| `oscillator-iterated` | 8e-9 | 8e-9 | 8e-9 |
 | `chain-iterated` | 3e-11 | 3e-11 | 3e-11 |
 | `oscillator-by-actions` | 4e-11 | 6e-11 | 6e-11 |
 | `oscillator-by-kraus` | 4e-11 | 6e-11 | 6e-11 |
@@ -135,9 +135,11 @@ back a run of its own in QuTiP 5.4.0: fed with what it measured in 1000 steps, i
 | `weak-coupling` | 3e-12 | 6e-13 | 5e-13 |
 
 An iteration stops when the rate that is left is the tolerance times the size of the generator. For the oscillator with 100 levels that size is
-large, and the 3e-9 comes from there: at a tolerance of 1e-12 the difference is 2e-12 or less.
+large, and the 8e-9 comes from there: at a tolerance of 1e-12 the difference is 2e-12 or less.
 
 ## Times of 0.9.0
+
+Version 1.0.0 has the same code, so these are its times too.
 
 Measured on one thread of an Intel Xeon at 2.3 GHz, a virtual machine with nothing else running: CL-OQS on
 SBCL 2.6.11, QuTiP 5.4.0, QuantumOptics.jl 1.2.10 and QuantumToolbox.jl 0.52.0. All of CL-OQS and every steady state was measured on 2026-12-29, three times

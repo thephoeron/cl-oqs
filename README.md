@@ -13,7 +13,7 @@ that lose energy and coherence to their surroundings while they evolve. It puts 
 clock inside the gate. Where a circuit simulator applies noise between ideal gates,
 this library works out what the noise does while the pulse is still playing.
 
-**Status: version 0.9.0.** See the [changelog](CHANGELOG.md), and the [roadmap](ROADMAP.md) for what comes next.
+**Status: version 1.0.0,** with a [stable interface](#stable-surface). See the [changelog](CHANGELOG.md), and the [roadmap](ROADMAP.md) for how it got here.
 
 ## What it does
 
@@ -78,8 +78,11 @@ The package `cl-oqs` exports everything. `(asdf:test-system "cl-oqs")` runs the 
 
 ## Stable surface
 
-Below 1.0.0, [Semantic Versioning](https://semver.org/) lets any release change anything. CL-OQS promises more for
-these: a change that breaks one of them gets a new minor version and a line in the changelog.
+From 1.0.0 on, [Semantic Versioning](https://semver.org/) holds for everything that `cl-oqs` exports, and for the three symbols of
+[`cl-oqs/parallel`](docs/parallel.md): a change that breaks code which uses them as the [reference](docs/reference.md) says needs a new major version. The roadmap lists
+[what is frozen and what stays free to change](ROADMAP.md#what-100-freezes). Symbols of the other packages are internal.
+
+Two results are meant for other libraries, so their form is part of the promise:
 
 | Symbol | What is stable |
 | --- | --- |
@@ -97,8 +100,10 @@ these: a change that breaks one of them gets a new minor version and a line in t
 | [Clasp](https://github.com/clasp-developers/clasp) | 3.0.1 | passes |
 | [CLISP](https://clisp.sourceforge.io/) | 2.49.93+ | passes |
 | [CMUCL](https://cmucl.org/) | 21f | passes |
+| [LispWorks](https://www.lispworks.com/) | 8.1.2, 64-bit, on Windows | passes, with threads |
 
-[LispWorks](https://www.lispworks.com/) is **not tested yet**. Its run comes before 1.0.0, by [one command](tests/README.md#on-lispworks).
+CI runs the first seven. LispWorks isn't in CI: Colin ran both suites there on 2026-12-30, by [one command](tests/README.md#on-lispworks). That was
+version 0.9.0, and 1.0.0 has the same code and the same tests.
 
 Every result is checked against a closed form, exact arithmetic or a second way to the same number, and against
 [three other libraries](benchmarks/README.md): QuTiP, QuantumOptics.jl and QuantumToolbox.jl. Each test has been shown able to

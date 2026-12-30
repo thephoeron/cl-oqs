@@ -1,7 +1,15 @@
 # Changelog
 
-Versions follow [Semantic Versioning 2.0.0](https://semver.org/). Below 1.0.0 any release may change the interface, except as
-the [stable surface](README.md#stable-surface) promises.
+Versions follow [Semantic Versioning 2.0.0](https://semver.org/). From 1.0.0 on, only a new major version may break what the
+[stable surface](README.md#stable-surface) covers. Below 1.0.0 any release could change the interface.
+
+## 1.0.0
+
+The interface is frozen. The code is that of 0.9.0, and the version number is all that changes in it.
+
+- Both suites pass on LispWorks 8.1.2 on Windows, in a run of 0.9.0. Nothing had to be mended for it.
+- The [stable surface](README.md#stable-surface) covers every exported symbol now.
+- The [benchmark page](benchmarks/README.md#results-of-100) gave numbers for `oscillator-iterated` and `oscillator-steady` that were too small. They are from this version now.
 
 ## 0.9.0
 

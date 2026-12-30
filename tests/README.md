@@ -1,6 +1,6 @@
 # Tests
 
-`(asdf:test-system "cl-oqs")` runs the suite, about 180 tests in ten seconds on SBCL. Each test says in one sentence what it claims, and is held
+`(asdf:test-system "cl-oqs")` runs the suite, about 200 tests in ten seconds on SBCL. Each test says in one sentence what it claims, and is held
 against a closed form, exact arithmetic, plain code by the definition or a second way to the same number.
 
 | System | What it tests | What it needs |
@@ -22,7 +22,8 @@ lw81.exe -build tests/tools/lispworks.lisp
 ```
 
 On other systems the program has another name. The last line says `LISPWORKS-TOOL: PASSED` or `LISPWORKS-TOOL: FAILED`, after the names of the tests
-that didn't pass, and `lispworks-report.txt` has the whole report. In a LispWorks that is already open, load the file.
+that didn't pass, and `lispworks-report.txt` has the whole report. In a LispWorks that is already open, load the file. The last run was on 2026-12-30, on LispWorks 8.1.2 for Windows: 196 tests and the 11 of the
+threads passed. SBCL has one test more, which counts the bytes that a step leaves for its garbage collector.
 
 ## Tools
 

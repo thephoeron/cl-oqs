@@ -9,9 +9,9 @@ hierarchy three levels deep:
    that feature's issue. A feature with only one task stays a single issue,
    with no sub-issue.
 
-Colin approved the whole plan on 2026-12-27, and it is built in one pass on one
-draft pull request, which holds each milestone's list and the choices made on the
-way. M20 and M21 were added on 2026-12-29 and come before M19. LispWorks is tested at the end, in M19. The novelty survey is done; see
+Colin approved the whole plan on 2026-12-27, and M1 to M21 are built, in one pass on one
+pull request, which holds each milestone's list and the choices made on the
+way. M20 and M21 were added on 2026-12-29 and came before M19. LispWorks was tested at the end, in M19. The novelty survey is done; see
 [SURVEY.md](SURVEY.md). [ROADMAP.md](ROADMAP.md) says what each release is for,
 what it risks and when it counts as done; this plan has the work. M1 to M6 make
 up v0.1. M7 to M21 lead to 1.0.0, and are a first cut that each milestone's own
@@ -561,6 +561,7 @@ below don't repeat that.
 - Release another 0.x version first if a fix breaks the interface of 0.9.0.
 - Test `cl-oqs/parallel` there too.
 - List LispWorks in the README with its version and result.
+- Done on 2026-12-30: both suites pass on LispWorks 8.1.2, and nothing needed a fix.
 
 ### F19.3 Release
 
