@@ -39,7 +39,8 @@ it returns with what the page says.
 CL-OQS is in [Ultralisp](https://ultralisp.org/). Add that to [Quicklisp](https://www.quicklisp.org/beta/), once:
 
 ```text
-(ql-dist:install-dist "http://dist.ultralisp.org/" :prompt nil)
+(ql-dist:install-dist "http://dist.ultralisp.org/"
+                      :prompt nil)
 ```
 
 In a new session, load the library:
