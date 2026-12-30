@@ -106,7 +106,7 @@ CI runs the first seven. LispWorks isn't in CI: Colin ran both suites there on 2
 version 0.9.0, and 1.0.0 has the same code and the same tests.
 
 Every result is checked against a closed form, exact arithmetic or a second way to the same number, and against
-[three other libraries](benchmarks/README.md): QuTiP, QuantumOptics.jl and QuantumToolbox.jl. Each test has been shown able to
+[three other libraries](docs/benchmarks.md): QuTiP, QuantumOptics.jl and QuantumToolbox.jl. Each test has been shown able to
 fail, by [breaking the library on purpose](tests/tools/deliberate-breaks.lisp). [How to run the tests](tests/README.md) has the one command
 for LispWorks too.
 
@@ -114,7 +114,7 @@ for LispWorks too.
 
 - [docs/](docs/index.md): the documentation.
 - [tests/](tests/README.md): what is tested, how to run it, and the tools.
-- [benchmarks/](benchmarks/README.md): the problems, times, and how to repeat the comparison.
+- [benchmarks/](benchmarks/README.md): the problems, and how to repeat the comparison. The results and times are [in the manual](docs/benchmarks.md).
 - [CHANGELOG.md](CHANGELOG.md): what changed in each release.
 - [ROADMAP.md](ROADMAP.md) and [BUILD-PLAN.md](BUILD-PLAN.md): every release up to 1.0.0, and the work in it.
 - [PITCH.md](PITCH.md) and [SURVEY.md](SURVEY.md): the first design, and the prior art.

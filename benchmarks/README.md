@@ -9,6 +9,8 @@ The benchmark here is in Common Lisp ([problems.lisp](problems.lisp)). For the o
 to run, and their results are kept [as data](figures/other-libraries.sexp). The ordinary tests compare against that data, so
 nobody needs Python or Julia to load or test CL-OQS.
 
+**The results and the times are in the manual,** with charts: [Benchmarks](../docs/benchmarks.md). This page says what is measured and how to repeat it.
+
 ```text
 (ql:quickload "cl-oqs/benchmark")
 (cl-oqs/benchmark:run-benchmark)          ; the times
@@ -37,7 +39,6 @@ for their parameters, and no code was copied.
 | `oscillator-steady` | the same | the same | | In the steady state, ⟨n⟩ and the probability of no quanta |
 | `oscillator-trajectories` | the same | the same | the same | The means of 100 runs at the same times, and then their standard errors |
 | `gate` | π / (8 √(2π)) exp(-½ ((t - 10) / 4)²) (σ₋ + σ₋†) | 0.01, σ₋; 0.015, \|e⟩⟨e\| | | The average fidelity with σ₋ + σ₋† of the channel from the time 0 to 20, and then the real and imaginary part of each entry of its Choi matrix, row by row, with g before e, and the output's index before the input's |
-
 | `jaynes-cummings-pairs` | the same as `jaynes-cummings` | the same | the same | The real parts of ⟨a†(t) n(t+s) a(t)⟩, for t = 1 and then 2, each at the delays s = 0, 1, … 5 |
 | `jaynes-cummings-spectrum` | the same | the same | | In the steady state, the integral over all s of e^{iws} ⟨a†(0) a(s)⟩, at the frequencies w = -4, -1, 0, 1, 2, 3 and 5 |
 | `source` | π / (½ √(2π)) exp(-8 (t - 2)²) (σ₋ + σ₋†) | 1, σ₋; 0.1, \|e⟩⟨e\| | g | For the light of σ₋ between the times 0 and 20: the mean number of photons m; twice the integral over t < u of ⟨σ₋†(t) σ₋†(u) σ₋(u) σ₋(t)⟩, over m²; and twice that of \|⟨σ₋†(t) σ₋(u)⟩\|², over m² |
@@ -92,201 +93,22 @@ For the source, none of the three has the figures ready-made. Take the integral 
 any rule for a pulse that is 0 at both ends, and that over the delay by Gauss's rule with 8 nodes on 16 panels up to a delay of 4 and 8
 more up to 20.
 
-## Results of 1.0.0
+## The numbers and their charts
 
-The largest difference between a number of CL-OQS and the same one of the other library, over all sizes, with relative
-tolerances of 1e-10 on both sides. For the trajectories it is in standard errors of the difference, over 20 numbers for each size
-that aren't independent of each other. `none` means that there is nothing to compare: QuantumOptics.jl and QuantumToolbox.jl have no
-channels in this form, and QuantumOptics.jl gets a spectrum from a Fourier transform. That one was run as well, with a step of
-π/1000 over a time of 80π, and differs by 0.00145 and 0.00215 at the two sizes. The step times ⟨a†a⟩, which is what its sum has too much from giving the
-first value its whole weight, is 0.00145 and 0.00215 too.
+[measurements.sexp](figures/measurements.sexp) has the numbers that the manual shows, as data: the differences in results, the times in all four
+libraries, those before and after 0.5.0 and 0.9.0, and those on several threads. After a new measurement, change that file and run
 
-The other libraries' delays run on beyond the end of the pulse, and `photon-pulse-figures` stops there. The light that is left then, about
-e^{-18}, makes the 4e-9 in the row of `source`.
+```sh
+sbcl --non-interactive --no-userinit --load benchmarks/charts.lisp
+```
 
-**One run from a given record.** For the first size of `homodyne-trajectories`, take K steps from 0 to 1 and let the detector show 0.3/K ± √(1/K) in
-each, with + where the next x is 2³⁰ or more, for x ← 1103515245 x + 12345 modulo 2³¹ from x = 1. At the end `states-of-record` has ⟨n⟩ = 0.41983 for
-K = 1000 and 0.65856 for K = 2000. QuTiP's `SMESolver.run_from_experiment` with `method='milstein'` and `measurement=True`, given the numbers
-times K, has 0.41961 and 0.65874: the difference is a fifth of a step or less. Its `method='rouchon'` has 0.42492 and 0.51995. That method doesn't give
-back a run of its own in QuTiP 5.4.0: fed with what it measured in 1000 steps, it ends at ⟨n⟩ = 0.2525 and not at the 0.3054 that it had, while
-`milstein`, `euler` and `platen` end where they did.
+from the root of the repository. [charts.lisp](charts.lisp) draws the images in `docs/assets/images/benchmarks/` and writes the tables of
+[docs/benchmarks.md](../docs/benchmarks.md) between their markers. The rest of that page is written by hand. With `CHECK=1` in the environment it writes nothing, and exits 1
+when the page or an image isn't what the numbers say.
 
-| Problem | QuTiP | QuantumOptics.jl | QuantumToolbox.jl |
-| --- | ---: | ---: | ---: |
-| `cavity` | 5e-11 | 3e-11 | 3e-11 |
-| `cavity-in-time` | 1e-11 | 7e-13 | 7e-13 |
-| `jaynes-cummings` | 7e-10 | 5e-11 | 5e-11 |
-| `jaynes-cummings-steady` | 1e-16 | 2e-15 | 3e-15 |
-| `particle` | 6e-11 | 4e-11 | 3e-11 |
-| `oscillator` | 8e-11 | 3e-11 | 3e-11 |
-| `oscillator-steady` | 2e-14 | 2e-14 | 9e-14 |
-| `oscillator-trajectories` | 2.8 standard errors | 2.5 standard errors | 2.1 standard errors |
-| `gate` | 4e-11 | none | none |
-| `jaynes-cummings-pairs` | 1e-9 | 5e-11 | 5e-11 |
-| `jaynes-cummings-spectrum` | 7e-15 | none | 1e-14 |
-| `source` | 4e-9 | 4e-9 | 4e-9 |
-| `slices` | 2e-10 | 8e-13 | 8e-13 |
-| `jaynes-cummings-iterated` | 9e-13 | 9e-12 | 9e-13 |
-| `oscillator-iterated` | 8e-9 | 8e-9 | 8e-9 |
-| `chain-iterated` | 3e-11 | 3e-11 | 3e-11 |
-| `oscillator-by-actions` | 4e-11 | 6e-11 | 6e-11 |
-| `oscillator-by-kraus` | 4e-11 | 6e-11 | 6e-11 |
-| `homodyne-trajectories` | 1.2 standard errors | 1.1 standard errors | 1.4 standard errors |
-| `weak-coupling` | 3e-12 | 6e-13 | 5e-13 |
-
-An iteration stops when the rate that is left is the tolerance times the size of the generator. For the oscillator with 100 levels that size is
-large, and the 8e-9 comes from there: at a tolerance of 1e-12 the difference is 2e-12 or less.
-
-## Times of 0.9.0
-
-Version 1.0.0 has the same code, so these are its times too.
-
-Measured on one thread of an Intel Xeon at 2.3 GHz, a virtual machine with nothing else running: CL-OQS on
-SBCL 2.6.11, QuTiP 5.4.0, QuantumOptics.jl 1.2.10 and QuantumToolbox.jl 0.52.0. All of CL-OQS and every steady state was measured on 2026-12-29, three times
-over with the least time kept, and the other three on 2026-12-27 for the rest. Each cell has the time at a relative tolerance of 1e-6, and
-the largest error that came out, against the same library at 1e-11. For the trajectories it is the largest standard error of 100 runs, whose
-steps don't follow the tolerance.
-
-| Problem | Size | CL-OQS | QuTiP | QuantumOptics.jl | QuantumToolbox.jl |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `cavity` | 20 | 4.5 ms, 1e-8 | 11.8 ms, 6e-8 | 2.1 ms, 5e-9 | 2.2 ms, 5e-9 |
-| `cavity` | 40 | 29.1 ms, 1e-8 | 70.9 ms, 1e-7 | 13.7 ms, 8e-9 | 15.0 ms, 8e-9 |
-| `cavity` | 80 | 0.20 s, 3e-8 | 0.40 s, 3e-7 | 93.5 ms, 9e-9 | 0.11 s, 9e-9 |
-| `cavity-in-time` | 20 | 29.1 ms, 8e-10 | 23.4 ms, 9e-8 | 28.9 ms, 6e-10 | 26.9 ms, 6e-10 |
-| `cavity-in-time` | 40 | 0.11 s, 1e-9 | 0.12 s, 2e-7 | 81.9 ms, 7e-10 | 93.1 ms, 7e-10 |
-| `jaynes-cummings` | 10 | 6.0 ms, 3e-7 | 8.6 ms, 2e-7 | 2.1 ms, 2e-7 | 1.9 ms, 2e-7 |
-| `jaynes-cummings` | 20 | 34.0 ms, 6e-7 | 35.6 ms, 8e-7 | 11.0 ms, 4e-7 | 10.1 ms, 4e-7 |
-| `jaynes-cummings` | 40 | 0.27 s, 5e-7 | 0.22 s, 9e-7 | 95.5 ms, 4e-7 | 0.13 s, 4e-7 |
-| `jaynes-cummings-steady` | 5 | 0.34 ms | 0.71 ms | 8.5 ms | 0.18 ms |
-| `jaynes-cummings-steady` | 10 | 1.5 ms | 1.2 ms | 0.19 s | 0.63 ms |
-| `particle` | 20 | 48.8 ms, 4e-10 | 0.72 s, 9e-9 | 10.5 ms, 1e-9 | 0.11 s, 1e-9 |
-| `particle` | 40 | 1.43 s, 2e-7 | 65 s, 3e-6 | 0.21 s, 2e-7 | 8.85 s, 2e-7 |
-| `oscillator` | 20 | 8.3 ms, 1e-8 | 20.6 ms, 3e-10 | 3.6 ms, 1e-8 | 3.4 ms, 1e-8 |
-| `oscillator` | 50 | 0.13 s, 8e-9 | 0.24 s, 9e-10 | 49.5 ms, 3e-9 | 41.9 ms, 3e-9 |
-| `oscillator-steady` | 10 | 0.41 ms | 0.53 ms | 9.7 ms | 0.24 ms |
-| `oscillator-steady` | 20 | 1.9 ms | 1.4 ms | 0.19 s | 1.0 ms |
-| `oscillator-steady` | 100 | 0.14 s | 56.9 ms | none | 33.5 ms |
-| `oscillator-trajectories` | 20 | 0.30 s, 2e-1 | 0.67 s, 2e-1 | 0.26 s, 2e-1 | 90.6 ms, 2e-1 |
-| `oscillator-trajectories` | 50 | 0.50 s, 2e-1 | 0.81 s, 2e-1 | 0.19 s, 2e-1 | 0.13 s, 2e-1 |
-| `gate` | 2 | 1.0 ms, 7e-9 | 2.0 ms, 8e-7 | none | none |
-| `jaynes-cummings-pairs` | 4 | 2.6 ms, 1e-7 | 3.3 ms, 2e-7 | 0.75 ms, 1e-7 | 0.46 ms, 1e-7 |
-| `jaynes-cummings-pairs` | 10 | 10.9 ms, 5e-7 | 9.9 ms, 3e-7 | 3.1 ms, 4e-7 | 2.7 ms, 4e-7 |
-| `jaynes-cummings-pairs` | 20 | 61.0 ms, 1e-6 | 41.9 ms, 1e-6 | 14.2 ms, 7e-7 | 12.4 ms, 7e-7 |
-| `jaynes-cummings-spectrum` | 3 | 0.64 ms | 1.7 ms | none | 0.58 ms |
-| `jaynes-cummings-spectrum` | 8 | 6.2 ms | 60.4 ms | none | 56.4 ms |
-| `source` | 2 | 0.43 s, 2e-9 | 1.34 s, 1e-6 | 50.5 ms, 2e-7 | 0.13 s, 6e-8 |
-| `slices` | 3 | 1.4 ms, 2e-8 | 37.2 ms, 1e-6 | 1.7 ms, 3e-9 | 0.98 ms, 3e-9 |
-| `slices` | 5 | 9.3 ms, 2e-9 | 39.3 ms, 1e-6 | 2.2 ms, 6e-10 | 1.9 ms, 6e-10 |
-| `jaynes-cummings-iterated` | 5 | 0.44 ms | 1.1 ms, 6e-16 | 0.10 ms, 7e-13 | 0.09 ms, 3e-9 |
-| `jaynes-cummings-iterated` | 10 | 1.8 ms | 1.6 ms, 3e-16 | 0.48 ms, 1e-6 | 0.30 ms, 1e-8 |
-| `jaynes-cummings-iterated` | 25 | 10.7 ms, 4e-9 | 4.3 ms, 6e-7 | 6.8 ms, 3e-7 | 1.8 ms, 1e-9 |
-| `jaynes-cummings-iterated` | 50 | 47.2 ms, 2e-10 | 15.6 ms, 5e-8 | 53.5 ms, 1e-5 | 8.3 ms, 2e-7 |
-| `oscillator-iterated` | 20 | 2.2 ms, 1e-7 | 2.0 ms, 1e-9 | 2.1 ms, 8e-7 | 0.84 ms, 1e-7 |
-| `oscillator-iterated` | 100 | 85.3 ms, 1e-6 | 53.4 ms, 7e-7 | 0.40 s, 3e-6 | 14.5 ms, 1e-6 |
-| `chain-iterated` | 3 | 0.39 ms, 1e-8 | 1.6 ms, 3e-16 | 0.15 ms, 8e-7 | 0.21 ms, 2e-7 |
-| `chain-iterated` | 6 | 0.23 s, 2e-7 | 1.60 s, 2e-8 | 26.5 ms, 6e-7 | 1.89 s, 1e-7 |
-| `oscillator-by-actions` | 8 | 9.1 ms, 6e-9 | none | none | none |
-| `oscillator-by-actions` | 20 | 37.3 ms, 4e-8 | 20.6 ms, 3e-10 | 3.6 ms, 1e-8 | 3.4 ms, 1e-8 |
-| `oscillator-by-actions` | 50 | 0.47 s, 7e-9 | 0.24 s, 9e-10 | 49.5 ms, 3e-9 | 41.9 ms, 3e-9 |
-| `oscillator-by-kraus` | 8 | 0.20 s, 3e-7 | none | none | none |
-| `homodyne-trajectories` | 6 | 88.0 ms, 2e-2 | 0.14 s, 2e-2 | 20.0 ms, 2e-2 | 0.12 s, 2e-2 |
-| `homodyne-trajectories` | 12 | 0.27 s, 2e-2 | 0.27 s, 2e-2 | 52.4 ms, 2e-2 | 0.22 s, 2e-2 |
-| `weak-coupling` | 4 | 0.93 ms, 5e-9 | 1.7 ms, 2e-8 | 0.42 ms, 3e-9 | 0.19 ms, 3e-9 |
-| `weak-coupling` | 8 | 3.5 ms, 8e-9 | 4.3 ms, 2e-9 | 2.6 ms, 6e-9 | 1.3 ms, 6e-9 |
-| `weak-coupling` | 16 | 28.5 ms, 4e-9 | 66.5 ms, 8e-10 | 46.0 ms, 3e-9 | 14.4 ms, 4e-9 |
-
-- CL-OQS and QuantumOptics.jl keep the state as a matrix and work with products of matrices. QuTiP and QuantumToolbox.jl make one
-  matrix on states. For the particle, whose momentum is a full matrix, that one is large and has few zeros.
-- For steady states CL-OQS, QuTiP and QuantumToolbox.jl factorise a sparse matrix. That of CL-OQS is real, and its factors also tell whether the steady state is
-  the only one. In rationals CL-OQS eliminates a full matrix.
-- For steady states by iteration, the same three use an incomplete factorisation. For the chain of 6 atoms that takes much memory, and CL-OQS undoes
-  the losses with products of full matrices of the size of the state instead.
-- `oscillator-by-actions` and `oscillator-by-kraus` are there for their results. The other libraries' times beside them are those of `oscillator`,
-  which their usual solvers and that of CL-OQS do faster: it isn't stiff.
-- Watched systems: QuantumOptics.jl spends the least time on a step by far. A step of CL-OQS is a completely positive map, so its states stay
-  states at any step, as those of QuTiP's `rouchon` do.
-- What changed in 0.9.0 and in 0.5.0 is below.
-
-## Before and after 0.9.0
-
-Version 0.9.0 factorises sparse matrices for steady states and spectra. Before, it eliminated full ones, or undid the losses at each step of an iteration. The times
-of one version after the other for each problem, on SBCL and in one session, with the time to make the generator:
-
-| Problem | Size | 0.8.0 | 0.9.0 | Times as fast |
-| --- | ---: | ---: | ---: | ---: |
-| `jaynes-cummings-steady` | 5 | 1.5 ms | 0.34 ms | 4.5 |
-| `jaynes-cummings-steady` | 10 | 31.4 ms | 1.5 ms | 21 |
-| `oscillator-steady` | 10 | 1.6 ms | 0.41 ms | 4.0 |
-| `oscillator-steady` | 20 | 38.0 ms | 1.9 ms | 20 |
-| `oscillator-steady` | 100 | left out | 0.14 s | |
-| `jaynes-cummings-spectrum` | 3 | 1.4 ms | 0.64 ms | 2.2 |
-| `jaynes-cummings-spectrum` | 8 | 92.0 ms | 6.2 ms | 15 |
-| `jaynes-cummings-iterated` | 5 | 1.1 ms | 0.44 ms | 2.4 |
-| `jaynes-cummings-iterated` | 10 | 6.5 ms | 1.8 ms | 3.6 |
-| `jaynes-cummings-iterated` | 25 | 0.14 s | 10.7 ms | 13 |
-| `jaynes-cummings-iterated` | 50 | 0.56 s | 47.2 ms | 12 |
-| `oscillator-iterated` | 20 | 37.3 ms | 2.2 ms | 17 |
-| `oscillator-iterated` | 100 | 13 s | 85.3 ms | 153 |
-| `chain-iterated` | 3 | 4.2 ms | 0.39 ms | 11 |
-| `chain-iterated` | 6 | 0.86 s | 0.23 s | 3.7 |
-
-Each time is the least of three rounds. For the oscillator with 100 levels the full matrix of 0.8.0 would have 10⁸ complex numbers, so it was left out. The other
-problems run the same code as before. Their least times are within 11 percent of those of 0.8.0 either way, but for `oscillator-trajectories`, where 20 levels took
-12 percent longer. It allocates as much as before, and in two more runs of both versions each was the faster one once, so the place of the code in memory is the likely reason.
-
-## Before and after 0.5.0
-
-Version 0.5.0 changed how the solvers compute and nothing in what: the plain loops are still in [the tests](../tests/untuned.lisp), which hold
-the tuned ones to the same bits. A profile of 0.4.0 had shown where the time went:
-
-| Solver | Most of its time |
-| --- | --- |
-| Steady states, spectra | 55 to 65 percent in looking for the largest pivot, after each step of the elimination. The search now runs along with it, row by row, while the row is in the cache |
-| Runge-Kutta steps, actions of exponentials | Products of a dense and a sparse matrix, and sums of states. Both now go through a few loops over rows whose types and bounds are settled before they start |
-| Channels, pulses | Products of dense matrices, now in blocks that stay in the cache |
-| Trajectories | Little matrices and the random numbers, where little is left to gain |
-
-The times, one version after the other for each problem, and SBCL's over all problems:
-
-| Problem | Size | SBCL | Clozure CL 1.14 | ECL 21.2.1 | CMUCL 21f |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `cavity` | 80 | 0.25 → 0.20 s | 1.42 → 0.94 s | 31.3 → 6.5 s | 1.76 → 1.46 s |
-| `jaynes-cummings-steady` | 10 | 51 → 30 ms | 133 → 93 ms | 778 → 171 ms | 140 → 80 ms |
-| `jaynes-cummings-spectrum` | 8 | 130 → 89 ms | 316 → 236 ms | 2.13 → 0.68 s | 390 → 250 ms |
-| `particle` | 40 | 2.21 → 1.44 s | | | |
-| `oscillator-by-actions` | 50 | 0.54 → 0.40 s | | | |
-| All others of 20 levels or more | | 6 to 38 percent less | | | |
-
-The smaller problems take from 30 percent less to 3 percent more. ABCL, CLISP and Clasp take too long for the benchmark.
-
-**Threads.** [cl-oqs/parallel](../docs/parallel.md) on SBCL, on this machine with 4 virtual processors, the best of four runs:
-
-| Loop | 1 thread | 2 threads | 4 threads |
-| --- | ---: | ---: | ---: |
-| 4096 trajectories of a driven oscillator with 20 levels | 0.39 s | 1.4 times as fast | 2.6 times |
-| A spectrum at 16 frequencies, 16 levels | 0.18 s | 1.3 times | 1.9 times |
-| The gradient of a pulse with 100 slices, 5 levels, with a jump | 0.35 s | 1.4 times | 1.8 times |
-| The channel of a generator whose matrix is full, 16 levels | 0.25 s | 1.4 times | 1.9 times |
-| The same with a matrix that is mostly zeros, 20 levels | 0.11 s | 1.1 times | 0.9 times |
-
-A garbage collection stops all threads on SBCL, and only the products of a channel run on them, not the elimination between them.
-
-## The search for a pulse
-
-The best pulse isn't unique, so this compares how long a search takes, and whether each library agrees on what the other found.
-[qutip-qtrl](https://github.com/qutip/qutip-qtrl) 0.2.0 is QuTiP's package for control. The problem: H = σ_z/2 + u(t) σ_x/2 is to act as the
-Hadamard gate, up to a phase, after the time 5, without noise.
-
-| Search | Goal for the infidelity | CL-OQS | qutip-qtrl |
-| --- | --- | ---: | ---: |
-| GRAPE, 10 slices, five random starts | 1e-10 | 4 to 12 ms, 7 to 10 steps | 6 to 13 ms, 6 to 8 steps |
-| GRAPE, 50 slices, five random starts | 1e-10 | 8 to 12 ms, 8 to 12 steps | 30 to 34 ms, 7 steps |
-| CRAB, 2 random harmonics | 1e-8 | 52 to 100 ms, 107 to 200 costs | 84 to 165 ms, 181 to 299 costs |
-
-Every search reached its goal. Its GRAPE is `optimize_pulse_unitary` with `init_pulse_type='RND'` and `phase_option='PSU'`, and its CRAB is
-`opt_pulse_crab_unitary` with `num_coeffs=2`. It measures 1 - |tr(W\*U)|/2 and CL-OQS 1 less the average fidelity, which is 4/3 of that
-when it is small. A pulse for which it reports 7.684e-11 has 1.024e-10 in `pulse-cost` here, which is 4/3 of that to every digit
-shown. The random starts and the harmonics aren't the same in the two libraries.
+- **Differences:** `compare-with-figures` prints one for each size, and the file keeps the largest over the sizes.
+- **Times of CL-OQS:** `run-benchmark` prints them, and the file keeps those at the tolerance 1e-6.
+- **Before and after a version:** run the two versions one after the other for each problem, and keep the least of three rounds.
 
 ## About this page
 
