@@ -504,7 +504,7 @@ below don't repeat that.
 ### F18.1 Review of the interface
 
 - A list of every exported name, argument, value and condition, for Colin's
-  approval.
+  approval. Colin approved the 167 names of 0.9.0 on 2026-12-30.
 - Rename what doesn't fit and take out what nobody needs, with the old and the
   new name in the CHANGELOG.
 - Check that no exported name shows how a matrix is stored.

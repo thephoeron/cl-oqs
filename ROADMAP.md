@@ -599,7 +599,8 @@ what nobody needs. It also checks that no exported name shows how a matrix is st
 *Risk.* This is the release that breaks code. Each change gets a line in the changelog with
 the old name and the new one.
 
-*Done when* Colin has approved the list of every exported symbol.
+*Done when* Colin has approved the list of every exported symbol. That was on 2026-12-30, for the
+167 symbols that 0.9.0 exports.
 
 ### 0.9.0, a sparse solver
 
@@ -636,8 +637,8 @@ A fix inside the code goes in under the same interface, and all of CI runs again
 *The gate.* All of these have to hold:
 
 1. The review is done, and each fault it found is fixed or listed.
-2. The interface of 0.9.0 came through the review and the fixes for LispWorks without a breaking
-   change. If it didn't, there is a 0.10.0 first, and this point starts again.
+2. The interface of 0.9.0, whose exported symbols are settled, came through the review and the fixes for
+   LispWorks without a breaking change. If it didn't, there is a 0.10.0 first, and this point starts again.
 3. Every exported symbol is documented and tested, and each branch that no test reaches is
    listed with its reason.
 4. Every guarantee in the documentation has a test that has been shown able to fail.
