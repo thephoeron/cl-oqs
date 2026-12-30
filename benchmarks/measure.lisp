@@ -35,8 +35,11 @@
 (let ((*standard-output* (make-broadcast-stream)))
   (funcall (intern "QUICKLOAD" "QL") (if (string= *measure* "threads") '("cl-oqs/benchmark" "cl-oqs/parallel") "cl-oqs/benchmark"))
   (unless (uiop:getenvp "OWN")
-    (load (compile-file (merge-pathnames "benchmarks/problems.lisp" (uiop:getcwd))
-                        :output-file (uiop:tmpize-pathname (merge-pathnames "cl-oqs-problems.fasl" (uiop:temporary-directory)))))))
+    ;; Some Lisps don't compile onto a file that is there and empty.
+    (let ((file (uiop:tmpize-pathname (merge-pathnames "cl-oqs-problems.fasl" (uiop:temporary-directory)))))
+      (uiop:delete-file-if-exists file)
+      (load (compile-file (merge-pathnames "benchmarks/problems.lisp" (uiop:getcwd)) :output-file file))
+      (uiop:delete-file-if-exists file))))
 (assert (equal (truename *tree*) (truename (asdf:system-source-directory "cl-oqs"))) () "Another copy of CL-OQS was loaded.")
 (use-package '#:cl-oqs)
 
