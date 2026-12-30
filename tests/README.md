@@ -7,8 +7,8 @@ against a closed form, exact arithmetic, plain code by the definition or a secon
 | --- | --- | --- |
 | `cl-oqs/tests` | The library | [cl-falsify](https://github.com/thephoeron/cl-falsify) |
 | `cl-oqs/parallel-tests` | The same results with 1, 2, 4 and 7 threads | [lparallel](https://lparallel.org/) too |
-| `cl-oqs/blackfire-tests` | Exact channels in open-blackfire, exact states in hyperlattices | Those libraries, as local projects |
-| `cl-oqs/photonic-tests` | Sources in cl-photonic | That library, as a local project |
+| `cl-oqs/blackfire-tests` | Exact channels in open-blackfire, exact states in hyperlattices | Those libraries, from Ultralisp or as local projects |
+| `cl-oqs/photonic-tests` | Sources in cl-photonic | That library, from Ultralisp or as a local project |
 
 CI runs the first two. The last two are run by hand, against the versions that are current at each release.
 
