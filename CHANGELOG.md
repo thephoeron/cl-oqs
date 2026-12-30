@@ -3,13 +3,25 @@
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/). From 1.0.0 on, only a new major version may break what the
 [stable surface](README.md#stable-surface) covers. Below 1.0.0 any release could change the interface.
 
+## Unreleased
+
+CL-OQS is in [Ultralisp](https://ultralisp.org/) now, and the README and the manual say how to [install it](README.md#installing) from there.
+
+Only documents, one test and the tools change, and the library's code is that of 1.0.0.
+
+- [The manual](https://thephoeron.github.io/cl-oqs/) is in the Minimal theme, begins with the titles of the README, and has no more links that lead nowhere.
+- [Benchmarks](docs/benchmarks.md) is a page of the manual now, with charts that [charts.lisp](benchmarks/charts.lisp) draws from [the numbers](benchmarks/figures/measurements.sexp).
+- The four diagrams of the classes are images, which [diagrams.lisp](tests/tools/diagrams.lisp) draws from the classes, since the site shows Mermaid as text. The test that
+  holds them against the classes reads the images now.
+- The table of the [benchmark's problems](benchmarks/README.md#the-problems) was broken in two by an empty line.
+
 ## 1.0.0
 
 The interface is frozen. The code is that of 0.9.0, and the version number is all that changes in it.
 
 - Both suites pass on LispWorks 8.1.2 on Windows, in a run of 0.9.0. Nothing had to be mended for it.
 - The [stable surface](README.md#stable-surface) covers every exported symbol now.
-- The [benchmark page](benchmarks/README.md#results-of-100) gave numbers for `oscillator-iterated` and `oscillator-steady` that were too small. They are from this version now.
+- The [benchmark page](docs/benchmarks.md#results-of-100) gave numbers for `oscillator-iterated` and `oscillator-steady` that were too small. They are from this version now.
 
 ## 0.9.0
 
@@ -18,7 +30,7 @@ Steady states and spectra come from sparse matrices, and no exported name change
 - **Changed:** the second and third values of `steady-state` in floats, for generators in Lindblad form, are rates now, and no pivots of an elimination: about the slowest
   rate at which the system relaxes, and the largest that counted as 0. So are `several-steady-states-smallest-kept`, `several-steady-states-largest-dropped` and
   `no-steady-state-smallest-kept`. `:tolerance` is a part of the largest column sum of the generator's matrix, and no longer of its largest entry.
-- `steady-state` and `emission-spectrum` in floats, for generators in Lindblad form, factorise a sparse matrix. [The times](benchmarks/README.md#before-and-after-090)
+- `steady-state` and `emission-spectrum` in floats, for generators in Lindblad form, factorise a sparse matrix. [The times](docs/benchmarks.md#before-and-after-090)
   say how much faster that is. They still tell whether there is more than one steady state, and count them. Rationals and other kinds of generator go the old way.
 - `steady-state-by-iteration` starts from sparse factors without their small numbers when these fit into the memory that it promises, and from the losses
   otherwise. It stops as soon as the goal is reached, and counts its applications against `:limit` in every round.
@@ -66,7 +78,7 @@ On Clasp, sizes of matrices with entries above 1e154 or below 1e-154 are right n
 
 ## 0.5.0
 
-- The solvers do the same work in less time, with the same results. [The times](benchmarks/README.md#before-and-after-050) say by how much.
+- The solvers do the same work in less time, with the same results. [The times](docs/benchmarks.md#before-and-after-050) say by how much.
 - The optional system `cl-oqs/parallel`: `with-workers` runs trajectories, the frequencies of a spectrum, the slices of a pulse and the
   products of large matrices on several threads, by lparallel. The results have the same bits with any number of threads.
 - The warning `no-threads`, on a Lisp where lparallel doesn't load, and `oqs-warning`, the root of warnings.

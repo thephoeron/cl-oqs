@@ -21,7 +21,7 @@ that of the cores. `worker-count` says how many there are, and `call-with-worker
 | Slices of a pulse, and steps in time of a search | `optimise-slices`, `optimise-functions` |
 | Rows of a product of large dense matrices, which make the columns of a channel | `evolution-matrix`, `evolution-channel`, and the exponential methods |
 
-[The benchmark](../benchmarks/README.md#before-and-after-050) has the gain: 1.8 to 2.6 times as fast with four threads for the first three, and less for
+[The benchmark](benchmarks.md#threads) has the gain: 1.8 to 2.6 times as fast with four threads for the first three, and less for
 channels, whose elimination stays on one thread.
 
 Of loops within each other only the outermost runs on threads, and one that is too short stays where it is. Evolution by Runge-Kutta steps and a
@@ -40,7 +40,7 @@ see what `let` has bound to a special variable in the caller, so close over the 
 
 ## Which Lisps have threads
 
-The threads are those of [lparallel](https://lparallel.org/), from Quicklisp. It loads on SBCL, Clozure CL, ECL, ABCL and Clasp. On CLISP
+The threads are those of [lparallel](https://lparallel.org/), which Quicklisp loads with the system. It loads on SBCL, Clozure CL, ECL, ABCL and Clasp. On CLISP
 and CMUCL it doesn't, and `with-workers` signals a `no-threads`, a warning, and does everything on one thread. With the sources of bordeaux-threads
 of December 2026 lparallel loads on CMUCL 21f, but its workers stop with an error, and CMUCL would run them all on one processor anyway.
 

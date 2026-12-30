@@ -57,24 +57,35 @@ An atom with two levels decays at the rate 1/100 while a pulse of light turns it
 ```
 
 The list `*exact*` goes into open-blackfire's `make-quantum-operation` as it is. The
-[documentation](docs/README.md) has more examples, and a [reference](docs/reference.md) of every symbol.
+[documentation](docs/index.md) has more examples, and a [reference](docs/reference.md) of every symbol.
 
 ## Installing
 
-CL-OQS needs [CL-ISAAC](https://github.com/thephoeron/cl-isaac) 2.0.0 or later, and nothing else. It isn't in Quicklisp
-yet, so clone it into `~/quicklisp/local-projects/` and load it:
+CL-OQS is in [Ultralisp](https://ultralisp.org/), which follows this repository, and not in Quicklisp's own dist yet. Add Ultralisp to
+[Quicklisp](https://www.quicklisp.org/beta/), once:
 
-```sh
-git clone https://github.com/thephoeron/cl-oqs.git ~/quicklisp/local-projects/cl-oqs
+```text
+(ql-dist:install-dist "http://dist.ultralisp.org/" :prompt nil)
 ```
+
+In a new session, load the library:
 
 ```text
 (ql:quickload "cl-oqs")
 ```
 
+Quicklisp then takes any other library that Ultralisp has from there too. If you would rather not, clone this repository into
+`~/quicklisp/local-projects/` instead, and the same `ql:quickload` loads your copy:
+
+```sh
+git clone https://github.com/thephoeron/cl-oqs.git ~/quicklisp/local-projects/cl-oqs
+```
+
+The library needs [CL-ISAAC](https://github.com/thephoeron/cl-isaac) 2.0.0 or later, which Quicklisp loads with it, and nothing else.
+
 The package `cl-oqs` exports everything. `(asdf:test-system "cl-oqs")` runs the tests, which need
-[cl-falsify](https://github.com/thephoeron/cl-falsify) from the Quicklisp dist of 2026-12-26 or later. The optional system
-`cl-oqs/parallel` needs [lparallel](https://lparallel.org/), from Quicklisp too, and has tests of its own.
+[cl-falsify](https://github.com/thephoeron/cl-falsify), from Ultralisp or from the Quicklisp dist of 2026-12-26 or later. The optional system
+`cl-oqs/parallel` needs [lparallel](https://lparallel.org/), which is in both dists too, and has tests of its own.
 
 ## Stable surface
 
@@ -106,15 +117,15 @@ CI runs the first seven. LispWorks isn't in CI: Colin ran both suites there on 2
 version 0.9.0, and 1.0.0 has the same code and the same tests.
 
 Every result is checked against a closed form, exact arithmetic or a second way to the same number, and against
-[three other libraries](benchmarks/README.md): QuTiP, QuantumOptics.jl and QuantumToolbox.jl. Each test has been shown able to
+[three other libraries](docs/benchmarks.md): QuTiP, QuantumOptics.jl and QuantumToolbox.jl. Each test has been shown able to
 fail, by [breaking the library on purpose](tests/tools/deliberate-breaks.lisp). [How to run the tests](tests/README.md) has the one command
 for LispWorks too.
 
 ## Documents
 
-- [docs/](docs/README.md): the documentation.
+- [docs/](docs/index.md): the documentation.
 - [tests/](tests/README.md): what is tested, how to run it, and the tools.
-- [benchmarks/](benchmarks/README.md): the problems, times, and how to repeat the comparison.
+- [benchmarks/](benchmarks/README.md): the problems, and how to repeat the comparison. The results and times are [in the manual](docs/benchmarks.md).
 - [CHANGELOG.md](CHANGELOG.md): what changed in each release.
 - [ROADMAP.md](ROADMAP.md) and [BUILD-PLAN.md](BUILD-PLAN.md): every release up to 1.0.0, and the work in it.
 - [PITCH.md](PITCH.md) and [SURVEY.md](SURVEY.md): the first design, and the prior art.

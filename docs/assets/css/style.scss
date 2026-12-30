@@ -1,0 +1,9 @@
+---
+---
+
+@import "jekyll-theme-minimal";
+
+// The reference has its docstrings in blocks of plain text, whose lines are longer than the column.
+.language-text pre {
+  white-space: pre-wrap;
+}

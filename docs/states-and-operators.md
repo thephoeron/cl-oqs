@@ -12,13 +12,11 @@ arrays, so you can also write them by hand.
 
 The order of the classes, with a line from each class up to the one that it is a kind of:
 
-```mermaid
-graph BT
-  levels --> hilbert-space
-  spin --> hilbert-space
-  product-space --> hilbert-space
-  oscillator --> levels
-```
+<!-- diagrams.lisp: spaces -->
+
+![Hasse diagram of classes, the more general ones higher: levels, spin and product-space are kinds of hilbert-space; oscillator is a kind of levels](assets/images/hasse/spaces.svg)
+
+<!-- end of spaces -->
 
 ```lisp
 (make-spin 1)                         ; => #<SPIN of dimension 3>

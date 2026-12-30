@@ -10,29 +10,13 @@ exported, and the [reference](reference.md#the-conditions) lists them.
 ;; => (BASIS-VECTOR 2)
 ```
 
-The order of the classes, with a line from each class up to the one that it is a kind of:
+The order of the classes, with a line from each class up to the one that it is a kind of. The classes `error` and `warning`, in gray, are Common Lisp's own:
 
-```mermaid
-graph BT
-  oqs-error --> oqs-condition
-  oqs-error --> error
-  argument-error --> oqs-error
-  dimension-mismatch --> oqs-error
-  not-hermitian --> oqs-error
-  negative-rate --> oqs-error
-  not-traceless --> oqs-error
-  not-positive --> oqs-error
-  unsupported-generator --> oqs-error
-  step-limit-reached --> oqs-error
-  several-steady-states --> oqs-error
-  no-steady-state --> oqs-error
-  leaked-weight --> oqs-error
-  no-such-source --> oqs-error
-  not-converged --> oqs-error
-  oqs-warning --> oqs-condition
-  oqs-warning --> warning
-  no-threads --> oqs-warning
-```
+<!-- diagrams.lisp: conditions -->
+
+![Hasse diagram of classes, the more general ones higher: oqs-error is a kind of error; oqs-error and oqs-warning are kinds of oqs-condition; oqs-warning is a kind of warning; argument-error, dimension-mismatch, not-hermitian, negative-rate, not-traceless, not-positive, unsupported-generator, step-limit-reached, several-steady-states, no-steady-state, leaked-weight, no-such-source and not-converged are kinds of oqs-error; no-threads is a kind of oqs-warning](assets/images/hasse/conditions.svg)
+
+<!-- end of conditions -->
 
 | Condition | What to do about it |
 | --- | --- |

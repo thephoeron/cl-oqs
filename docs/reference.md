@@ -1,9 +1,9 @@
 # Reference
 
 Every symbol that the package `cl-oqs` exports, with its documentation in the code. This page is made
-by [reference.lisp](../tests/tools/reference.lisp) and not written by hand. In the texts, words in
+by [reference.lisp](https://github.com/thephoeron/cl-oqs/blob/main/tests/tools/reference.lisp) and not written by hand. In the texts, words in
 capitals are arguments or symbols, `V*` is the adjoint of V, and `(x)` the tensor product. The
-[other pages](README.md) explain how the parts work together, with examples.
+[other pages](index.md) explain how the parts work together, with examples.
 
 ## The conditions
 

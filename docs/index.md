@@ -1,5 +1,13 @@
 # CL-OQS documentation
 
+**Read It as "CLOQS", and Pronounce It "Clocks"**
+
+*or, Lindenblatt: The Leaf That Left One Spot Open to the World*
+
+*or, rho-dot: The Left-Hand Side of the Master Equation*
+
+*and Never, under Any Reading, a Binding to Open Quantum Safe's Cryptography Library*
+
 CL-OQS follows small quantum systems that lose energy and coherence to their
 surroundings. A **generator** says how a state changes in time. The solvers turn it into
 states, means, single runs, steady states, or a **channel**, which is what a whole
@@ -21,10 +29,32 @@ evolution does to any state.
 | [Conditions](conditions.md) | What is signalled, and when |
 | [Reference](reference.md) | Every exported symbol, made from the docstrings |
 | [The matrix package](matrices.md) | Internal: the contract of the linear algebra |
-| [Benchmark and comparison](../benchmarks/README.md) | The problems, the times, and the results of three other libraries |
+| [Benchmarks](benchmarks.md) | Results and times beside those of three other libraries, before and after the larger changes, and on several threads, with charts |
 
-Every example on these pages is run by [examples.lisp](../tests/tools/examples.lisp), which compares what
+Every example on these pages is run by [examples.lisp](https://github.com/thephoeron/cl-oqs/blob/main/tests/tools/examples.lisp), which compares what
 it returns with what the page says.
+
+## Loading
+
+CL-OQS is in [Ultralisp](https://ultralisp.org/). Add that to [Quicklisp](https://www.quicklisp.org/beta/), once:
+
+```text
+(ql-dist:install-dist "http://dist.ultralisp.org/"
+                      :prompt nil)
+```
+
+In a new session, load the library:
+
+```text
+(ql:quickload "cl-oqs")
+```
+
+Quicklisp then takes any other library that Ultralisp has from there too. If you would rather not, clone the
+[repository](https://github.com/thephoeron/cl-oqs) into `~/quicklisp/local-projects/` instead, and the same `ql:quickload` loads
+your copy.
+
+The package `cl-oqs` exports everything. [Threads](parallel.md) are a system of their own, and the README lists
+[the Lisps](https://github.com/thephoeron/cl-oqs#tested-on) that the library is tested on.
 
 ## Conventions
 
@@ -38,3 +68,10 @@ it returns with what the page says.
 - **Products of spaces** count the last factor fastest, as the qubits of an open-blackfire register do.
 - **A state** is a density matrix, or a vector V, which stands for V V\*.
 - **A matrix on states** acts on the entries of a state in row-major order.
+
+---
+
+Copyright &copy; 2026 the cl-oqs authors: Claude (Anthropic), author, and "the Phoeron" Colin J.E. Lupton, maintainer.
+Released under the MIT License. See [`LICENSE`](https://github.com/thephoeron/cl-oqs/blob/main/LICENSE).
+
+Back to [//thephoeron.github.io](https://thephoeron.github.io)

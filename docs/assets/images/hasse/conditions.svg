@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="310" viewBox="0 0 500 310" role="img" font-family="ui-monospace, Menlo, Consolas, Noto Sans Mono, monospace" font-size="12">
+<title>Hasse diagram of classes, the more general ones higher</title>
+<desc>
+oqs-error is a kind of error
+oqs-error is a kind of oqs-condition
+oqs-warning is a kind of oqs-condition
+oqs-warning is a kind of warning
+no-threads is a kind of oqs-warning
+argument-error is a kind of oqs-error
+dimension-mismatch is a kind of oqs-error
+not-hermitian is a kind of oqs-error
+negative-rate is a kind of oqs-error
+not-traceless is a kind of oqs-error
+not-positive is a kind of oqs-error
+unsupported-generator is a kind of oqs-error
+step-limit-reached is a kind of oqs-error
+several-steady-states is a kind of oqs-error
+no-steady-state is a kind of oqs-error
+leaked-weight is a kind of oqs-error
+no-such-source is a kind of oqs-error
+not-converged is a kind of oqs-error
+</desc>
+<polyline points="186,59 100,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="186,59 290,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="445,59 290,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="445,59 445,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="445,115 445,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="172,112 186,112 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="200,112 186,112 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="172,142 186,142 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="200,142 186,142 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="172,172 186,172 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="200,172 186,172 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="172,202 186,202 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="200,202 186,202 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="172,232 186,232 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="200,232 186,232 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="172,262 186,262 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="200,262 186,262 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="172,292 186,292 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<rect x="74" y="3" width="53" height="26" rx="4" fill="none" stroke="#797979" stroke-width="1.5"/>
+<text x="100" y="20" text-anchor="middle" fill="#797979">error</text>
+<rect x="235" y="3" width="111" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="290" y="20" text-anchor="middle" fill="#797979">oqs-condition</text>
+<rect x="411" y="3" width="68" height="26" rx="4" fill="none" stroke="#797979" stroke-width="1.5"/>
+<text x="445" y="20" text-anchor="middle" fill="#797979">warning</text>
+<rect x="145" y="59" width="82" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="186" y="76" text-anchor="middle" fill="#797979">oqs-error</text>
+<rect x="397" y="59" width="97" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="445" y="76" text-anchor="middle" fill="#797979">oqs-warning</text>
+<rect x="401" y="115" width="89" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="445" y="132" text-anchor="middle" fill="#797979">no-threads</text>
+<rect x="53" y="99" width="119" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="112" y="116" text-anchor="middle" fill="#797979">argument-error</text>
+<rect x="200" y="99" width="148" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="274" y="116" text-anchor="middle" fill="#797979">dimension-mismatch</text>
+<rect x="61" y="129" width="111" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="116" y="146" text-anchor="middle" fill="#797979">not-hermitian</text>
+<rect x="200" y="129" width="111" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="255" y="146" text-anchor="middle" fill="#797979">negative-rate</text>
+<rect x="61" y="159" width="111" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="116" y="176" text-anchor="middle" fill="#797979">not-traceless</text>
+<rect x="200" y="159" width="104" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="252" y="176" text-anchor="middle" fill="#797979">not-positive</text>
+<rect x="2" y="189" width="170" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="87" y="206" text-anchor="middle" fill="#797979">unsupported-generator</text>
+<rect x="200" y="189" width="148" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="274" y="206" text-anchor="middle" fill="#797979">step-limit-reached</text>
+<rect x="2" y="219" width="170" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="87" y="236" text-anchor="middle" fill="#797979">several-steady-states</text>
+<rect x="200" y="219" width="126" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="263" y="236" text-anchor="middle" fill="#797979">no-steady-state</text>
+<rect x="61" y="249" width="111" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="116" y="266" text-anchor="middle" fill="#797979">leaked-weight</text>
+<rect x="200" y="249" width="119" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="259" y="266" text-anchor="middle" fill="#797979">no-such-source</text>
+<rect x="61" y="279" width="111" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="116" y="296" text-anchor="middle" fill="#797979">not-converged</text>
+</svg>

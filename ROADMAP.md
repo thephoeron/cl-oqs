@@ -655,7 +655,7 @@ not in the gate either: 1.0.0 is complete with the linear algebra written here.
 *How it was met,* on 2026-12-30:
 
 1. The review of M19 read everything up to 0.8.0, and a second one the code and the tests of 0.9.0. Every fault that they found
-   is fixed. One thing that isn't a fault stays open: [some runs of trajectories](benchmarks/README.md#before-and-after-090) took 8 to 12 percent
+   is fixed. One thing that isn't a fault stays open: [some runs of trajectories](docs/benchmarks.md#before-and-after-090) took 8 to 12 percent
    longer in 0.9.0 than in 0.8.0, with the same code.
 2. LispWorks needed no fix, so the interface is that of 0.9.0.
 3. A [tool](tests/tools/reference.lisp) checks that each of the 167 symbols is documented. A search of the tests finds each
@@ -665,7 +665,7 @@ not in the gate either: 1.0.0 is complete with the linear algebra written here.
 4. 261 deliberate breaks are all noticed, and each of the 197 tests failed for at least one.
 5. The [README](README.md#tested-on) lists the result on each Lisp. EigenLisp's ME hasn't come. The run on LispWorks was one of 0.9.0 and not of
    1.0.0 itself. It counts because the code and the tests are the same, and only the version number differs. The
-   [comparison](benchmarks/README.md#results-of-100) was run on this version, against the results of the other three that were kept from
+   [comparison](docs/benchmarks.md#results-of-100) was run on this version, against the results of the other three that were kept from
    the versions named there.
 6. The optional tests pass with open-blackfire at c6dc835, hyperlattices at c5cd73b and cl-photonic at 43acae6.
 

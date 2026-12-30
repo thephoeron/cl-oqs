@@ -43,14 +43,11 @@ The second value is the cost, here 1 less the average fidelity. It doesn't come 
 
 The order of the classes of goals and of pulses, with a line from each class up to the one that it is a kind of:
 
-```mermaid
-graph BT
-  state-goal --> control-goal
-  gate-goal --> control-goal
-  channel-goal --> control-goal
-  sliced-pulse --> pulse
-  function-pulse --> pulse
-```
+<!-- diagrams.lisp: control -->
+
+![Hasse diagram of classes, the more general ones higher: state-goal, gate-goal and channel-goal are kinds of control-goal; sliced-pulse and function-pulse are kinds of pulse](assets/images/hasse/control.svg)
+
+<!-- end of control -->
 
 `:leakage-penalty` of `make-control-problem` adds the part of the time that the system spends off the levels, times that weight, to the
 cost in a search. The reported cost is always without it.

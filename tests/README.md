@@ -7,8 +7,8 @@ against a closed form, exact arithmetic, plain code by the definition or a secon
 | --- | --- | --- |
 | `cl-oqs/tests` | The library | [cl-falsify](https://github.com/thephoeron/cl-falsify) |
 | `cl-oqs/parallel-tests` | The same results with 1, 2, 4 and 7 threads | [lparallel](https://lparallel.org/) too |
-| `cl-oqs/blackfire-tests` | Exact channels in open-blackfire, exact states in hyperlattices | Those libraries, as local projects |
-| `cl-oqs/photonic-tests` | Sources in cl-photonic | That library, as a local project |
+| `cl-oqs/blackfire-tests` | Exact channels in open-blackfire, exact states in hyperlattices | Those libraries, from Ultralisp or as local projects |
+| `cl-oqs/photonic-tests` | Sources in cl-photonic | That library, from Ultralisp or as a local project |
 
 CI runs the first two. The last two are run by hand, against the versions that are current at each release.
 
@@ -35,6 +35,7 @@ Each file says in its first lines how to run it, on SBCL from the root of the re
 | [coverage.lisp](tools/coverage.lisp) | Says which branches of the code the tests reach |
 | [examples.lisp](tools/examples.lisp) | Runs every example of the documentation and compares it with what the page says |
 | [reference.lisp](tools/reference.lisp) | Makes the reference from the docstrings, and checks that every exported symbol has one |
+| [diagrams.lisp](tools/diagrams.lisp) | Draws the diagrams of the classes in the guides, from the classes themselves |
 | [strings.lisp](tools/strings.lisp) | Finds strings that couldn't hold every character on LispWorks |
 | [lispworks.lisp](tools/lispworks.lisp) | The run on LispWorks |
 

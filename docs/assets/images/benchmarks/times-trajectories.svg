@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="160" viewBox="0 0 500 160" role="img" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="12">
+<title>Times of 100 runs, by problem and size, in four libraries</title>
+<circle cx="6" cy="10" r="5" fill="#0578e7"/>
+<text x="17" y="14" text-anchor="start" fill="#797979">CL-OQS</text>
+<polygon points="85,5 90,14 80,14" fill="none" stroke="#cd5400" stroke-width="2"/>
+<text x="96" y="14" text-anchor="start" fill="#797979">QuTiP</text>
+<polygon points="149,6 157,6 157,14 149,14" fill="none" stroke="#e11f97" stroke-width="2"/>
+<text x="164" y="14" text-anchor="start" fill="#797979">QuantumOptics.jl</text>
+<polygon points="286,4 292,10 286,16 280,10" fill="none" stroke="#038d25" stroke-width="2"/>
+<text x="297" y="14" text-anchor="start" fill="#797979">QuantumToolbox.jl</text>
+<line x1="200" y1="26" x2="200" y2="118" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<text x="200" y="134" text-anchor="middle" fill="#797979">10 ms</text>
+<line x1="340" y1="26" x2="340" y2="118" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<text x="340" y="134" text-anchor="middle" fill="#797979">0.1 s</text>
+<line x1="480" y1="26" x2="480" y2="118" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<text x="480" y="134" text-anchor="middle" fill="#797979">1 s</text>
+<text x="490" y="152" text-anchor="end" fill="#797979">Time, each line ten times the one before; less is better</text>
+<text x="0" y="45" text-anchor="start" fill="#797979">oscillator-trajectories</text>
+<text x="186" y="45" text-anchor="end" fill="#797979">20</text>
+<line x1="334" y1="41" x2="456" y2="41" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="334,35 340,41 334,47 328,41" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="394,37 402,37 402,45 394,45" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="456,36 461,45 451,45" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="407" cy="41" r="5" fill="#0578e7"/>
+<text x="186" y="64" text-anchor="end" fill="#797979">50</text>
+<line x1="356" y1="60" x2="467" y2="60" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="356,54 362,60 356,66 350,60" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="375,56 383,56 383,64 375,64" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="467,55 472,64 462,64" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="438" cy="60" r="5" fill="#0578e7"/>
+<text x="0" y="89" text-anchor="start" fill="#797979">homodyne-trajectories</text>
+<text x="186" y="89" text-anchor="end" fill="#797979">6</text>
+<line x1="242" y1="85" x2="360" y2="85" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="351,79 357,85 351,91 345,85" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="238,81 246,81 246,89 238,89" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="360,80 365,89 355,89" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="332" cy="85" r="5" fill="#0578e7"/>
+<text x="186" y="108" text-anchor="end" fill="#797979">12</text>
+<line x1="301" y1="104" x2="400" y2="104" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="388,98 394,104 388,110 382,104" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="297,100 305,100 305,108 297,108" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="400,99 405,108 395,108" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="400" cy="104" r="5" fill="#0578e7"/>
+</svg>
