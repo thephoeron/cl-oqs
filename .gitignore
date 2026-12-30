@@ -1,0 +1,3 @@
+/coverage/
+*.fasl
+/lispworks-report.txt

@@ -6,9 +6,10 @@ must be true before it counts as done. [PITCH.md](PITCH.md) is the approved
 pitch, and stays as it was approved. [BUILD-PLAN.md](BUILD-PLAN.md) breaks the
 same releases into milestones, features and tasks.
 
-**Status: a plan. No code exists yet.** Nothing here is a promise of a date.
-Each milestone still starts with a draft pull request and a short plan of its
-own, and no code is written before Colin approves that plan.
+**Status: built, up to 1.0.0.** Colin approved the whole plan on 2026-12-27, and it was built in
+one pass on one pull request, whose text holds the choices made on the way and the
+commit of each release. The [changelog](CHANGELOG.md) says what each one has. What is left is
+[the move to EigenLisp's linear algebra](#linear-algebra-now-and-later), which waits for its libraries.
 
 - [The releases](#the-releases)
 - [What this page corrects](#what-this-page-corrects)
@@ -35,7 +36,8 @@ own, and no code is written before Colin approves that plan.
 | **0.6.0** | Continuously measured systems and their records | M15, M16 | 0.2.0 |
 | **0.7.0** | Baths in weak coupling, by Bloch–Redfield equations | M17 | 0.1.0 |
 | **0.8.0** | One consistent interface, and no new feature | M18 | all of the above |
-| **1.0.0** | The full code review, LispWorks, and a frozen interface | M19 | 0.8.0 |
+| **0.9.0** | A sparse solver for steady states and spectra | M20, M21 | 0.8.0 |
+| **1.0.0** | The full code review, LispWorks, and a frozen interface | M19 | 0.9.0 |
 
 What waits for what is a partial order. This is its Hasse diagram, with later
 releases higher up:
@@ -53,7 +55,8 @@ graph BT
   r5 --> r8["0.8.0 interface"]
   r6 --> r8
   r7 --> r8
-  r8 --> r10["1.0.0 review and freeze"]
+  r8 --> r9["0.9.0 sparse solver"]
+  r9 --> r10["1.0.0 review and freeze"]
 ```
 
 Two releases can change places, with their numbers, when no upward path leads from
@@ -151,8 +154,11 @@ trial showed this, on the same pulse:
 
 A kink or a jump in a rate spoils the order of every method, unless a step ends
 there. Without the check the channels of this trial were still completely positive as
-a whole, but nothing guarantees that. M3's own plan will weigh another way: keep
-order 4, test the finished channel, and use the midpoint only when that fails.
+a whole, but nothing guarantees that.
+
+*What was built* keeps order 4 there. When a combined rate is negative, the library
+tests the Choi matrix of that step's channel, and takes the midpoint only when it has
+a negative eigenvalue. So every channel is still completely positive.
 
 The first trial also had a case in which the rates and the detuning swung together
 with a period of 1.3 ns. Up to 16 steps, longer than that period or close to it, no
@@ -161,7 +167,7 @@ two exponentials, 0.02 for three and 0.05 for Dormand–Prince.
 
 ## Decisions
 
-Colin settled all of these on 2026-12-27, and none is left open. D1 was open in the first
+Colin settled all of these on 2026-12-27, but for D15 of 2026-12-29, and none is left open. D1 was open in the first
 build plan, and the others came up in this one.
 
 | | Decision | First needed in |
@@ -180,6 +186,7 @@ build plan, and the others came up in this one.
 | **D12** | A first profile in 0.1.0, serial speed in 0.5.0 before threads, and the benchmark at every release | M6, M13 |
 | **D13** | Every release is compared with QuTiP, QuantumOptics.jl and QuantumToolbox.jl | M6 |
 | **D14** | Threads use lparallel wherever it loads | M14 |
+| **D15** | A sparse solver comes before 1.0.0, chosen by the library, and `steady-state` returns rates in place of pivots | M20 |
 
 **D1, leakage.** open-blackfire's operations act on qubits, so the third level of
 a transmon has to go somewhere. With P the projection on the qubit, each Kraus
@@ -204,7 +211,7 @@ caller says `:lost` or names the level.
 **D2, room in the class of generators.** Trajectories, channels and `exact-channel`
 need the Lindblad form. Evolution, steady states and correlations need only a
 linear map that acts on states, and a Bloch–Redfield generator (0.7.0) is such a
-map and nothing more. *So* there is a class `generator` that says how it acts, and under
+map and nothing more. *So* there is a class `evolution-generator` that says how it acts, and under
 it `lindblad-generator`, with a Hamiltonian and jumps. What needs the Lindblad form
 specialises on the subclass. This costs one class now. Added after 0.1.0, it would
 change the class hierarchy.
@@ -231,7 +238,8 @@ done right, and a fault there is cheap to mend before 1.0.0 and dear after it.
 **D9, LispWorks.** CI has no LispWorks, so a run there is Colin's to make, with one command.
 It comes at the end, in M19, together with every fix that LispWorks needs. No earlier release
 stops for it, and each says that it is untested there. The cost is that faults on LispWorks
-show late and all at once. One that changes the interface leads to a 0.9.0 before 1.0.0.
+show late and all at once. One that changes the interface leads to another 0.x release before 1.0.0.
+Colin ran it on 2026-12-30 with 0.9.0, and every test passed.
 
 **D10, where control lives.** This page first gave control a system of its own, only to
 keep cl-grnm out of the core. That reason is gone, so it is a package, `cl-oqs/control`,
@@ -262,6 +270,17 @@ out of this repository, and so does C. Colin alone decides whether an exception 
 **D14, lparallel.** It is preferred over any other way to use threads. Where it doesn't load, the same
 code runs on one thread.
 
+**D15, the sparse solver.** Steady states were the slowest part beside the other libraries, up to 26 times for the direct solver and
+more for the iteration. A trial outside the repository found the same states 5 to 34 times as fast. It has four parts:
+
+- *Before 1.0.0.* The second and third values of `steady-state` in floats are pivots of the old elimination. A sparse solver has none that
+  mean the same, and 1.0.0 freezes what a function returns. So 0.9.0 comes first.
+- *Rates in place of pivots.* The values become about the slowest rate that was kept, and the largest that counted as 0.
+- *The library picks the way.* Generators in Lindblad form go the sparse way in floats. Rationals and all other generators keep the elimination.
+  No argument is added.
+- *The iteration too.* `steady-state-by-iteration` gets incomplete factors when they fit into the memory that it promises, and keeps its old way
+  for systems whose factors fill up, such as chains of spins.
+
 ## How results are checked
 
 No formula is taken on trust. Each new result is checked against at least one of
@@ -280,7 +299,7 @@ The results of other libraries come on top of these and replace none of them.
 The tests use cl-falsify, with recorded seeds. Every exported symbol is tested,
 branch coverage is measured on SBCL, and each test is shown able to fail by a
 deliberate break. CI runs on SBCL, CCL, ECL, ABCL, Clasp, CLISP and CMUCL; SBCL
-has to pass, and every result is listed. LispWorks is listed as untested until M19 (D9).
+has to pass, and every result is listed. LispWorks was listed as untested until M19 (D9).
 Tests read CR LF and LF alike.
 
 Each release also states what it does *not* guarantee, next to what it does.
@@ -316,7 +335,8 @@ table comes from reading the three libraries' sources on 2026-12-27.
 | 0.5.0 | All three: the same results as before, on one thread and on several | |
 | 0.6.0 | All three: means over diffusive runs. QuTiP: one run from a given record | |
 | 0.7.0 | All three: Bloch–Redfield equations | |
-| 0.8.0, 1.0.0 | Everything above, again | |
+| 0.9.0 | All three: steady states of a driven oscillator with 100 levels and of a chain of spins | How many steady states there are: the elimination, and exact arithmetic |
+| 0.8.0, 0.9.0, 1.0.0 | Everything above, again | |
 
 **Results.** Each library runs at a tight tolerance, and the results must agree within the tolerances
 stated. Means over trajectories must agree within a bound on their sampling error, since no two libraries draw
@@ -391,8 +411,7 @@ release.
 - decay, dephasing, the driven atom and the damped driven cavity agree with their
   exact solutions within the tolerance asked for;
 - a channel of a smooth pulse has no negative Choi eigenvalue beyond rounding, and
-  the error falls with order 4 when no step needs the midpoint exponential, and
-  with order 3 when some do;
+  the error falls with order 4, also where a rate vanishes;
 - exact channels add up to exactly 1, or to the stated weight under D1, stay within
   their reported bound, and run in open-blackfire unchanged;
 - one trajectory repeated alone is the same, and the sums over trajectories are
@@ -506,7 +525,7 @@ spectrum and the slices of a pulse. The core starts no thread.
 of cl-photonic 0.6.0, where the core hands out numbered tasks and lparallel only runs them.
 
 *Where lparallel loads.* cl-photonic's tests pass with it on SBCL, CCL, ECL, ABCL and Clasp, in CI,
-and on LispWorks by hand. This library's own run on LispWorks waits for M19. CLISP and
+and on LispWorks by hand. So do this library's, whose run on LispWorks came in M19. CLISP and
 CMUCL run the same code on one thread, with a warning:
 
 - *CLISP,* as CI installs it, is built without threads.
@@ -581,7 +600,30 @@ what nobody needs. It also checks that no exported name shows how a matrix is st
 *Risk.* This is the release that breaks code. Each change gets a line in the changelog with
 the old name and the new one.
 
-*Done when* Colin has approved the list of every exported symbol.
+*Done when* Colin has approved the list of every exported symbol. That was on 2026-12-30, for the
+167 symbols that 0.9.0 exports.
+
+### 0.9.0, a sparse solver
+
+*Adds* no exported name. `steady-state`, `emission-spectrum` and `steady-state-by-iteration` get faster by factors that keep the zeros of
+a generator's matrix. `steady-state` still tells whether there is more than one steady state, and counts them.
+
+*Depends on.* The generators in Lindblad form of M2, since the solver relies on what holds for them: states stay Hermitian, the trace
+is kept, and the evolution never grows.
+
+*Milestones.* M20 the sparse factors, for steady states and spectra; M21 the iteration, the benchmark and the release.
+
+*Checked by.* The states and the number of steady states of the elimination, on drawn systems and on some that are hard on purpose. Exact
+steady states. The other three libraries.
+
+*Target.* At least 10 times as fast on SBCL for `jaynes-cummings-steady` 10, `oscillator-steady` 20 and `jaynes-cummings-iterated` 50, and no problem of the
+benchmark more than 6 percent slower than in 0.8.0.
+
+*Point to stop.* After M20: when it is less than 5 times as fast there, or counts steady states differently from the elimination away from the
+edge of the tolerance, 0.8.0's solver stays.
+
+*Risks.* The factors fill up when a system has many parts that all touch, as in a chain of spins. In floats no method can tell a very slow
+relaxation from none, so a tolerance decides, as before.
 
 ### 1.0.0, review and freeze
 
@@ -596,8 +638,8 @@ A fix inside the code goes in under the same interface, and all of CI runs again
 *The gate.* All of these have to hold:
 
 1. The review is done, and each fault it found is fixed or listed.
-2. The interface of 0.8.0 came through the review and the fixes for LispWorks without a breaking
-   change. If it didn't, there is a 0.9.0 first, and this point starts again.
+2. The interface of 0.9.0, whose exported symbols are settled, came through the review and the fixes for
+   LispWorks without a breaking change. If it didn't, there is a 0.10.0 first, and this point starts again.
 3. Every exported symbol is documented and tested, and each branch that no test reaches is
    listed with its reason.
 4. Every guarantee in the documentation has a test that has been shown able to fail.
@@ -609,6 +651,23 @@ A fix inside the code goes in under the same interface, and all of CI runs again
 
 Nothing in the gate waits for anyone outside Colin's own projects. EigenLisp's libraries are
 not in the gate either: 1.0.0 is complete with the linear algebra written here.
+
+*How it was met,* on 2026-12-30:
+
+1. The review of M19 read everything up to 0.8.0, and a second one the code and the tests of 0.9.0. Every fault that they found
+   is fixed. One thing that isn't a fault stays open: [some runs of trajectories](benchmarks/README.md#before-and-after-090) took 8 to 12 percent
+   longer in 0.9.0 than in 0.8.0, with the same code.
+2. LispWorks needed no fix, so the interface is that of 0.9.0.
+3. A [tool](tests/tools/reference.lisp) checks that each of the 167 symbols is documented. A search of the tests finds each
+   of them used, but for nine names of classes. The test of the class diagrams reaches five of those. No test uses the names `control-problem`,
+   `detector`, `measured-run` and `measurement-record`, only what makes and reads their objects. A check by hand found that these are of the class
+   that the name says. The two branches are [listed](tests/README.md#branches-that-no-test-reaches).
+4. 261 deliberate breaks are all noticed, and each of the 197 tests failed for at least one.
+5. The [README](README.md#tested-on) lists the result on each Lisp. EigenLisp's ME hasn't come. The run on LispWorks was one of 0.9.0 and not of
+   1.0.0 itself. It counts because the code and the tests are the same, and only the version number differs. The
+   [comparison](benchmarks/README.md#results-of-100) was run on this version, against the results of the other three that were kept from
+   the versions named there.
+6. The optional tests pass with open-blackfire at c6dc835, hyperlattices at c5cd73b and cl-photonic at 43acae6.
 
 ## Linear algebra, now and later
 
@@ -658,9 +717,9 @@ Colin's plan, which it doesn't spell out.
 After 1.0.0, a change to any of these needs 2.0.0:
 
 - the exported names of `cl-oqs` and `cl-oqs/control`, with their arguments, their values
-  and the conditions they signal;
+  and the conditions they signal, and the three of the optional `cl-oqs/parallel`;
 - the generic functions that a new kind of generator has to implement, and the relation of
-  `generator` to `lindblad-generator`;
+  `evolution-generator` to `lindblad-generator`;
 - the conventions: ħ = 1, rates apart from operators, the order of factors in a tensor
   product, and the order in which the matrix of a channel lists a state's entries;
 - the form of an exact channel, a list of `(weight . matrix)` whose sum is exactly 1, or the
@@ -707,6 +766,8 @@ drive can be run like any other.
 | The plan had no place for profiling and optimisation | implied by Colin's question | **Verified.** It had measurements only: in M3, M6, M11 to M13 as then numbered, and ME. |
 | lparallel can be used here | Colin's condition on his choice | **Verified for five of the seven Lisps in CI,** by cl-photonic's tests. Not for CLISP or CMUCL. |
 | QuTiP and the Julia libraries can check every release | implied by Colin's request | **Disputed in part.** None of the three has exact mode or exact channels, and only QuTiP has channels in Choi form or pulse shaping. |
+| Steady states are slow because they work on full matrices | Claude's | **Disputed in part.** For the elimination that is 95 percent of the time. For the iteration it is 31 percent on the atom in a cavity with 100 levels, and most of the rest comes from taking 102 steps where 4 are enough. |
+| A sparse solver can't tell whether a steady state is the only one | a question before D15 | **Disputed.** In the trial it counted as many as the elimination for 281 of 281 drawn systems. |
 | The later releases are independent enough to reorder | Claude's | **Partly verified.** It follows from what each milestone uses in this plan. No code exists to confirm it. |
 
 Assumptions, for Colin to correct:
@@ -763,6 +824,7 @@ changed: arXiv now names a journal for the paper on large open systems by A. San
 | The overlap of a dephasing emitter | R. C. Schofield and others, *Photon indistinguishability measurements under pulsed and continuous excitation* | [arXiv:2107.09434](https://arxiv.org/abs/2107.09434), Phys. Rev. Research 4, 013037 (2022). Equations S4 to S9 read; match not determined |
 | Leakage | C. J. Wood and J. M. Gambetta, *Quantification and characterization of leakage errors* | [arXiv:1704.03081v1](https://arxiv.org/abs/1704.03081v1), Phys. Rev. A 97, 032306 (2018). One version, posted before publication, so changes in review wouldn't show. Abstract and passages read |
 | Iterative steady states | P. D. Nation, *Steady-state solution methods for open quantum optical systems* | [arXiv:1504.06768v1](https://arxiv.org/abs/1504.06768v1). No journal named on arXiv. Abstract read |
+| Sparse factors | J. R. Gilbert and T. Peierls, *Sparse partial pivoting in time proportional to arithmetic operations*; P. R. Amestoy, T. A. Davis and I. S. Duff, *An approximate minimum degree ordering algorithm*; Y. Saad, *ILUT: a dual threshold incomplete LU factorization* | No preprint. SIAM J. Sci. Stat. Comput. 9, 862 (1988); SIAM J. Matrix Anal. Appl. 17, 886 (1996); Numer. Linear Algebra Appl. 1, 387 (1994). The journal details were checked on 2026-12-28; the papers weren't read again |
 | Diffusive trajectories with imperfect detectors | P. Rouchon and J. F. Ralph, *Efficient quantum filtering for quantum feedback control* | [arXiv:1410.5345v2](https://arxiv.org/abs/1410.5345v2), Phys. Rev. A 91, 012118 (2015). Passages read; match not determined |
 | Bloch–Redfield equations and positivity | R. Hartmann and W. T. Strunz, *Accuracy assessment of perturbative master equations* | [arXiv:1906.02583v3](https://arxiv.org/abs/1906.02583v3), Phys. Rev. A 101, 012103 (2020). Abstract read; match not determined |
 | Steppers in Kraus form | Y. Cao and J. Lu, as in the pitch | Table of methods read as well |

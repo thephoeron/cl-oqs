@@ -9,11 +9,12 @@ hierarchy three levels deep:
    that feature's issue. A feature with only one task stays a single issue,
    with no sub-issue.
 
-Each milestone starts only after Colin approves it, and is built on a draft
-pull request opened at its start. The novelty survey is done; see
+Colin approved the whole plan on 2026-12-27, and M1 to M21 are built, in one pass on one
+pull request, which holds each milestone's list and the choices made on the
+way. M20 and M21 were added on 2026-12-29 and came before M19. LispWorks was tested at the end, in M19. The novelty survey is done; see
 [SURVEY.md](SURVEY.md). [ROADMAP.md](ROADMAP.md) says what each release is for,
 what it risks and when it counts as done; this plan has the work. M1 to M6 make
-up v0.1. M7 to M19 lead to 1.0.0, and are a first cut that each milestone's own
+up v0.1. M7 to M21 lead to 1.0.0, and are a first cut that each milestone's own
 plan may change.
 
 Every feature's tests use cl-falsify and follow the same evidence standard as
@@ -43,7 +44,9 @@ Floating-point results are compared by tolerance, exact ones by equality.
 | M16, records | M15, and M7 for a test |
 | M17, weak coupling | M6 |
 | M18, one interface | M14, M16 and M17 |
-| M19, full code review and 1.0.0 | M18 |
+| M20, sparse factors | M18 |
+| M21, a faster iteration and 0.9.0 | M20 |
+| M19, full code review and 1.0.0 | M21 |
 | ME, the move to EigenLisp's linear algebra | EigenLisp's libraries; no milestone waits for ME |
 
 M6 stands for the release of 0.1.0. One pull request is open at a time, so
@@ -72,6 +75,8 @@ Settled since, on 2026-12-27:
   then every release says that it is untested there.
 - **D5, the order of the releases** after v0.1, as in the table above.
 - **D10, control as a package** in the main system.
+- **D15, a sparse solver before 1.0.0,** settled on 2026-12-29: chosen by the library, for the iteration too, and with rates in place of pivots
+  as the second and third values of `steady-state`.
 - **D8, Bloch–Redfield equations** before 1.0.0.
 - **D6, no cl-grnm.** The direct search for CRAB is written here.
 - **D7, no matrix library shared with cl-dmrg and cl-photonic.** The linear
@@ -161,7 +166,7 @@ Settled since, on 2026-12-27:
 
 ### F2.1 The generator classes
 
-- A class `generator` for anything that acts on states linearly, and under it
+- A class `evolution-generator` for anything that acts on states linearly, and under it
   `lindblad-generator` (D2).
 - For the second, a Hamiltonian, constant or with coefficients that depend on time, and a
   list of jumps, each a rate and an operator.
@@ -215,8 +220,9 @@ Settled since, on 2026-12-27:
   would keep order 4 where a rate vanishes.
 - Let the caller name the times at which a rate or the drive has a kink or a
   jump, and end a step there.
-- Test that the error falls with order 4 when no step takes the midpoint, and
-  with order 3 when some do.
+- Chosen: a step with a negative combined rate is tested as a channel, and takes
+  the midpoint only when its Choi matrix has a negative eigenvalue.
+- Test that the error falls with order 4, also where a rate vanishes.
 - Test that no channel has a negative Choi eigenvalue beyond rounding, with
   constant rates and with rates that change.
 - A check on request that a state has no negative eigenvalue.
@@ -483,7 +489,7 @@ below don't repeat that.
 ### F17.1 Bloch–Redfield generators
 
 - A generator from a constant Hamiltonian, a coupling operator and the spectrum
-  of the bath, as another subclass of `generator` (D2).
+  of the bath, as another subclass of `evolution-generator` (D2).
 - Refuse trajectories and exact channels for it, each with its own condition.
 - Test pure dephasing against its exact solution.
 
@@ -498,10 +504,44 @@ below don't repeat that.
 ### F18.1 Review of the interface
 
 - A list of every exported name, argument, value and condition, for Colin's
-  approval.
+  approval. Colin approved the 167 names of 0.9.0 on 2026-12-30.
 - Rename what doesn't fit and take out what nobody needs, with the old and the
   new name in the CHANGELOG.
 - Check that no exported name shows how a matrix is stored.
+
+## M20. Sparse factors (0.9.0)
+
+### F20.1 The factorisation, in `cl-oqs/matrices`
+
+- The matrix of a generator in Lindblad form on the D² real numbers of a Hermitian state, by columns and without its zeros.
+- An order that keeps the factors sparse, by approximate minimum degree (Amestoy, Davis and Duff 1996).
+- An LU by columns (Gilbert and Peierls 1988), with pivots from the diagonal while these are large enough, and solves with it.
+- How many directions a matrix takes to about 0, from a few solves with a block of vectors.
+- Each as a whole operation of the package's contract, with tests against plain code by the definitions.
+
+### F20.2 Steady states and spectra
+
+- `steady-state` in floats for generators in Lindblad form: the state, one step of refinement, and the number of steady states, all from one
+  factorisation. Its second and third values are rates (D15). Parts of a system that don't touch need no step of their own, since the order of the
+  columns keeps them apart.
+- `emission-spectrum` with one order for all frequencies.
+- Test the states and the numbers of steady states against the elimination: drawn blocks with and without a unitary turn, dark
+  states, dephasing, a leak that gets slower. Test rational systems against their exact states.
+- Stop here if [the limits](ROADMAP.md#090-a-sparse-solver) aren't met.
+
+## M21. A faster iteration, and 0.9.0
+
+### F21.1 Incomplete factors
+
+- The same factorisation without the small entries (Saad's ILUT, 1994), to help GMRES in `steady-state-by-iteration`.
+- Keep the old way for when the factors don't fit into the memory that the documentation promises, and test that both give one state.
+
+### F21.2 The release
+
+- The guide, the reference, the list of breaks, and a review of the new code.
+- The driven oscillator at 100 levels and a chain of 6 spins as new problems of the benchmark. Times before and after, on one machine in one session,
+  and the comparison with the three other libraries.
+- All seven Lisps.
 
 ## M19. Full code review and 1.0.0
 
@@ -518,9 +558,10 @@ below don't repeat that.
   run, since CI has no LispWorks.
 - Fix what fails there, with a test for each fault that the suite had missed.
   Run it again until everything passes, and run all of CI again as well.
-- Release a 0.9.0 first if a fix breaks the interface of 0.8.0.
+- Release another 0.x version first if a fix breaks the interface of 0.9.0.
 - Test `cl-oqs/parallel` there too.
 - List LispWorks in the README with its version and result.
+- Done on 2026-12-30: both suites pass on LispWorks 8.1.2, and nothing needed a fix.
 
 ### F19.3 Release
 

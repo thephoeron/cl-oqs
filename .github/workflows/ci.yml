@@ -1,0 +1,104 @@
+# Run the CL-OQS test suite (cl-falsify) on seven Common Lisp implementations, each
+# installed from its most recent binary release.  Each is a job of its own and shows its
+# own result; only SBCL's decides whether the run passes (the others have
+# continue-on-error, so a failure there still shows on that job).
+#
+# Every push that changes Lisp code or the CI runs SBCL.  The other six run as well on
+# main, for a tag, for a commit whose message begins with "Release", and by hand, since
+# they take far longer.
+
+name: CI
+
+on:
+  push:
+    paths:
+      - '**/*.lisp'
+      - '**/*.asd'
+      - '.github/workflows/**'
+      - '.github/ci/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ startsWith(github.event.head_commit.message, 'Release') && github.sha || 'work' }}
+  cancel-in-progress: true
+
+jobs:
+  choose:
+    name: Choose the Lisps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      lisps: ${{ steps.choose.outputs.lisps }}
+    steps:
+      - id: choose
+        env:
+          ALL: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || startsWith(github.event.head_commit.message, 'Release') }}
+        run: |
+          if [ "$ALL" = true ]; then
+            echo 'lisps=["sbcl", "ccl", "ecl", "abcl", "clasp", "clisp", "cmucl"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'lisps=["sbcl"]' >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    name: ${{ matrix.lisp }}
+    needs: choose
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ matrix.lisp != 'sbcl' }}
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        lisp: ${{ fromJSON(needs.choose.outputs.lisps) }}
+    steps:
+      - name: Check out CL-OQS
+        uses: actions/checkout@v4
+
+      # ABCL's current binary release is compiled for Java 25.
+      - name: Install Java 25
+        if: matrix.lisp == 'abcl'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install ${{ matrix.lisp }}
+        # A stalled download fails the job here rather than at the job's time limit.
+        timeout-minutes: 15
+        working-directory: ${{ runner.temp }}
+        run: bash "$GITHUB_WORKSPACE/.github/ci/install-${{ matrix.lisp }}.sh"
+
+      - name: Install Quicklisp
+        timeout-minutes: 10
+        run: |
+          curl -sSfLO https://beta.quicklisp.org/quicklisp.lisp
+          echo "4a7a5c2aebe0716417047854267397e24a44d0cce096127411e9ce9ccfeb2c17  quicklisp.lisp" | sha256sum -c -
+          run-lisp .github/ci/install-quicklisp.lisp 2>&1 | tee quicklisp.log
+          grep -qx 'QUICKLISP-INSTALLED' quicklisp.log
+
+      - name: Run the tests
+        timeout-minutes: 70
+        run: |
+          run-lisp .github/ci/run-tests.lisp 2>&1 | tee test.log
+          grep -qx 'CL-OQS-TESTS-PASSED' test.log
+
+      # CLISP and CMUCL run it on one thread, since lparallel doesn't load there.
+      - name: Run the tests of the threads
+        timeout-minutes: 20
+        run: |
+          run-lisp .github/ci/run-parallel-tests.lisp 2>&1 | tee parallel.log
+          grep -qx 'CL-OQS-PARALLEL-TESTS-PASSED' parallel.log
+
+      - name: Summarize
+        if: always()
+        run: |
+          {
+            grep -m1 '^IMPLEMENTATION:' test.log 2>/dev/null || echo "IMPLEMENTATION: not reached"
+            grep -a '^cl-falsify: ' test.log 2>/dev/null | tail -n 1 || true
+            if grep -qx 'CL-OQS-TESTS-PASSED' test.log 2>/dev/null; then echo "Result: passed"; else echo "Result: failed"; fi
+            grep -xE 'THREADS-USED|NO-THREADS' parallel.log 2>/dev/null || true
+            if grep -qx 'CL-OQS-PARALLEL-TESTS-PASSED' parallel.log 2>/dev/null; then echo "Threads: passed"; else echo "Threads: failed"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
