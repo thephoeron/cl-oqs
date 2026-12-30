@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="146" viewBox="0 0 500 146" role="img" font-family="ui-monospace, Menlo, Consolas, Noto Sans Mono, monospace" font-size="12">
+<title>Hasse diagram of classes, the more general ones higher</title>
+<desc>
+levels is a kind of hilbert-space
+spin is a kind of hilbert-space
+product-space is a kind of hilbert-space
+oscillator is a kind of levels
+</desc>
+<polyline points="125,59 250,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="250,59 250,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="385,59 250,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="125,115 125,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<rect x="195" y="3" width="111" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="250" y="20" text-anchor="middle" fill="#797979">hilbert-space</text>
+<rect x="95" y="59" width="60" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="125" y="76" text-anchor="middle" fill="#797979">levels</text>
+<rect x="227" y="59" width="46" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="250" y="76" text-anchor="middle" fill="#797979">spin</text>
+<rect x="330" y="59" width="111" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="385" y="76" text-anchor="middle" fill="#797979">product-space</text>
+<rect x="81" y="115" width="89" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="125" y="132" text-anchor="middle" fill="#797979">oscillator</text>
+</svg>

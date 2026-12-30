@@ -35,6 +35,7 @@ Each file says in its first lines how to run it, on SBCL from the root of the re
 | [coverage.lisp](tools/coverage.lisp) | Says which branches of the code the tests reach |
 | [examples.lisp](tools/examples.lisp) | Runs every example of the documentation and compares it with what the page says |
 | [reference.lisp](tools/reference.lisp) | Makes the reference from the docstrings, and checks that every exported symbol has one |
+| [diagrams.lisp](tools/diagrams.lisp) | Draws the diagrams of the classes in the guides, from the classes themselves |
 | [strings.lisp](tools/strings.lisp) | Finds strings that couldn't hold every character on LispWorks |
 | [lispworks.lisp](tools/lispworks.lisp) | The run on LispWorks |
 

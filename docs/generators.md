@@ -99,8 +99,8 @@ channels, refuses it with an `unsupported-generator`.
 
 The order of the classes, with a line from each class up to the one that it is a kind of:
 
-```mermaid
-graph BT
-  lindblad-generator --> evolution-generator
-  bloch-redfield-generator --> evolution-generator
-```
+<!-- diagrams.lisp: generators -->
+
+![Hasse diagram of classes, the more general ones higher: lindblad-generator and bloch-redfield-generator are kinds of evolution-generator](assets/images/hasse/generators.svg)
+
+<!-- end of generators -->

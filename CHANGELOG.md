@@ -5,10 +5,12 @@ Versions follow [Semantic Versioning 2.0.0](https://semver.org/). From 1.0.0 on,
 
 ## Unreleased
 
-Only documents change, and the code is that of 1.0.0.
+Only documents, one test and the tools change, and the library's code is that of 1.0.0.
 
 - [The manual](https://thephoeron.github.io/cl-oqs/) is in the Minimal theme, begins with the titles of the README, and has no more links that lead nowhere.
 - [Benchmarks](docs/benchmarks.md) is a page of the manual now, with charts that [charts.lisp](benchmarks/charts.lisp) draws from [the numbers](benchmarks/figures/measurements.sexp).
+- The four diagrams of the classes are images, which [diagrams.lisp](tests/tools/diagrams.lisp) draws from the classes, since the site shows Mermaid as text. The test that
+  holds them against the classes reads the images now.
 - The table of the [benchmark's problems](benchmarks/README.md#the-problems) was broken in two by an empty line.
 
 ## 1.0.0

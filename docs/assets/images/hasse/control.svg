@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="134" viewBox="0 0 500 134" role="img" font-family="ui-monospace, Menlo, Consolas, Noto Sans Mono, monospace" font-size="12">
+<title>Hasse diagram of classes, the more general ones higher</title>
+<desc>
+state-goal is a kind of control-goal
+gate-goal is a kind of control-goal
+channel-goal is a kind of control-goal
+sliced-pulse is a kind of pulse
+function-pulse is a kind of pulse
+</desc>
+<polyline points="124,56 110,56 110,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="124,86 110,86 110,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="124,116 110,116 110,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="354,56 340,56 340,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="354,86 340,86 340,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<rect x="58" y="3" width="104" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="110" y="20" text-anchor="middle" fill="#797979">control-goal</text>
+<rect x="314" y="3" width="53" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="340" y="20" text-anchor="middle" fill="#797979">pulse</text>
+<rect x="124" y="43" width="89" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="168" y="60" text-anchor="middle" fill="#797979">state-goal</text>
+<rect x="124" y="73" width="82" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="165" y="90" text-anchor="middle" fill="#797979">gate-goal</text>
+<rect x="124" y="103" width="104" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="176" y="120" text-anchor="middle" fill="#797979">channel-goal</text>
+<rect x="354" y="43" width="104" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="406" y="60" text-anchor="middle" fill="#797979">sliced-pulse</text>
+<rect x="354" y="73" width="119" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="413" y="90" text-anchor="middle" fill="#797979">function-pulse</text>
+</svg>

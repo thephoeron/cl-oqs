@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="90" viewBox="0 0 500 90" role="img" font-family="ui-monospace, Menlo, Consolas, Noto Sans Mono, monospace" font-size="12">
+<title>Hasse diagram of classes, the more general ones higher</title>
+<desc>
+lindblad-generator is a kind of evolution-generator
+bloch-redfield-generator is a kind of evolution-generator
+</desc>
+<polyline points="145,59 250,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="355,59 250,29" fill="none" stroke="#797979" stroke-width="1.5"/>
+<rect x="173" y="3" width="155" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="250" y="20" text-anchor="middle" fill="#797979">evolution-generator</text>
+<rect x="71" y="59" width="148" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="145" y="76" text-anchor="middle" fill="#797979">lindblad-generator</text>
+<rect x="259" y="59" width="192" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="355" y="76" text-anchor="middle" fill="#797979">bloch-redfield-generator</text>
+</svg>

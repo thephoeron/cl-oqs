@@ -39,14 +39,14 @@
       (expect (typep leaked 'double-float)))))
 
 (defun drawn-orders ()
-  "The lines from a class up to another in the diagrams of the guides: lists of two names and the file."
-  (loop for file in (directory (merge-pathnames "*.md" (asdf:system-relative-pathname "cl-oqs" "docs/")))
+  "The lines from a class up to another in the diagrams of the guides, from the descriptions in the images: lists of two names and the file."
+  (loop for file in (directory (merge-pathnames "*.svg" (asdf:system-relative-pathname "cl-oqs" "docs/assets/images/hasse/")))
         append (with-input-from-string (in (file-text file))
                  (loop for line = (read-line in nil)
-                       for arrow = (and line (search " --> " line))
+                       for words = (and line (search " is a kind of " line))
                        while line
-                       when arrow
-                         collect (list (string-trim " " (subseq line 0 arrow)) (string-trim " " (subseq line (+ arrow 5)))
+                       when words
+                         collect (list (string-trim " " (subseq line 0 words)) (string-trim " " (subseq line (+ words 14)))
                                        (pathname-name file))))))
 
 (defun class-called (name)
