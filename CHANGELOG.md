@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning 2.0.0](https://semver.org/). From 1.0.0 on,
 
 ## Unreleased
 
+CL-OQS is in [Ultralisp](https://ultralisp.org/) now, and the README and the manual say how to [install it](README.md#installing) from there.
+
 Only documents, one test and the tools change, and the library's code is that of 1.0.0.
 
 - [The manual](https://thephoeron.github.io/cl-oqs/) is in the Minimal theme, begins with the titles of the README, and has no more links that lead nowhere.

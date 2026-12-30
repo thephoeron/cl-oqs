@@ -34,6 +34,27 @@ evolution does to any state.
 Every example on these pages is run by [examples.lisp](https://github.com/thephoeron/cl-oqs/blob/main/tests/tools/examples.lisp), which compares what
 it returns with what the page says.
 
+## Loading
+
+CL-OQS is in [Ultralisp](https://ultralisp.org/). Add that to [Quicklisp](https://www.quicklisp.org/beta/), once:
+
+```text
+(ql-dist:install-dist "http://dist.ultralisp.org/" :prompt nil)
+```
+
+In a new session, load the library:
+
+```text
+(ql:quickload "cl-oqs")
+```
+
+Quicklisp then takes any other library that Ultralisp has from there too. If you would rather not, clone the
+[repository](https://github.com/thephoeron/cl-oqs) into `~/quicklisp/local-projects/` instead, and the same `ql:quickload` loads
+your copy.
+
+The package `cl-oqs` exports everything. [Threads](parallel.md) are a system of their own, and the README lists
+[the Lisps](https://github.com/thephoeron/cl-oqs#tested-on) that the library is tested on.
+
 ## Conventions
 
 - **Units.** ħ is 1. Rates and Hamiltonians are in the inverse of your unit of time.
