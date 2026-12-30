@@ -10,7 +10,8 @@
 ;;;; writes the images in docs/assets/images/benchmarks/, and in the page whatever stands between
 ;;;;   <!-- charts.lisp: NAME -->  and  <!-- end of NAME -->
 ;;;; for each name in *EXHIBITS*.  The rest of the page is written by hand.  With CHECK=1 in the environment
-;;;; it writes nothing, and exits 1 when the page or an image isn't what it would write.
+;;;; it writes nothing, and exits 1 when the page or an image isn't what it would write.  Either way it wants the version in
+;;;; cl-oqs.asd in every table of times, so that a release without new measurements is noticed.
 ;;;;
 ;;;; The charts have no background of their own.  Each color has nearly the same contrast on white and on
 ;;;; #0d1117, GitHub's dark page: 4.30 to 4.40 to 1.  Both the colors and that idea are from the charts of
@@ -86,13 +87,14 @@ in seconds when the unit is ms or s.  NIL for a number in standard errors."
   "The gray of text and lines.")
 
 (defparameter *looks*
-  '(("CL-OQS" "#0578e7" :dot)
+  '(("CL-OQS 1.0.0" "#0578e7" :dot)
     ("QuTiP" "#cd5400" :triangle)
     ("QuantumOptics.jl" "#e11f97" :square)
     ("QuantumToolbox.jl" "#038d25" :diamond)
     (:before "#0578e7" :ring)
+    (:between "#0578e7" :frame)
     (:after "#0578e7" :dot))
-  "The color and the shape of each library's marks, and of those before and after a change.")
+  "The color and the shape of each library's marks, and of those before a change, right after it, and now.")
 
 (defvar *drawing* (make-broadcast-stream)
   "The stream that a chart is written to.")
@@ -128,6 +130,8 @@ in seconds when the unit is ms or s.  NIL for a number in standard errors."
         (:ring (format *drawing* "<circle cx=\"~D\" cy=\"~D\" r=\"4\" fill=\"none\" stroke=\"~A\" stroke-width=\"2\"/>~%" x y color))
         (:triangle (polygon 0 -5 5 4 -5 4))
         (:square (polygon -4 -4 4 -4 4 4 -4 4))
+        ;; Large enough to be seen around a dot.
+        (:frame (polygon -7 -7 7 -7 7 7 -7 7))
         (:diamond (polygon 0 -6 6 0 0 6 -6 0))))))
 
 (defun text-width (text)
@@ -140,8 +144,8 @@ in seconds when the unit is ms or s.  NIL for a number in standard errors."
   (loop with x = 6
         for (look name) in entries
         do (draw-mark x (- y 4) look)
-           (draw-text (+ x 11) y name)
-           (incf x (+ 11 (text-width name) 18))))
+           (draw-text (+ x 13) y name)
+           (incf x (+ 13 (text-width name) 18))))
 
 ;;; A scale is a list of a function from a number to a coordinate, and the numbers and names of its lines.
 
@@ -165,11 +169,11 @@ function from the exponent of a line to its name, or to NIL for a line without o
   "10^POWER as the tables write it, for every other POWER."
   (when (evenp power) (format nil "1e~D" power)))
 
-(defun linear-scale (from to names left right)
-  "The scale from LEFT to RIGHT on which equal steps are equal differences, with a line at each whole number from FROM to TO, whose
-name is what the function NAMES makes of it."
+(defun linear-scale (from to names left right &optional (step 1))
+  "The scale from LEFT to RIGHT on which equal steps are equal differences, with a line at every STEP from FROM to TO, whose name is
+what the function NAMES makes of the number."
   (list (lambda (number) (round (+ left (* (- right left) (/ (- number from) (- to from))))))
-        (loop for number from from to to collect (list number (funcall names number)))))
+        (loop for number from from to to by step collect (list number (funcall names number)))))
 
 (defun draw-rows (rows scale caption left top)
   "Draw ROWS under each other from the height TOP: lists of a label, a size or NIL, marks, which are lists of a look and a number, and
@@ -244,36 +248,45 @@ above isn't repeated.  CAPTION, a string, says under the plot what SCALE is.  Re
                      unless (search "trajectories" problem)
                        collect (list problem nil (library-marks names cells)))))
     (chart title (library-legend names) rows (log-scale (amounts-in rows) #'power-name 180 480)
-           "Largest difference from CL-OQS; less is better" 180)))
+           "Largest difference from CL-OQS 1.0.0; less is better" 180)))
+
+(defun release-chart (title)
+  "The chart of how much longer version 1.0.0 takes than 0.9.0: a row for each problem, with a mark for each size."
+  (let* ((all (rows-of :beside-0.9.0))
+         (rows (loop for problem in (remove-duplicates (mapcar #'first all) :test #'string= :from-end t)
+                     collect (list problem nil (loop for (nil nil nil nil percent) in (rows-of :beside-0.9.0 (list problem))
+                                                     collect (list :after (parse-integer percent))))))
+         (most (* 10 (max 1 (ceiling (reduce #'max (mapcar #'abs (amounts-in rows))) 10)))))
+    (chart title '((:after "Version 1.0.0, a mark for each size")) rows
+           (linear-scale (- most) most (lambda (number) (cond ((zerop number) "the same") ((zerop (mod number 20)) (format nil "~@D %" number)))) 200 470 10)
+           "How much longer it takes than version 0.9.0" 200)))
 
 (defun sparse-chart (title)
-  "The chart of the times before and after version 0.9.0."
-  (let ((rows (loop for (problem size before after factor) in (rows-of :since-0.9.0)
+  "The chart of the times with versions 0.8.0, 0.9.0 and 1.0.0."
+  (let ((rows (loop for (problem size before between now factor) in (rows-of :since-0.8.0)
                     collect (list problem size
-                                  (append (list (list :after (amount after)))
-                                          (when before (list (list :before (amount before)))))
+                                  (list* (list :after (amount now)) (list :between (amount between))
+                                         (when before (list (list :before (amount before)))))
                                   (and factor (format nil "~A ×" factor))))))
-    (chart title '((:before "Version 0.8.0") (:after "Version 0.9.0, and how many times as fast it is")) rows
+    (chart title '((:before "0.8.0") (:between "0.9.0") (:after "1.0.0, and how many times as fast as 0.8.0 it is")) rows
            (log-scale (amounts-in rows) #'seconds-name 200 440) *time-caption* 200)))
 
 (defun loops-chart (title)
-  "The chart of the times before and after version 0.5.0 on each Lisp."
-  (let ((rows (loop for (problem size . cells) in (rows-of :since-0.5.0)
-                    append (loop for lisp in (headings-of :since-0.5.0)
-                                 for (before after) in cells
-                                 when before
-                                   collect (list (format nil "~A ~D" problem size) (subseq lisp 0 (position #\Space lisp))
-                                                 (list (list :after (amount after)) (list :before (amount before))))))))
-    (chart title '((:before "Version 0.4.0") (:after "Version 0.5.0")) rows
-           (log-scale (amounts-in rows) #'seconds-name 245 475) *time-caption* 245)))
+  "The chart of the times with versions 0.4.0, 0.5.0 and 1.0.0 on each Lisp."
+  (let ((rows (loop for (problem size lisp before between now factor) in (rows-of :since-0.4.0)
+                    collect (list (format nil "~A ~D" problem size) (subseq lisp 0 (position #\Space lisp))
+                                  (list (list :after (amount now)) (list :between (amount between)) (list :before (amount before)))
+                                  (format nil "~A ×" factor)))))
+    (chart title '((:before "0.4.0") (:between "0.5.0") (:after "1.0.0, and how many times as fast as 0.4.0 it is")) rows
+           (log-scale (amounts-in rows) #'seconds-name 245 440) *time-caption* 245)))
 
 (defun threads-chart (title)
-  "The chart of how many times as fast each loop is on more threads."
-  (let ((rows (loop for (nil name nil two four) in (rows-of :threads)
-                    collect (list name nil (list (list :after (amount four)) (list :before (amount two)))))))
+  "The chart of how many times as fast each loop is on more threads, with version 0.5.0 and with 1.0.0."
+  (let ((rows (loop for (nil name version nil two four) in (rows-of :threads)
+                    collect (list name version (list (list :after (amount four)) (list :before (amount two)))))))
     (chart title '((:before "2 threads") (:after "4 threads")) rows
-           (linear-scale 0 4 (lambda (number) (if (= number 1) "1 thread" (format nil "~D ×" number))) 180 480)
-           "Times as fast as on one thread; more is better" 180)))
+           (linear-scale 0 4 (lambda (number) (if (= number 1) "1 thread" (format nil "~D ×" number))) 200 480)
+           "Times as fast as the same version on one thread; more is better" 200)))
 
 ;;; ------------------------------------------------------------------
 ;;; The tables.  Those with a column for each library have to fit in the 500 pixels of the site, so long names can break.
@@ -313,45 +326,44 @@ above isn't repeated.  CAPTION, a string, says under the plot what SCALE is.  Re
          (loop for (problem . cells) in (rows-of :agreement)
                collect (cons (code problem) (mapcar (lambda (cell) (or cell "none")) cells)))))
 
-(defun sparse-table ()
-  "The table of the times before and after version 0.9.0."
-  (table (list* "Problem" "Size" (headings-of :since-0.9.0))
-         (loop for (problem size before after factor) in (rows-of :since-0.9.0)
-               collect (list (code problem) size (if before (unbroken before) "left out") (unbroken after) (or factor "")))))
+(defun release-table ()
+  "The table of the times with versions 0.9.0 and 1.0.0."
+  (table (list* "Problem" "Size" (headings-of :beside-0.9.0))
+         (loop for (problem size before now percent) in (rows-of :beside-0.9.0)
+               collect (list (code problem) size (unbroken before) (unbroken now)
+                             (if (string= percent "0") "none" (format nil "~@D&nbsp;%" (parse-integer percent)))))))
 
-(defun change (before after)
-  "The times BEFORE and AFTER with an arrow, and with their unit once when it is the same."
-  (let ((space (position #\Space before)))
-    (format nil "~A → ~A"
-            (if (string= (subseq before space) (subseq after (position #\Space after)))
-                (subseq before 0 space)
-                (unbroken before))
-            (unbroken after))))
+(defun sparse-table ()
+  "The table of the times with versions 0.8.0, 0.9.0 and 1.0.0."
+  (table (list* "Problem" "Size" (headings-of :since-0.8.0))
+         (loop for (problem size before between now factor) in (rows-of :since-0.8.0)
+               collect (list (code problem) size (if before (unbroken before) "left out") (unbroken between) (unbroken now) (or factor "")))))
 
 (defun loops-table ()
-  "The table of the times before and after version 0.5.0."
-  (table (list* "Problem" "Size" (headings-of :since-0.5.0))
-         (loop for (problem size . cells) in (rows-of :since-0.5.0)
-               collect (list* (code problem) size
-                              (mapcar (lambda (cell) (if cell (change (first cell) (second cell)) "")) cells)))))
+  "The table of the times with versions 0.4.0, 0.5.0 and 1.0.0."
+  (table (list* "Problem" "Lisp" (headings-of :since-0.4.0))
+         (loop for (problem size lisp before between now factor) in (rows-of :since-0.4.0)
+               collect (list (format nil "~A ~D" (code problem) size) lisp (unbroken before) (unbroken between) (unbroken now) factor))
+         2))
 
 (defun threads-table ()
-  "The table of the times on more threads."
-  (table (cons "Loop" (headings-of :threads))
-         (loop for (loop-text nil time two four) in (rows-of :threads)
-               collect (list loop-text (unbroken time) (format nil "~A times as fast" two) (format nil "~A times as fast" four)))))
+  "The table of the times on more threads, with versions 0.5.0 and 1.0.0."
+  (table (list* "Loop" "Version" (headings-of :threads))
+         (loop for (loop-text nil version time two four) in (rows-of :threads)
+               collect (list loop-text version (unbroken time) (format nil "~A times as fast" two) (format nil "~A times as fast" four)))
+         2))
 
 ;;; ------------------------------------------------------------------
 ;;; The page
 
 (defparameter *time-groups*
-  '(("times-evolution" "Times to follow a state, by problem and size, in four libraries"
+  '(("times-evolution" "Times to follow a state with CL-OQS 1.0.0 and three other libraries, by problem and size"
      "cavity" "cavity-in-time" "jaynes-cummings" "particle" "oscillator" "oscillator-by-actions" "oscillator-by-kraus" "weak-coupling")
-    ("times-steady-states" "Times to find a steady state, by problem and size, in four libraries"
+    ("times-steady-states" "Times to find a steady state with CL-OQS 1.0.0 and three other libraries, by problem and size"
      "jaynes-cummings-steady" "oscillator-steady" "jaynes-cummings-iterated" "oscillator-iterated" "chain-iterated")
-    ("times-trajectories" "Times of 100 runs, by problem and size, in four libraries"
+    ("times-trajectories" "Times of 100 runs with CL-OQS 1.0.0 and three other libraries, by problem and size"
      "oscillator-trajectories" "homodyne-trajectories")
-    ("times-light-and-gates" "Times for averages at two times, spectra, a photon source, a gate and a pulse, in four libraries"
+    ("times-light-and-gates" "Times for averages at two times, spectra, a photon source, a gate and a pulse, with CL-OQS 1.0.0 and three other libraries"
      "jaynes-cummings-pairs" "jaynes-cummings-spectrum" "source" "gate" "slices"))
   "The charts of times: a name, a title and the problems.")
 
@@ -361,11 +373,12 @@ above isn't repeated.  CAPTION, a string, says under the plot what SCALE is.  Re
          collect (let ((title title) (problems problems))
                    (list name title (lambda () (times-chart title problems)) (lambda () (times-table problems)))))
    (loop for (name title draw write)
-           in (list (list "agreement" "Largest differences between the results of CL-OQS and those of three libraries, by problem"
+           in (list (list "agreement" "Largest differences between the results of CL-OQS 1.0.0 and those of three libraries, by problem"
                           #'agreement-chart #'agreement-table)
-                    (list "since-0.9.0" "Times of versions 0.8.0 and 0.9.0, by problem and size" #'sparse-chart #'sparse-table)
-                    (list "since-0.5.0" "Times of versions 0.4.0 and 0.5.0, by problem and Lisp" #'loops-chart #'loops-table)
-                    (list "threads" "How many times as fast five loops are on two and four threads" #'threads-chart #'threads-table))
+                    (list "beside-0.9.0" "How much longer version 1.0.0 takes than 0.9.0, by problem and size" #'release-chart #'release-table)
+                    (list "since-0.8.0" "Times of versions 0.8.0, 0.9.0 and 1.0.0, by problem and size" #'sparse-chart #'sparse-table)
+                    (list "since-0.4.0" "Times of versions 0.4.0, 0.5.0 and 1.0.0, by problem and Lisp" #'loops-chart #'loops-table)
+                    (list "threads" "How many times as fast six loops are on two and four threads, with versions 0.5.0 and 1.0.0" #'threads-chart #'threads-table))
          collect (let ((title title) (draw draw))
                    (list name title (lambda () (funcall draw title)) write))))
   "Every chart with its table: a name, a title, a function that returns the SVG and one that returns the lines of the table.")
@@ -416,9 +429,33 @@ above isn't repeated.  CAPTION, a string, says under the plot what SCALE is.  Re
     (dolist (problem (set-exclusive-or shown measured :test #'string=))
       (complain "~A is in the charts or in the measurements, but not in both." problem))))
 
+(defun library-version ()
+  "The version of the library, from cl-oqs.asd."
+  (let ((*read-eval* nil))
+    (with-open-file (in (merge-pathnames "cl-oqs.asd" (uiop:getcwd)) :element-type 'character :external-format :utf-8)
+      (let ((text (loop for line = (read-line in) when (search ":version" line) return line)))
+        (read-from-string text t nil :start (position #\" text))))))
+
+(defun mentions-p (version tree)
+  "True when a string in TREE, a tree of conses, has VERSION in it."
+  (if (consp tree)
+      (or (mentions-p version (car tree)) (mentions-p version (cdr tree)))
+      (and (stringp tree) (search version tree) t)))
+
+(defun check-version ()
+  "Complain about each table of times, and about the page, when the version that the library has now isn't in it."
+  (let ((version (library-version)))
+    (dolist (table *measurements*)
+      (unless (or (eq :agreement (first table)) (mentions-p version table))
+        (complain "~(~A~) has nothing about version ~A.  Measure it, as benchmarks/README.md says." (first table) version)))
+    (dolist (heading '("## Results of ~A" "## Times of ~A"))
+      (unless (find (format nil heading version) (file-lines *page*) :test #'string=)
+        (complain "~A has no heading ~S." *page* (format nil heading version))))))
+
 (defun put-all ()
   "Write the page and every image, or check them, unless something is wrong with the measurements or the page."
   (check-measurements)
+  (check-version)
   (let ((page (filled-page (file-lines *page*))))
     (when (zerop *problems*)
       (put-file *page* page)

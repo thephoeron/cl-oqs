@@ -5,7 +5,8 @@ These problems time CL-OQS and compare its results with those of [QuTiP](https:/
 [QuantumToolbox.jl](https://github.com/qutip/QuantumToolbox.jl). They run once for each release, by hand, and not in CI.
 A difference in results is explained before a release is tagged. Times are reported and decide nothing.
 
-The benchmark here is in Common Lisp ([problems.lisp](problems.lisp)). For the other libraries this page says in prose what
+The benchmark here is in Common Lisp: [problems.lisp](problems.lisp) has the problems, and [measure.lisp](measure.lisp) times any version of the library on them,
+on several threads, and in the search for a pulse. For the other libraries this page says in prose what
 to run, and their results are kept [as data](figures/other-libraries.sexp). The ordinary tests compare against that data, so
 nobody needs Python or Julia to load or test CL-OQS.
 
@@ -58,8 +59,8 @@ QuantumOptics.jl has all of this as `PositionBasis(-5, 5, N)`, `momentum` and `g
 ## How to run the other libraries
 
 Set the relative tolerance to the one in question and the absolute one to a hundredth of it, and lift the limit on steps. The
-kept results are for 1e-10. The times are the least of three means over calls that fill 0.2 seconds, after one call that isn't
-counted, on one thread (`OMP_NUM_THREADS=1`, `JULIA_NUM_THREADS=1` and `BLAS.set_num_threads(1)`).
+kept results are for 1e-10. The times are the least of many means over calls that fill 0.2 seconds, after one call that isn't
+counted, on one thread (`OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `JULIA_NUM_THREADS=1` and `BLAS.set_num_threads(1)`), in rounds that take turns with those of CL-OQS.
 
 - **QuTiP.** `mesolve` with the options `rtol`, `atol` and `nsteps`, and `e_ops`. The coherent state has to be made with
   `method='analytic'` and scaled to norm 1. Time dependence is a list `[operator, function]`. `steadystate` with its default
@@ -78,6 +79,8 @@ counted, on one thread (`OMP_NUM_THREADS=1`, `JULIA_NUM_THREADS=1` and `BLAS.set
 - **Steady states by iteration.** QuTiP: `steadystate(H, c_ops, method='iterative-gmres', use_precond=True, drop_tol=1e-4, fill_factor=20)`
   with `rtol` as the tolerance and `atol` a thousandth of it. QuantumOptics.jl: `steadystate.iterative(H, J)`, scaled to the trace 1.
   QuantumToolbox.jl: `steadystate(H, c_ops; solver=SteadyStateLinearSolver())` with `reltol` as the tolerance and `abstol` a hundredth of it.
+  Take the library's own σ₋ and minus its own σ_z for the chain: with the two levels of an atom the other way round, its incomplete factors of 6 atoms take
+  over ten times as long.
   The kept results of the first and the last are from their direct solvers, but for the chain of 6 atoms, where they are from the iteration at 1e-12. That of
   QuantumOptics.jl for the chain of 3 is from `steadystate.eigenvector`: its iteration ends up to 1e-7 from it, at any tolerance from 1e-10 to 1e-14.
 - **Homodyne detection.** QuTiP: `smesolve` with `c_ops=[0.5 a]`, `sc_ops=[√0.75 a]` and the options `method='rouchon'`, `dt=0.01` and
@@ -95,8 +98,8 @@ more up to 20.
 
 ## The numbers and their charts
 
-[measurements.sexp](figures/measurements.sexp) has the numbers that the manual shows, as data: the differences in results, the times in all four
-libraries, those before and after 0.5.0 and 0.9.0, and those on several threads. After a new measurement, change that file and run
+[measurements.sexp](figures/measurements.sexp) has the numbers that the manual shows, as data: the differences in results, the times of version 1.0.0 beside those of the other
+libraries and of 0.9.0, 0.8.0, 0.5.0 and 0.4.0, and those on several threads. After a new measurement, change that file and run
 
 ```sh
 sbcl --non-interactive --no-userinit --load benchmarks/charts.lisp
@@ -106,9 +109,14 @@ from the root of the repository. [charts.lisp](charts.lisp) draws the images in 
 [docs/benchmarks.md](../docs/benchmarks.md) between their markers. The rest of that page is written by hand. With `CHECK=1` in the environment it writes nothing, and exits 1
 when the page or an image isn't what the numbers say.
 
+**Every release is measured anew,** also one with the same code: `charts.lisp` stops when a table of times, or the page, lacks the version that `cl-oqs.asd` has. Measure the
+older versions again on the same machine in the same session, so that no row has numbers from two machines.
+
 - **Differences:** `compare-with-figures` prints one for each size, and the file keeps the largest over the sizes.
-- **Times of CL-OQS:** `run-benchmark` prints them, and the file keeps those at the tolerance 1e-6.
-- **Before and after a version:** run the two versions one after the other for each problem, and keep the least of three rounds.
+- **Times of CL-OQS:** [measure.lisp](measure.lisp) prints them at the tolerance 1e-6. Its first lines say how to choose the version, the problems, the threads and the search for a pulse.
+- **Several versions:** unpack each tag into a folder of its own, for instance with `git archive v0.9.0`, and time one after the other for each problem, in many rounds. Keep the
+  least of the times, and print how far apart two versions with the same code come out.
+- **The search for a pulse:** its table is written by hand, from what `measure.lisp` and qutip-qtrl print.
 
 ## About this page
 

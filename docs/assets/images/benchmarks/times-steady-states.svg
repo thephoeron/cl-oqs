@@ -1,108 +1,106 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="500" height="349" viewBox="0 0 500 349" role="img" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="12">
-<title>Times to find a steady state, by problem and size, in four libraries</title>
+<title>Times to find a steady state with CL-OQS 1.0.0 and three other libraries, by problem and size</title>
 <circle cx="6" cy="10" r="5" fill="#0578e7"/>
-<text x="17" y="14" text-anchor="start" fill="#797979">CL-OQS</text>
-<polygon points="85,5 90,14 80,14" fill="none" stroke="#cd5400" stroke-width="2"/>
-<text x="96" y="14" text-anchor="start" fill="#797979">QuTiP</text>
-<polygon points="149,6 157,6 157,14 149,14" fill="none" stroke="#e11f97" stroke-width="2"/>
-<text x="164" y="14" text-anchor="start" fill="#797979">QuantumOptics.jl</text>
-<polygon points="286,4 292,10 286,16 280,10" fill="none" stroke="#038d25" stroke-width="2"/>
-<text x="297" y="14" text-anchor="start" fill="#797979">QuantumToolbox.jl</text>
+<text x="19" y="14" text-anchor="start" fill="#797979">CL-OQS 1.0.0</text>
+<polygon points="121,5 126,14 116,14" fill="none" stroke="#cd5400" stroke-width="2"/>
+<text x="134" y="14" text-anchor="start" fill="#797979">QuTiP</text>
+<polygon points="187,6 195,6 195,14 187,14" fill="none" stroke="#e11f97" stroke-width="2"/>
+<text x="204" y="14" text-anchor="start" fill="#797979">QuantumOptics.jl</text>
+<polygon points="326,4 332,10 326,16 320,10" fill="none" stroke="#038d25" stroke-width="2"/>
+<text x="339" y="14" text-anchor="start" fill="#797979">QuantumToolbox.jl</text>
 <line x1="200" y1="26" x2="200" y2="307" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
-<text x="200" y="323" text-anchor="middle" fill="#797979">0.01 ms</text>
-<line x1="247" y1="26" x2="247" y2="307" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
-<text x="247" y="323" text-anchor="middle" fill="#797979">0.1 ms</text>
-<line x1="293" y1="26" x2="293" y2="307" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
-<text x="293" y="323" text-anchor="middle" fill="#797979">1 ms</text>
-<line x1="340" y1="26" x2="340" y2="307" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
-<text x="340" y="323" text-anchor="middle" fill="#797979">10 ms</text>
-<line x1="387" y1="26" x2="387" y2="307" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
-<text x="387" y="323" text-anchor="middle" fill="#797979">0.1 s</text>
-<line x1="433" y1="26" x2="433" y2="307" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
-<text x="433" y="323" text-anchor="middle" fill="#797979">1 s</text>
+<text x="200" y="323" text-anchor="middle" fill="#797979">0.1 ms</text>
+<line x1="256" y1="26" x2="256" y2="307" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<text x="256" y="323" text-anchor="middle" fill="#797979">1 ms</text>
+<line x1="312" y1="26" x2="312" y2="307" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<text x="312" y="323" text-anchor="middle" fill="#797979">10 ms</text>
+<line x1="368" y1="26" x2="368" y2="307" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<text x="368" y="323" text-anchor="middle" fill="#797979">0.1 s</text>
+<line x1="424" y1="26" x2="424" y2="307" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<text x="424" y="323" text-anchor="middle" fill="#797979">1 s</text>
 <line x1="480" y1="26" x2="480" y2="307" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
 <text x="480" y="323" text-anchor="middle" fill="#797979">10 s</text>
 <text x="490" y="341" text-anchor="end" fill="#797979">Time, each line ten times the one before; less is better</text>
 <text x="0" y="45" text-anchor="start" fill="#797979">jaynes-cummings-steady</text>
 <text x="186" y="45" text-anchor="end" fill="#797979">5</text>
-<line x1="259" y1="41" x2="337" y2="41" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="259,35 265,41 259,47 253,41" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="333,37 341,37 341,45 333,45" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="286,36 291,45 281,45" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="271" cy="41" r="5" fill="#0578e7"/>
+<line x1="219" y1="41" x2="309" y2="41" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="219,35 225,41 219,47 213,41" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="305,37 313,37 313,45 305,45" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="248,36 253,45 243,45" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="229" cy="41" r="5" fill="#0578e7"/>
 <text x="186" y="64" text-anchor="end" fill="#797979">10</text>
-<line x1="284" y1="60" x2="400" y2="60" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="284,54 290,60 284,66 278,60" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="396,56 404,56 404,64 396,64" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="297,55 302,64 292,64" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="302" cy="60" r="5" fill="#0578e7"/>
+<line x1="249" y1="60" x2="385" y2="60" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="249,54 255,60 249,66 243,60" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="381,56 389,56 389,64 381,64" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="258,55 263,64 253,64" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="262" cy="60" r="5" fill="#0578e7"/>
 <text x="0" y="89" text-anchor="start" fill="#797979">oscillator-steady</text>
 <text x="186" y="89" text-anchor="end" fill="#797979">10</text>
-<line x1="264" y1="85" x2="339" y2="85" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="264,79 270,85 264,91 258,85" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="335,81 343,81 343,89 335,89" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="280,80 285,89 275,89" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="275" cy="85" r="5" fill="#0578e7"/>
+<line x1="228" y1="85" x2="311" y2="85" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="228,79 234,85 228,91 222,85" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="307,81 315,81 315,89 307,89" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="240,80 245,89 235,89" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="234" cy="85" r="5" fill="#0578e7"/>
 <text x="186" y="108" text-anchor="end" fill="#797979">20</text>
-<line x1="293" y1="104" x2="400" y2="104" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="293,98 299,104 293,110 287,104" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="396,100 404,100 404,108 396,108" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="300,99 305,108 295,108" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="306" cy="104" r="5" fill="#0578e7"/>
+<line x1="258" y1="104" x2="384" y2="104" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="258,98 264,104 258,110 252,104" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="380,100 388,100 388,108 380,108" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="262,99 267,108 257,108" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="274" cy="104" r="5" fill="#0578e7"/>
 <text x="186" y="127" text-anchor="end" fill="#797979">100</text>
-<line x1="365" y1="123" x2="393" y2="123" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="365,117 371,123 365,129 359,123" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="375,118 380,127 370,127" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="393" cy="123" r="5" fill="#0578e7"/>
+<line x1="341" y1="123" x2="374" y2="123" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="341,117 347,123 341,129 335,123" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="351,118 356,127 346,127" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="374" cy="123" r="5" fill="#0578e7"/>
 <text x="0" y="152" text-anchor="start" fill="#797979">jaynes-cummings-iterated</text>
 <text x="186" y="152" text-anchor="end" fill="#797979">5</text>
-<line x1="245" y1="148" x2="295" y2="148" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="245,142 251,148 245,154 239,148" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="243,144 251,144 251,152 243,152" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="295,143 300,152 290,152" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="277" cy="148" r="5" fill="#0578e7"/>
+<line x1="200" y1="148" x2="258" y2="148" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="202,142 208,148 202,154 196,148" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="196,144 204,144 204,152 196,152" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="258,143 263,152 253,152" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="235" cy="148" r="5" fill="#0578e7"/>
 <text x="186" y="171" text-anchor="end" fill="#797979">10</text>
-<line x1="269" y1="167" x2="305" y2="167" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="269,161 275,167 269,173 263,167" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="274,163 282,163 282,171 274,171" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="303,162 308,171 298,171" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="305" cy="167" r="5" fill="#0578e7"/>
+<line x1="237" y1="167" x2="267" y2="167" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="237,161 243,167 237,173 231,167" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="238,163 246,163 246,171 238,171" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="266,162 271,171 261,171" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="267" cy="167" r="5" fill="#0578e7"/>
 <text x="186" y="190" text-anchor="end" fill="#797979">25</text>
-<line x1="305" y1="186" x2="341" y2="186" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="305,180 311,186 305,192 299,186" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="328,182 336,182 336,190 328,190" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="323,181 328,190 318,190" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="341" cy="186" r="5" fill="#0578e7"/>
+<line x1="277" y1="186" x2="315" y2="186" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="277,180 283,186 277,192 271,186" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="303,182 311,182 311,190 303,190" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="289,181 294,190 284,190" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="315" cy="186" r="5" fill="#0578e7"/>
 <text x="186" y="209" text-anchor="end" fill="#797979">50</text>
-<line x1="336" y1="205" x2="374" y2="205" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="336,199 342,205 336,211 330,205" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="370,201 378,201 378,209 370,209" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="349,200 354,209 344,209" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="371" cy="205" r="5" fill="#0578e7"/>
+<line x1="308" y1="205" x2="353" y2="205" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="308,199 314,205 308,211 302,205" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="349,201 357,201 357,209 349,209" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="321,200 326,209 316,209" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="352" cy="205" r="5" fill="#0578e7"/>
 <text x="0" y="234" text-anchor="start" fill="#797979">oscillator-iterated</text>
 <text x="186" y="234" text-anchor="end" fill="#797979">20</text>
-<line x1="290" y1="230" x2="309" y2="230" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="290,224 296,230 290,236 284,230" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="304,226 312,226 312,234 304,234" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="307,225 312,234 302,234" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="309" cy="230" r="5" fill="#0578e7"/>
+<line x1="256" y1="230" x2="276" y2="230" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="256,224 262,230 256,236 250,230" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="270,226 278,226 278,234 270,234" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="272,225 277,234 267,234" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="276" cy="230" r="5" fill="#0578e7"/>
 <text x="186" y="253" text-anchor="end" fill="#797979">100</text>
-<line x1="348" y1="249" x2="415" y2="249" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="348,243 354,249 348,255 342,249" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="411,245 419,245 419,253 411,253" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="374,244 379,253 369,253" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="383" cy="249" r="5" fill="#0578e7"/>
+<line x1="323" y1="249" x2="400" y2="249" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="323,243 329,249 323,255 317,249" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="396,245 404,245 404,253 396,253" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="351,244 356,253 346,253" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="367" cy="249" r="5" fill="#0578e7"/>
 <text x="0" y="278" text-anchor="start" fill="#797979">chain-iterated</text>
 <text x="186" y="278" text-anchor="end" fill="#797979">3</text>
-<line x1="255" y1="274" x2="303" y2="274" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="262,268 268,274 262,280 256,274" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="251,270 259,270 259,278 251,278" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="303,269 308,278 298,278" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="274" cy="274" r="5" fill="#0578e7"/>
+<line x1="208" y1="274" x2="269" y2="274" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="226,268 232,274 226,280 220,274" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="204,270 212,270 212,278 204,278" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="269,269 274,278 264,278" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="232" cy="274" r="5" fill="#0578e7"/>
 <text x="186" y="297" text-anchor="end" fill="#797979">6</text>
-<line x1="360" y1="293" x2="446" y2="293" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="446,287 452,293 446,299 440,293" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="356,289 364,289 364,297 356,297" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="443,288 448,297 438,297" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="404" cy="293" r="5" fill="#0578e7"/>
+<line x1="335" y1="293" x2="436" y2="293" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="402,287 408,293 402,299 396,293" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="331,289 339,289 339,297 331,297" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="436,288 441,297 431,297" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="390" cy="293" r="5" fill="#0578e7"/>
 </svg>

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="572" viewBox="0 0 500 572" role="img" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="12">
+<title>How much longer version 1.0.0 takes than 0.9.0, by problem and size</title>
+<circle cx="6" cy="10" r="5" fill="#0578e7"/>
+<text x="19" y="14" text-anchor="start" fill="#797979">Version 1.0.0, a mark for each size</text>
+<line x1="200" y1="26" x2="200" y2="530" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<line x1="245" y1="26" x2="245" y2="530" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<text x="245" y="546" text-anchor="middle" fill="#797979">-20 %</text>
+<line x1="290" y1="26" x2="290" y2="530" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<line x1="335" y1="26" x2="335" y2="530" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<text x="335" y="546" text-anchor="middle" fill="#797979">the same</text>
+<line x1="380" y1="26" x2="380" y2="530" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<line x1="425" y1="26" x2="425" y2="530" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<text x="425" y="546" text-anchor="middle" fill="#797979">+20 %</text>
+<line x1="470" y1="26" x2="470" y2="530" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
+<text x="480" y="564" text-anchor="end" fill="#797979">How much longer it takes than version 0.9.0</text>
+<text x="0" y="45" text-anchor="start" fill="#797979">cavity</text>
+<line x1="335" y1="41" x2="358" y2="41" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="340" cy="41" r="5" fill="#0578e7"/>
+<circle cx="358" cy="41" r="5" fill="#0578e7"/>
+<circle cx="335" cy="41" r="5" fill="#0578e7"/>
+<text x="0" y="70" text-anchor="start" fill="#797979">cavity-in-time</text>
+<line x1="335" y1="66" x2="335" y2="66" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="335" cy="66" r="5" fill="#0578e7"/>
+<circle cx="335" cy="66" r="5" fill="#0578e7"/>
+<text x="0" y="95" text-anchor="start" fill="#797979">jaynes-cummings</text>
+<line x1="330" y1="91" x2="340" y2="91" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="330" cy="91" r="5" fill="#0578e7"/>
+<circle cx="330" cy="91" r="5" fill="#0578e7"/>
+<circle cx="340" cy="91" r="5" fill="#0578e7"/>
+<text x="0" y="120" text-anchor="start" fill="#797979">jaynes-cummings-steady</text>
+<line x1="276" y1="116" x2="312" y2="116" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="276" cy="116" r="5" fill="#0578e7"/>
+<circle cx="312" cy="116" r="5" fill="#0578e7"/>
+<text x="0" y="145" text-anchor="start" fill="#797979">particle</text>
+<line x1="335" y1="141" x2="340" y2="141" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="340" cy="141" r="5" fill="#0578e7"/>
+<circle cx="335" cy="141" r="5" fill="#0578e7"/>
+<text x="0" y="170" text-anchor="start" fill="#797979">oscillator</text>
+<line x1="335" y1="166" x2="340" y2="166" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="340" cy="166" r="5" fill="#0578e7"/>
+<circle cx="335" cy="166" r="5" fill="#0578e7"/>
+<text x="0" y="195" text-anchor="start" fill="#797979">oscillator-steady</text>
+<line x1="294" y1="191" x2="366" y2="191" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="294" cy="191" r="5" fill="#0578e7"/>
+<circle cx="366" cy="191" r="5" fill="#0578e7"/>
+<circle cx="335" cy="191" r="5" fill="#0578e7"/>
+<text x="0" y="220" text-anchor="start" fill="#797979">oscillator-trajectories</text>
+<line x1="340" y1="216" x2="348" y2="216" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="348" cy="216" r="5" fill="#0578e7"/>
+<circle cx="340" cy="216" r="5" fill="#0578e7"/>
+<text x="0" y="245" text-anchor="start" fill="#797979">gate</text>
+<circle cx="416" cy="241" r="5" fill="#0578e7"/>
+<text x="0" y="270" text-anchor="start" fill="#797979">jaynes-cummings-pairs</text>
+<line x1="330" y1="266" x2="335" y2="266" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="330" cy="266" r="5" fill="#0578e7"/>
+<circle cx="330" cy="266" r="5" fill="#0578e7"/>
+<circle cx="335" cy="266" r="5" fill="#0578e7"/>
+<text x="0" y="295" text-anchor="start" fill="#797979">jaynes-cummings-spectrum</text>
+<line x1="335" y1="291" x2="340" y2="291" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="335" cy="291" r="5" fill="#0578e7"/>
+<circle cx="340" cy="291" r="5" fill="#0578e7"/>
+<text x="0" y="320" text-anchor="start" fill="#797979">source</text>
+<circle cx="326" cy="316" r="5" fill="#0578e7"/>
+<text x="0" y="345" text-anchor="start" fill="#797979">slices</text>
+<line x1="412" y1="341" x2="416" y2="341" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="412" cy="341" r="5" fill="#0578e7"/>
+<circle cx="416" cy="341" r="5" fill="#0578e7"/>
+<text x="0" y="370" text-anchor="start" fill="#797979">jaynes-cummings-iterated</text>
+<line x1="344" y1="366" x2="434" y2="366" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="434" cy="366" r="5" fill="#0578e7"/>
+<circle cx="389" cy="366" r="5" fill="#0578e7"/>
+<circle cx="389" cy="366" r="5" fill="#0578e7"/>
+<circle cx="344" cy="366" r="5" fill="#0578e7"/>
+<text x="0" y="395" text-anchor="start" fill="#797979">oscillator-iterated</text>
+<line x1="353" y1="391" x2="394" y2="391" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="353" cy="391" r="5" fill="#0578e7"/>
+<circle cx="394" cy="391" r="5" fill="#0578e7"/>
+<text x="0" y="420" text-anchor="start" fill="#797979">chain-iterated</text>
+<line x1="304" y1="416" x2="340" y2="416" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="340" cy="416" r="5" fill="#0578e7"/>
+<circle cx="304" cy="416" r="5" fill="#0578e7"/>
+<text x="0" y="445" text-anchor="start" fill="#797979">oscillator-by-actions</text>
+<line x1="304" y1="441" x2="384" y2="441" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="304" cy="441" r="5" fill="#0578e7"/>
+<circle cx="384" cy="441" r="5" fill="#0578e7"/>
+<circle cx="366" cy="441" r="5" fill="#0578e7"/>
+<text x="0" y="470" text-anchor="start" fill="#797979">oscillator-by-kraus</text>
+<circle cx="308" cy="466" r="5" fill="#0578e7"/>
+<text x="0" y="495" text-anchor="start" fill="#797979">homodyne-trajectories</text>
+<line x1="308" y1="491" x2="317" y2="491" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="317" cy="491" r="5" fill="#0578e7"/>
+<circle cx="308" cy="491" r="5" fill="#0578e7"/>
+<text x="0" y="520" text-anchor="start" fill="#797979">weak-coupling</text>
+<line x1="312" y1="516" x2="348" y2="516" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<circle cx="348" cy="516" r="5" fill="#0578e7"/>
+<circle cx="312" cy="516" r="5" fill="#0578e7"/>
+<circle cx="335" cy="516" r="5" fill="#0578e7"/>
+</svg>
