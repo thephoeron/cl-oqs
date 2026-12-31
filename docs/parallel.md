@@ -21,7 +21,7 @@ that of the cores. `worker-count` says how many there are, and `call-with-worker
 | Slices of a pulse, and steps in time of a search | `optimise-slices`, `optimise-functions` |
 | Rows of a product of large dense matrices, which make the columns of a channel | `evolution-matrix`, `evolution-channel`, and the exponential methods |
 
-[The benchmark](benchmarks.md#threads) has the gain: 1.8 to 2.6 times as fast with four threads for the first three, and less for
+[The benchmark](benchmarks.md#threads) has the gain: in version 1.0.0, 2.1 to 3.1 times as fast with four threads for the first three, and 1.5 to 2.1 times for
 channels, whose elimination stays on one thread.
 
 Of loops within each other only the outermost runs on threads, and one that is too short stays where it is. Evolution by Runge-Kutta steps and a

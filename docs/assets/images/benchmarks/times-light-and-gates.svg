@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="500" height="273" viewBox="0 0 500 273" role="img" font-family="Noto Sans, Helvetica, Arial, sans-serif" font-size="12">
-<title>Times for averages at two times, spectra, a photon source, a gate and a pulse, in four libraries</title>
+<title>Times for averages at two times, spectra, a photon source, a gate and a pulse, with CL-OQS 1.0.0 and three other libraries</title>
 <circle cx="6" cy="10" r="5" fill="#0578e7"/>
-<text x="17" y="14" text-anchor="start" fill="#797979">CL-OQS</text>
-<polygon points="85,5 90,14 80,14" fill="none" stroke="#cd5400" stroke-width="2"/>
-<text x="96" y="14" text-anchor="start" fill="#797979">QuTiP</text>
-<polygon points="149,6 157,6 157,14 149,14" fill="none" stroke="#e11f97" stroke-width="2"/>
-<text x="164" y="14" text-anchor="start" fill="#797979">QuantumOptics.jl</text>
-<polygon points="286,4 292,10 286,16 280,10" fill="none" stroke="#038d25" stroke-width="2"/>
-<text x="297" y="14" text-anchor="start" fill="#797979">QuantumToolbox.jl</text>
+<text x="19" y="14" text-anchor="start" fill="#797979">CL-OQS 1.0.0</text>
+<polygon points="121,5 126,14 116,14" fill="none" stroke="#cd5400" stroke-width="2"/>
+<text x="134" y="14" text-anchor="start" fill="#797979">QuTiP</text>
+<polygon points="187,6 195,6 195,14 187,14" fill="none" stroke="#e11f97" stroke-width="2"/>
+<text x="204" y="14" text-anchor="start" fill="#797979">QuantumOptics.jl</text>
+<polygon points="326,4 332,10 326,16 320,10" fill="none" stroke="#038d25" stroke-width="2"/>
+<text x="339" y="14" text-anchor="start" fill="#797979">QuantumToolbox.jl</text>
 <line x1="200" y1="26" x2="200" y2="231" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
 <text x="200" y="247" text-anchor="middle" fill="#797979">0.1 ms</text>
 <line x1="256" y1="26" x2="256" y2="231" stroke="#797979" stroke-width="1" stroke-opacity="0.4"/>
@@ -23,57 +23,57 @@
 <text x="490" y="265" text-anchor="end" fill="#797979">Time, each line ten times the one before; less is better</text>
 <text x="0" y="45" text-anchor="start" fill="#797979">gate</text>
 <text x="186" y="45" text-anchor="end" fill="#797979">2</text>
-<line x1="256" y1="41" x2="273" y2="41" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="273,36 278,45 268,45" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="256" cy="41" r="5" fill="#0578e7"/>
+<line x1="258" y1="41" x2="272" y2="41" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="272,36 277,45 267,45" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="258" cy="41" r="5" fill="#0578e7"/>
 <text x="0" y="70" text-anchor="start" fill="#797979">jaynes-cummings-pairs</text>
 <text x="186" y="70" text-anchor="end" fill="#797979">4</text>
-<line x1="237" y1="66" x2="285" y2="66" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="237,60 243,66 237,72 231,66" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="245,62 253,62 253,70 245,70" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="285,61 290,70 280,70" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="279" cy="66" r="5" fill="#0578e7"/>
+<line x1="238" y1="66" x2="286" y2="66" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="238,60 244,66 238,72 232,66" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="246,62 254,62 254,70 246,70" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="286,61 291,70 281,70" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="278" cy="66" r="5" fill="#0578e7"/>
 <text x="186" y="89" text-anchor="end" fill="#797979">10</text>
-<line x1="280" y1="85" x2="314" y2="85" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="280,79 286,85 280,91 274,85" fill="none" stroke="#038d25" stroke-width="2"/>
+<line x1="279" y1="85" x2="314" y2="85" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="279,79 285,85 279,91 273,85" fill="none" stroke="#038d25" stroke-width="2"/>
 <polygon points="280,81 288,81 288,89 280,89" fill="none" stroke="#e11f97" stroke-width="2"/>
 <polygon points="312,80 317,89 307,89" fill="none" stroke="#cd5400" stroke-width="2"/>
 <circle cx="314" cy="85" r="5" fill="#0578e7"/>
 <text x="186" y="108" text-anchor="end" fill="#797979">20</text>
-<line x1="317" y1="104" x2="356" y2="104" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="317,98 323,104 317,110 311,104" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="317,100 325,100 325,108 317,108" fill="none" stroke="#e11f97" stroke-width="2"/>
+<line x1="316" y1="104" x2="356" y2="104" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="316,98 322,104 316,110 310,104" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="316,100 324,100 324,108 316,108" fill="none" stroke="#e11f97" stroke-width="2"/>
 <polygon points="347,99 352,108 342,108" fill="none" stroke="#cd5400" stroke-width="2"/>
 <circle cx="356" cy="104" r="5" fill="#0578e7"/>
 <text x="0" y="133" text-anchor="start" fill="#797979">jaynes-cummings-spectrum</text>
 <text x="186" y="133" text-anchor="end" fill="#797979">3</text>
-<line x1="243" y1="129" x2="269" y2="129" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="243,123 249,129 243,135 237,129" fill="none" stroke="#038d25" stroke-width="2"/>
+<line x1="244" y1="129" x2="269" y2="129" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="244,123 250,129 244,135 238,129" fill="none" stroke="#038d25" stroke-width="2"/>
 <polygon points="269,124 274,133 264,133" fill="none" stroke="#cd5400" stroke-width="2"/>
 <circle cx="245" cy="129" r="5" fill="#0578e7"/>
 <text x="186" y="152" text-anchor="end" fill="#797979">8</text>
-<line x1="300" y1="148" x2="356" y2="148" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="354,142 360,148 354,154 348,148" fill="none" stroke="#038d25" stroke-width="2"/>
+<line x1="301" y1="148" x2="356" y2="148" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="355,142 361,148 355,154 349,148" fill="none" stroke="#038d25" stroke-width="2"/>
 <polygon points="356,143 361,152 351,152" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="300" cy="148" r="5" fill="#0578e7"/>
+<circle cx="301" cy="148" r="5" fill="#0578e7"/>
 <text x="0" y="177" text-anchor="start" fill="#797979">source</text>
 <text x="186" y="177" text-anchor="end" fill="#797979">2</text>
 <line x1="351" y1="173" x2="431" y2="173" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
 <polygon points="374,167 380,173 374,179 368,173" fill="none" stroke="#038d25" stroke-width="2"/>
 <polygon points="347,169 355,169 355,177 347,177" fill="none" stroke="#e11f97" stroke-width="2"/>
 <polygon points="431,168 436,177 426,177" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="403" cy="173" r="5" fill="#0578e7"/>
+<circle cx="402" cy="173" r="5" fill="#0578e7"/>
 <text x="0" y="202" text-anchor="start" fill="#797979">slices</text>
 <text x="186" y="202" text-anchor="end" fill="#797979">3</text>
-<line x1="256" y1="198" x2="344" y2="198" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="256,192 262,198 256,204 250,198" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="265,194 273,194 273,202 265,202" fill="none" stroke="#e11f97" stroke-width="2"/>
+<line x1="258" y1="198" x2="344" y2="198" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="258,192 264,198 258,204 252,198" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="263,194 271,194 271,202 263,202" fill="none" stroke="#e11f97" stroke-width="2"/>
 <polygon points="344,193 349,202 339,202" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="264" cy="198" r="5" fill="#0578e7"/>
+<circle cx="266" cy="198" r="5" fill="#0578e7"/>
 <text x="186" y="221" text-anchor="end" fill="#797979">5</text>
-<line x1="272" y1="217" x2="345" y2="217" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
-<polygon points="272,211 278,217 272,223 266,217" fill="none" stroke="#038d25" stroke-width="2"/>
-<polygon points="271,213 279,213 279,221 271,221" fill="none" stroke="#e11f97" stroke-width="2"/>
-<polygon points="345,212 350,221 340,221" fill="none" stroke="#cd5400" stroke-width="2"/>
-<circle cx="310" cy="217" r="5" fill="#0578e7"/>
+<line x1="270" y1="217" x2="346" y2="217" stroke="#797979" stroke-width="2" stroke-opacity="0.4"/>
+<polygon points="270,211 276,217 270,223 264,217" fill="none" stroke="#038d25" stroke-width="2"/>
+<polygon points="272,213 280,213 280,221 272,221" fill="none" stroke="#e11f97" stroke-width="2"/>
+<polygon points="346,212 351,221 341,221" fill="none" stroke="#cd5400" stroke-width="2"/>
+<circle cx="311" cy="217" r="5" fill="#0578e7"/>
 </svg>

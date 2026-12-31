@@ -29,7 +29,7 @@ evolution does to any state.
 | [Conditions](conditions.md) | What is signalled, and when |
 | [Reference](reference.md) | Every exported symbol, made from the docstrings |
 | [The matrix package](matrices.md) | Internal: the contract of the linear algebra |
-| [Benchmarks](benchmarks.md) | Results and times beside those of three other libraries, before and after the larger changes, and on several threads, with charts |
+| [Benchmarks](benchmarks.md) | Results and times of 1.0.0 beside those of three other libraries and of older versions, and on several threads, with charts |
 
 Every example on these pages is run by [examples.lisp](https://github.com/thephoeron/cl-oqs/blob/main/tests/tools/examples.lisp), which compares what
 it returns with what the page says.
