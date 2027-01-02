@@ -14,7 +14,7 @@ pull request, which holds each milestone's list and the choices made on the
 way. M20 and M21 were added on 2026-12-29 and came before M19. LispWorks was tested at the end, in M19. The novelty survey is done; see
 [SURVEY.md](SURVEY.md). [ROADMAP.md](ROADMAP.md) says what each release is for,
 what it risks and when it counts as done; this plan has the work. M22 to M27 were added on 2027-01-02, for
-speed after 1.0.0. M22's plan waits for Colin's approval, and the other five are a first cut. M1 to M6 make
+speed after 1.0.0. They make up 1.1.0, on one pull request, at Colin's choice of that day. M1 to M6 make
 up v0.1. M7 to M21 lead to 1.0.0, and are a first cut that each milestone's own
 plan may change.
 
@@ -577,8 +577,6 @@ below don't repeat that.
 
 ## M22. Arrays and needed numbers (1.1.0)
 
-**Status: a plan, waiting for Colin's approval.** No library code of it exists.
-
 It makes two things faster on every Lisp, with no vector code, no new exported name and no new dependency:
 
 1. **Arrays that cross the interface.** Each call with an array tests every entry twice through a condition handler, and then again in the copy. For
@@ -636,17 +634,13 @@ On SBCL 2.7.0, one thread, least of several means, with portable code only. It i
 - `steady-state` keeps its way. It has to look at every block, since it counts the steady states and returns rates. It gains from F22.1 and F22.2 only.
 - Tests: against `steady-state` on drawn systems with and without a symmetry. Systems with two steady states, dark states, levels that nothing leads to. The old way, when forced, gives the same state.
 
-### F22.4 The release
-
-- Times of all problems, of 1.0.0 and of both Julia libraries and QuTiP, on one machine in one session, in every table and chart. Results as well.
-- A timing of building the problems joins the measuring tool, since this release is about that.
-- The manual: what `steady-state-by-iteration` does now. The reference, the changelog, the list of breaks, a review of the new code, and all seven Lisps.
-- The version is 1.1.0: nothing in the interface changes, and SemVer 2 allows a minor version for substantial improvements inside.
+- The manual and the changelog say that `steady-state-by-iteration` may return another steady state than 1.0.0 where there are several.
+- Tests that exact problems are untouched: rationals, integers beyond fixnums, and ones that no double-float can hold.
 
 ### Target, and point to stop
 
 - **Target on SBCL:** building each of the three problems above takes at most half as long. `jaynes-cummings-iterated` 10, 25 and 50 take at most a third. No problem of the benchmark takes more than 6 percent longer.
-- **Point to stop:** if the symmetric problems don't get twice as fast, F22.3 stays out, and the release has the arrays alone.
+- **Point to stop:** if the symmetric problems don't get twice as fast, F22.3 stays out.
 
 ### Premises and assumptions
 
@@ -660,11 +654,11 @@ On SBCL 2.7.0, one thread, least of several means, with portable code only. It i
 
 Assumptions, for Colin to correct:
 
-1. **Following a state from the needed numbers alone moves to M24.** The plan that he approved had it in this release. It needs the generator as a real matrix for the series of M24, and would be written twice.
+1. **Following a state from the needed numbers alone moves to M24.** The plan that he approved had it here. It needs the generator as a real matrix for the series of M24, and would be written twice.
 2. When a system has several steady states, `steady-state-by-iteration` may return another one than 1.0.0 does. Its documentation promises one, and says that it doesn't check for others.
 3. A run on LispWorks is welcome before the tag, for the tests and the time to build the problems. The release doesn't wait for it.
 
-## M23. Faster loops (1.2.0)
+## M23. Faster loops (1.1.0)
 
 - Products of a sparse and a dense matrix in slices of rows, and dense products in blocks. Portable first, as the reference.
 - The same in vector code through `sb-simd`, in files that only SBCL loads (D16). They ask the processor which width it has.
@@ -673,29 +667,32 @@ Assumptions, for Colin to correct:
   caller hears where there is no such instruction, how the setting reaches worker threads, and within what tolerance the results are tested.
 - The manual gives the measured effect on results, by kind of problem, beside the gain.
 
-## M24. Series and turning frame (1.3.0)
+## M24. Series and turning frame (1.1.0)
 
 - Faber polynomials for generators that are constant in time, on a region that holds the generator's numerical range, with a check that notices when it doesn't.
 - A turning frame for generators with a fast diagonal part, such as driven systems (Lawson 1967).
 - Means from only the numbers that they need.
 - `:automatic` as the new default of `:method`, with `:runge-kutta` as it is (D18).
 
-## M25. Trajectories, sources and small systems (1.4.0)
+## M25. Trajectories, sources and small systems (1.1.0)
 
 - Jumps and homodyne steps from maps that are made once, with the same runs for the same seeds up to rounding.
 - The figures of a pulse from step maps with weights of higher order.
 - Steady states of chains by an iteration that needs no factors. Short pulses and weak coupling without the matrix on states, or with a small one.
 
-## M26. Sparse factors with dense blocks (1.5.0)
+## M26. Sparse factors with dense blocks (1.1.0)
 
 - An order by nested dissection for any system, and an LU over dense fronts.
 - Stop here if a general order loses the gain that the trial had with one made by hand.
 
-## M27. Dense systems (1.6.0)
+## M27. Dense systems, and the release (1.1.0)
 
 - Dense products without padding, and half of them where the result is Hermitian.
 - Several trajectories side by side.
-- Stop here if neither comes near the Julia libraries.
+- Leave out what comes nowhere near the Julia libraries.
+- Times of all problems, of 1.0.0, both Julia libraries and QuTiP, in turns on one machine in one session, in every table and chart. Results as well.
+- A timing of building the problems joins the measuring tool.
+- The manual, the reference, the changelog and the list of breaks. A review of all code, and all seven Lisps.
 
 ## ME. The move to EigenLisp's linear algebra (no fixed release)
 

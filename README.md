@@ -127,7 +127,7 @@ for LispWorks too.
 - [tests/](tests/README.md): what is tested, how to run it, and the tools.
 - [benchmarks/](benchmarks/README.md): the problems, and how to repeat the comparison. The results and times are [in the manual](docs/benchmarks.md).
 - [CHANGELOG.md](CHANGELOG.md): what changed in each release.
-- [ROADMAP.md](ROADMAP.md) and [BUILD-PLAN.md](BUILD-PLAN.md): every release up to 1.0.0, the six planned after it, and the work in them.
+- [ROADMAP.md](ROADMAP.md) and [BUILD-PLAN.md](BUILD-PLAN.md): every release up to 1.0.0, 1.1.0 after it, and the work in them.
 - [PITCH.md](PITCH.md) and [SURVEY.md](SURVEY.md): the first design, and the prior art.
 
 ## About this library
