@@ -42,13 +42,8 @@
 
 (defun %planes-product (a b)
   "The sum of the products of the numbers of the PLANES A and B, for which the padding is the same."
-  (let ((x (planes-numbers a)) (y (planes-numbers b)) (sum 0d0) (more 0d0))
-    (declare (type double-vector x y) (type double-float sum more) (optimize (speed 3) (safety 0)))
-    ;; the padding holds zeros, and is even
-    (loop for i of-type index from 0 below (1- (length x)) by 2
-          do (setf sum (+ sum (* (aref x i) (aref y i)))
-                   more (+ more (* (aref x (1+ i)) (aref y (1+ i))))))
-    (+ sum more (if (oddp (length x)) (* (aref x (1- (length x))) (aref y (1- (length x)))) 0d0))))
+  ;; the padding holds zeros
+  (sum-of-products (planes-numbers a) (planes-numbers b) (%doubles +lanes+)))
 
 (defun %add-planes (target scale source)
   "Add SCALE times SOURCE to TARGET, both PLANES."

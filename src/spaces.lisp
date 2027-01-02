@@ -1,6 +1,6 @@
 ;;;; src/spaces.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -105,10 +105,14 @@ vector counts fastest."))
   "A fresh array of ROWS and COLUMNS with the values of FUNCTION on the row and the column:
 rationals when all of them are, and complex double-floats otherwise."
   (let ((array (make-array (list rows columns) :initial-element 0)))
+    (declare (type (simple-array t (* *)) array))
     (dotimes (i rows)
       (dotimes (j columns)
         (setf (aref array i j) (funcall function i j))))
-    (array-of (matrix-of array))))
+    ;; small integers, as most operators have, need neither a check nor another form
+    (if (loop for i below (array-total-size array) always (typep (row-major-aref array i) 'fixnum))
+        array
+        (array-of (matrix-of array)))))
 
 (defun identity-operator (space)
   "The identity on SPACE, in integers."

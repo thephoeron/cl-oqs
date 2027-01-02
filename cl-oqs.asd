@@ -30,6 +30,7 @@
                              (:file "slices")
                              (:file "series")
                              (:file "real-maps")
+                             (:file "stabilised")
                              (:file "runs")
                              (:file "congruences")
                              (:file "random")

@@ -133,6 +133,35 @@
   ;; and when nothing happens at all, any state is steady
   (expect-values (list (plain-sum 0.5d0 (plain-identity 2)) 0d0 0) (steady-state-by-iteration (make-lindblad-generator #2A((0 0) (0 0)) '())) :test #'equalp))
 
+(deftest steady-states-from-nothing
+    (:suite large-steps :claim "For systems of many small parts the applications of the generator alone lead to the steady state, whose matrix is its own adjoint, and for ladders of levels they aren't tried")
+  (flet ((from-nothing (generator tolerance limit)
+           (let ((loss (cl-oqs::%loss-matrix generator 0)))
+             (cl-oqs::%iterate-from-nothing generator loss 0 (* tolerance (cl-oqs/matrices:one-norm loss)) limit))))
+    (dolist (length '(3 4))
+      ;; in floats, since a direct solution in rationals takes long
+      (let* ((chain (cl-oqs/benchmark::spin-chain length))
+             (generator (make-lindblad-generator (in-floats (evolution-generator-hamiltonian chain)) (evolution-generator-jumps chain))))
+        (multiple-value-bind (state count) (from-nothing generator 1d-11 5000)
+          (expect (< 20 count 400))
+          (expect (close-p (back state) (steady-state generator) 1d-9))
+          (expect (zerop (distance (back state) (plain-adjoint (back state)))))
+          (multiple-value-bind (same rate steps) (steady-state-by-iteration generator :tolerance 1d-11)
+            (expect (close-p same (back state) 1d-13))
+            (expect (plusp rate))
+            (expect-equal count steps)))
+        ;; what led nowhere is counted
+        (multiple-value-bind (state count) (from-nothing generator 1d-11 10)
+          (expect-equal nil state)
+          (expect (<= 10 count 14)))))
+    (expect-equal nil (from-nothing (fed-cavity 12) 1d-10 5000))
+    (expect-equal nil (from-nothing (cl-oqs/benchmark::jaynes-cummings 10) 1d-10 5000)))
+  (flet ((front (array) (call 'widest-front (list (sparse array)))))
+    (expect-equal 1 (front (plain-identity 5)))
+    (expect-equal 1 (front (table 5 5 (lambda (i j) (if (= i (1+ j)) 1 0)))))
+    (expect-equal 4 (front (table 5 5 (lambda (i j) (if (zerop i) j 0)))))
+    (expect-equal 2 (front (table 5 5 (lambda (i j) (if (= i (floor (1- j) 2)) 1 0)))))))
+
 (defun warm-cavity-and-atom (levels drive)
   "An atom in a warm cavity of LEVELS levels, which keeps their number of excitations but for the jumps, and with a DRIVE that doesn't."
   (let* ((cavity (make-oscillator levels)) (space (make-product-space cavity (qubit))) (a (operator-on space 0 (lowering-operator cavity)))

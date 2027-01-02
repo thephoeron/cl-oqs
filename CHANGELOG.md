@@ -25,6 +25,8 @@ Everything below is for 1.1.0, the release for speed.
 - Systems of a few levels that don't change between breakpoints are followed by exponentials, made once for each different time between outputs, without any error but
   that of rounding. `:tolerance` and `:step-limit` have no effect then.
 - `evolution-matrix`, `evolution-channel` and everything built on them work with real matrices, which takes less than a quarter of the time.
+- `steady-state-by-iteration` solves systems of many small parts, as chains of spins, by applications of the generator alone (BiCGStab), in the memory of nine
+  states.
 - `photon-pulse-figures` takes all pairs of times from one solution back in time, for systems of up to eight levels in Lindblad form.
 - `run-measurement`, `measurement-means` and `states-of-record` make the matrices of their steps once for each length, when the generator doesn't change in time.
 

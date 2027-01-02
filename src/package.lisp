@@ -182,6 +182,8 @@
            #:make-numbers
            #:combine-into
            #:error-size
+           #:widest-front
+           #:stabilised-steady-state
            ;; maps of small systems
            #:real-map-of
            #:matrix-of-real-map

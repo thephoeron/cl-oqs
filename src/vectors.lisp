@@ -18,6 +18,7 @@
                               :real-rows ,(%real-rows width fused)
                               :slices ,(%slices width fused)
                               :sum ,(%sum width fused)
+                              :products ,(%products width fused)
                               :turn ,(%turn width fused)
                               :errors ,(%errors width)))))
     (list (list '("AVX512F") nil (loops-of :avx-512 8 nil))

@@ -57,8 +57,16 @@
                (errors ()
                  (let ((sums (make-array 8 :element-type 'double-float :initial-element 0d0)))
                    (apply (cl-oqs/matrices::loops-errors cl-oqs/matrices::*loops*) sums (append vectors (list low count count 1d-3 1d-2)))
+                   (list sums)))
+               (products ()
+                 (let ((sums (drawn-numbers prng 32)))
+                   (fill sums 1d0)
+                   (funcall (cl-oqs/matrices::loops-products cl-oqs/matrices::*loops*) sums (first vectors) (second vectors) count)
                    (list sums))))
-          (dolist (job (list #'sum #'errors))
+          ;; the plain form is that of the definition
+          (with-form cl-oqs/matrices::*plain-loops*
+            (lambda () (expect (close-p (+ 32 (loop for i below count sum (* (aref (first vectors) i) (aref (second vectors) i)))) (reduce #'+ (first (products))) 1d-9))))
+          (dolist (job (list #'sum #'errors #'products))
             (let ((expected (with-form cl-oqs/matrices::*plain-loops* job)))
               (dolist (form (every-form))
                 (expect (forms-agree-p form expected (with-form form job))

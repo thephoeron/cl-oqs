@@ -107,6 +107,17 @@ times that of COSINES and SINES in its place, or the conjugate of that when BACK
           (setf (aref target p) (- (* x c) (* y s))
                 (aref target q) (+ (* y c) (* x s)))))))
 
+(defconstant +lanes+ 32
+  "The number of sums, side by side, into which ADD-PRODUCTS goes.")
+
+(defun add-products (sums x y count)
+  "Add to each of the +LANES+ numbers SUMS the products of the numbers of X and Y in the same places, those of place I to sum (MOD I +LANES+), for the first
+COUNT places."
+  (declare (type double-vector sums x y) (type index count) (optimize (speed 3) (safety 0)))
+  (dotimes (i count sums)
+    (let ((lane (logand i (1- +lanes+))))
+      (setf (aref sums lane) (+ (aref sums lane) (* (aref x i) (aref y i)))))))
+
 (defun sum-errors (sums er ei ar ai br bi from distance count absolute relative)
   "Add to the eight numbers SUMS the squares that ERROR-SIZE describes, for COUNT complex numbers, number I to the sum (MOD I 8).  Their
 real parts begin at FROM, and the imaginary ones DISTANCE after them."
@@ -131,6 +142,7 @@ real parts begin at FROM, and the imaginary ones DISTANCE after them."
   (real-rows #'add-real-rows :type function :read-only t)
   (slices #'apply-slices :type function :read-only t)
   (sum #'sum-rows :type function :read-only t)
+  (products #'add-products :type function :read-only t)
   (turn #'turn-numbers :type function :read-only t)
   (errors #'sum-errors :type function :read-only t))
 
@@ -165,3 +177,12 @@ the warning NO-FUSED-MULTIPLY-ADD and runs the plain loops.")
   (or *loops* (first *loops-here*)))
 
 (pushnew '*loops* *followed-variables*)
+
+(defun sum-of-products (x y sums)
+  "The sum of the products of the numbers of X and Y, vectors of one length, with the space SUMS for +LANES+ numbers."
+  (declare (type double-vector x y sums))
+  (fill sums 0d0)
+  (funcall (loops-products (loops-in-use)) sums x y (length x))
+  (let ((sum 0d0))
+    (declare (type double-float sum))
+    (dotimes (lane +lanes+ sum) (setf sum (+ sum (aref sums lane))))))

@@ -244,6 +244,14 @@ function that applies it, and GOAL the largest rate to be left."
             (declare (ignore residual))
             (values (%with-trace (funcall inverse solution) 1) count))))))
 
+(defun %iterate-from-nothing (generator loss time goal limit)
+  "The same by products of GENERATOR and states alone, or NIL when they don't lead there soon, or aren't likely to.  They do for systems of many
+small parts that all lose something, whose factors would be nearly full, and hardly for a ladder of levels, whose factors are small."
+  (let* ((size (matrix-rows loss)) (jumps (%jumps-at generator time)) (sparse (sparse-of loss)))
+    (when (and (>= size 8) (<= (* 1/4 size) (widest-front (cons sparse (mapcar #'second jumps)))))
+      (let ((map (sliced-map size sparse jumps)))
+        (when map (stabilised-steady-state map size (one-norm loss) (/ goal 2) limit))))))
+
 (defun %iterate-from-factors (generator time goal dimension limit)
   "The same by incomplete factors of the sparse matrix of GENERATOR, or NIL when they need more memory than DIMENSION states, or
 don't exist.
@@ -272,9 +280,9 @@ up to twice of what it holds.  A number on the way to the matrix has 40."
 floats.  The second value is the Frobenius norm of the rate at which it still changes, and the third how often the generator was applied.
 
 The memory is that of about DIMENSION + 30 states.  A symmetry can leave few numbers of a state for which the state with everything in the
-first level matters.  Then a steady state comes from these alone, by a direct solution.  Otherwise, when sparse factors of the generator fit into that, with their small numbers
-left out, a few applications are enough.  Otherwise, as for a chain of six spins, it starts from what the losses alone do to a state,
-which takes more of them.
+first level matters.  Then a steady state comes from these alone, by a direct solution.  A system of many small parts, as a chain of spins, usually needs nothing but
+applications of the generator, and nine states.  Otherwise, when sparse factors of the generator fit into the memory, with their small numbers
+left out, a few applications are enough.  And otherwise it starts from what the losses alone do to a state, which takes more of them.
 
 It stops when the second value is
 TOLERANCE times the largest column sum of the Hamiltonian and the losses, or signals a NOT-CONVERGED when LIMIT applications didn't lead
@@ -291,6 +299,11 @@ A generator that changes in time is taken as it is at TIME."
            (action (%action generator nil)) (goal (* tolerance (one-norm loss))) (steps 0) (rate nil))
       (flet ((changed (state) (funcall action time (zero-matrix size size) state)))
         (dolist (way (list (lambda () (values (reached-steady-matrix loss (%jumps-at generator time)) 1))
+                           (lambda ()
+                             (multiple-value-bind (state count) (%iterate-from-nothing generator loss time goal limit)
+                               ;; steps that led nowhere count too
+                               (when (and count (null state)) (incf steps count))
+                               (values state count)))
                            (lambda () (%iterate-from-factors generator time goal dimension limit))
                            (lambda () (%iterate-from-losses generator loss #'changed goal dimension (max 1 (- limit steps)))))
                      (error 'not-converged :operator 'steady-state-by-iteration :residual rate :tolerance goal :steps steps))

@@ -86,12 +86,29 @@ MAKE-SECULAR-GENERATOR makes from the same arguments."
                                                                        (%spectrum-at 'make-bloch-redfield-generator function (- high low))))))
                           collect (cons a (product vectors (matrix-of own) (adjoint vectors)))))))))
 
+(defun %left-of-couplings (generator)
+  "P = -i H - the sum of A Q for the Bloch-Redfield GENERATOR, a fresh dense matrix."
+  (let ((left (copy-of (dense-of (floating (scaled #C(0 -1) (%constant-hamiltonian generator)))))))
+    (loop for (a . q) in (%couplings generator) do (add-product left -1 a q))
+    left))
+
+(defmethod %superoperator ((generator bloch-redfield-generator) time exact)
+  "By Kronecker products, from the four terms."
+  (declare (ignore time))
+  (when exact (%refuse 'evolution-generator-matrix 'generator generator "a generator that is in rationals"))
+  (let* ((size (evolution-generator-dimension generator)) (one (identity-matrix size)) (left (%left-of-couplings generator))
+         (target (zero-matrix (* size size) (* size size))))
+    (add-kronecker target 1 left one)
+    (add-kronecker target 1 one (conjugated left))
+    (loop for (a . q) in (%couplings generator)
+          do (add-kronecker target 1 q (transposed a))
+             (add-kronecker target 1 a (conjugated q)))
+    target))
+
 (defmethod %action ((generator bloch-redfield-generator) exact)
   "The four terms, as P S + S P* + the sum of Q S A and A S Q*, with P = -i H - A Q."
   (when exact (%refuse 'evolution-generator-action 'generator generator "a generator that is in rationals"))
-  (let ((left (floating (scaled #C(0 -1) (%constant-hamiltonian generator)))))
-    (setf left (dense-of left))
-    (loop for (a . q) in (%couplings generator) do (add-product left -1 a q))
+  (let ((left (%left-of-couplings generator)))
     (let ((right (adjoint left)) (work (zero-like left)))
       (lambda (time target state)
         (declare (ignore time))
@@ -105,7 +122,7 @@ MAKE-SECULAR-GENERATOR makes from the same arguments."
         target))))
 
 (defmethod %real-parts ((generator bloch-redfield-generator))
-  "One, from the action on each entry of a state: it takes Hermitian matrices to Hermitian ones."
+  "One: it takes Hermitian matrices to Hermitian ones."
   (list (cons nil (real-map-of (%superoperator generator 0 nil) (evolution-generator-dimension generator)))))
 
 (defun make-secular-generator (hamiltonian couplings &key (tolerance 1d-9))

@@ -305,6 +305,27 @@ their numbers of A."
             ;; two loops, each without the question
             (if back (turn t) (turn nil)))))))
 
+(defun %products (width fused)
+  "ADD-PRODUCTS for vectors of WIDTH."
+  (let ((lanes (%names "LANE" (/ +lanes+ width))))
+    `(lambda (sums x y count)
+       (declare (type double-vector sums x y) (type index count) ,@*unsafe*)
+       ,(%in-memory '(sums x y)
+          `((let (,@(loop for lane in lanes for from from 0 by width collect `(,lane ,(%at width 'sums-at from))) (i 0))
+              (declare (type index i))
+              ,(%declared width lanes)
+              (loop while (<= (the index (+ i +lanes+)) count)
+                    do (progn (setf ,@(loop for lane in lanes for from from 0 by width
+                                            append `(,lane ,(%plus-product width fused lane (%at width 'x-at `(the index (+ i ,from)))
+                                                                           (%at width 'y-at `(the index (+ i ,from)))))))
+                              (setf i (the index (+ i +lanes+)))))
+              (setf ,@(loop for lane in lanes for from from 0 by width append `(,(%at width 'sums-at from) ,lane)))
+              ,@(%clear-uppers)
+              (loop while (< i count)
+                    do (let ((lane (logand i (1- +lanes+))))
+                         (setf ,(%at 1 'sums-at 'lane) ,(%plus-product 1 fused (%at 1 'sums-at 'lane) (%at 1 'x-at 'i) (%at 1 'y-at 'i))
+                               i (the index (1+ i)))))))))))
+
 (defun %errors (width)
   "SUM-ERRORS for vectors of WIDTH.  The eight sums are in one vector or in two."
   (flet ((square (width re im)

@@ -200,8 +200,9 @@ imaginary parts.  The DIMENSION is NIL for some of these numbers alone."
 
 (defun sliced-map (dimension g jumps)
   "L(S) = G S + S G* + sum of R J S J* as a SLICED-MAP on states of DIMENSION, or NIL when it isn't sparse enough for one.  G is a
-sparse matrix in floats, or NIL for 0, and JUMPS a list of lists (R J) of a double-float and a sparse matrix in floats."
-  (let ((slicer (%begin-slicer (* 2 dimension dimension))) (row 0))
+sparse matrix in floats, or NIL for 0, and JUMPS a list of lists (R J) of a real number and a sparse matrix in floats."
+  (let ((slicer (%begin-slicer (* 2 dimension dimension))) (row 0)
+        (jumps (loop for (rate . matrix) in jumps collect (cons (coerce rate 'double-float) matrix))))
     (declare (type index row))
     (dolist (imaginary '(nil t))
       (dotimes (i dimension)
