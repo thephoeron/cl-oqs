@@ -1,6 +1,6 @@
 ;;;; tests/sources.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -82,6 +82,23 @@
                                                                   (realpart (aref means i j)))))))
                        4)))
           (expect (close-p (- 1 (/ (* 2 mean) (expt photons 2))) (- overlap g2) 2d-3)))))))
+
+(deftest pairs-of-times-at-once
+    (:suite sources :trials 6 :claim "The integrals over all pairs of times are the same from one solution back in time as from one solution for each time of the first photon, for any operator and for a Hamiltonian and rates that change and jump in time")
+  (with-prng (prng)
+    (with-factors ((size (integers 2 3)) (counts (one-of '((2) (4 2)))))
+      (let* ((g (make-lindblad-generator (list (cons 1 (drawn-hermitian prng size)) (cons (lambda (time) (if (< time 1/2) (sin time) 1)) (drawn-hermitian prng size)))
+                                         (list (cons 1/8 (drawn-array prng size size)) (cons (lambda (time) (if (< time 1/2) 0 (/ time 8))) (drawn-array prng size size)))
+                                         :breakpoints '(1/2)))
+             (v (call 'floating (call 'matrix-of (drawn-array prng size size)))) (state (drawn-state prng size))
+             (maps (cl-oqs::%back-in-time g (call 'sparse-of v))))
+        (expect maps)
+        (loop for count in counts
+              for (mean pairs overlap) in (cl-oqs::%figures-for-counts g maps state v 0.1d0 1d0 counts 1d-10 100000)
+              do (multiple-value-bind (m g2 j) (cl-oqs::%pulse-integrals g state v 0.1d0 (cl-oqs::%panels (cl-oqs::%parts-of-time g 0.1d0 1d0) count) 1d-10 100000)
+                   (expect (close-p m mean (* 1d-7 m)))
+                   (expect (close-p g2 pairs (* 1d-6 (+ 1 g2))))
+                   (expect (close-p j overlap (* 1d-6 (+ 1 j))))))))))
 
 (deftest breakpoints-in-a-pulse
     (:suite sources :claim "A pulse that is switched on and off is cut there, and few panels are enough")

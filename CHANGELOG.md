@@ -22,6 +22,7 @@ Everything below is for 1.1.0, the release for speed.
 - `run-trajectory` and `trajectory-means` follow a generator that doesn't change in time by matrices that are made once, and several runs at a time. There is no
   error but that of rounding then, and `:tolerance` has no effect. A seed draws the numbers that it drew in 1.0.0, so its jumps come at times that differ by about the tolerance there. Generators
   that change in time, systems of more than 200 levels and lists with more than eight different times between outputs go by Runge-Kutta steps, as before.
+- `photon-pulse-figures` takes all pairs of times from one solution back in time, for systems of up to eight levels in Lindblad form.
 - `run-measurement`, `measurement-means` and `states-of-record` make the matrices of their steps once for each length, when the generator doesn't change in time.
 
 Documents, tests and tools:
