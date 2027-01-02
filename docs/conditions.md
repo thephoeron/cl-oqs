@@ -14,7 +14,7 @@ The order of the classes, with a line from each class up to the one that it is a
 
 <!-- diagrams.lisp: conditions -->
 
-![Hasse diagram of classes, the more general ones higher: oqs-error is a kind of error; oqs-error and oqs-warning are kinds of oqs-condition; oqs-warning is a kind of warning; argument-error, dimension-mismatch, not-hermitian, negative-rate, not-traceless, not-positive, unsupported-generator, step-limit-reached, several-steady-states, no-steady-state, leaked-weight, no-such-source and not-converged are kinds of oqs-error; no-threads is a kind of oqs-warning](assets/images/hasse/conditions.svg)
+![Hasse diagram of classes, the more general ones higher: oqs-error is a kind of error; oqs-error and oqs-warning are kinds of oqs-condition; oqs-warning is a kind of warning; argument-error, dimension-mismatch, not-hermitian, negative-rate, not-traceless, not-positive, unsupported-generator, step-limit-reached, several-steady-states, no-steady-state, leaked-weight, no-such-source and not-converged are kinds of oqs-error; no-fused-multiply-add and no-threads are kinds of oqs-warning](assets/images/hasse/conditions.svg)
 
 <!-- end of conditions -->
 
@@ -31,4 +31,5 @@ The order of the classes, with a line from each class up to the one that it is a
 | `leaked-weight` | Say what becomes of [what leaks](channels.md#leakage) |
 | `no-such-source` | The light has more in it than a main photon and one extra. Use the [figures](sources.md) themselves |
 | `not-converged` | Give a larger `:dimension` or `:limit`, or a larger tolerance |
+| `no-fused-multiply-add` | A warning. `*fused-multiply-add*` is true, and the processor or this Lisp has no [such instruction](speed.md#fused-multiply-add). The results are those without it |
 | `no-threads` | A warning. This Lisp has no [threads](parallel.md) for the library, and the results are the same |

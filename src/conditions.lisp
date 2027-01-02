@@ -1,6 +1,6 @@
 ;;;; src/conditions.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -24,6 +24,7 @@
 ;;;;       no-such-source
 ;;;;       not-converged
 ;;;;     oqs-warning
+;;;;       no-fused-multiply-add
 ;;;;       no-threads
 
 (in-package #:cl-oqs/conditions)
@@ -226,3 +227,11 @@ times one extra photon in each pulse."))
              (format stream "one thread does the work of the ~D that were asked for, since lparallel doesn't load on this Lisp."
                      (no-threads-requested condition))))
   (:documentation "Signalled as a warning when a call asks for threads that this Lisp can't have.  The results are the same."))
+
+(define-condition no-fused-multiply-add (oqs-warning)
+  ()
+  (:report (lambda (condition stream)
+             (%report-operator condition stream)
+             (format stream "*FUSED-MULTIPLY-ADD* is true, but there is no such instruction here.  The plain loops do the work.")))
+  (:documentation "Signalled as a warning when *FUSED-MULTIPLY-ADD* is true where the library can't use such an instruction: on any Lisp
+but SBCL, and on a processor that has none.  The results are those without it."))

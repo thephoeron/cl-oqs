@@ -1,6 +1,6 @@
 ;;;; src/package.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -64,6 +64,7 @@
            #:not-converged-tolerance
            #:not-converged-steps
            #:oqs-warning
+           #:no-fused-multiply-add
            #:no-threads
            #:no-threads-requested))
 (setf (documentation (find-package '#:cl-oqs/conditions) t)
@@ -72,6 +73,8 @@
 (defpackage #:cl-oqs/tasks
   (:use #:cl)
   (:export #:*runner*
+           #:*followed-variables*
+           #:following
            #:*least-work*
            #:runner-workers
            #:run-tasks
@@ -84,6 +87,8 @@
   (:use #:cl #:cl-oqs/conditions #:cl-oqs/tasks)
   (:export ;; numbers that are too small
            #:without-underflow
+           ;; the loops that do the work
+           #:*fused-multiply-add*
            ;; the kinds of matrix
            #:matrix
            #:matrix-rows
@@ -151,6 +156,11 @@
            #:approximate-inverse
            #:steady-directions
            #:resolvent
+           ;; generators on states as vectors of reals
+           #:make-planes
+           #:sliced-map
+           #:sliced-map-padding
+           #:map-planes
            ;; steps without garbage
            #:make-numbers
            #:combine-into
@@ -253,8 +263,11 @@ nothing outside this package sees.  Internal to the library.")
            #:not-converged-tolerance
            #:not-converged-steps
            #:oqs-warning
+           #:no-fused-multiply-add
            #:no-threads
            #:no-threads-requested
+           ;; vector code
+           #:*fused-multiply-add*
            ;; spaces and operators
            #:hilbert-space
            #:space-dimension

@@ -1,6 +1,6 @@
 ;;;; src/evolution.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -73,6 +73,48 @@ is its own adjoint.")
     "From its parts."
     (%hermitian-parts-action (%lindblad-parts generator nil) (evolution-generator-dimension generator))))
 
+(defun %weighted-parts (parts)
+  "What PARTS, in floats, stand for, as a list of lists of a function of time for the weight, or NIL for the weight 1, and of G and the
+jumps as SLICED-MAP takes them."
+  (let ((varying '()) (jumps '()))
+    (flet ((part-of (weight)
+             ;; the operators with one function share a part
+             (or (assoc weight varying)
+                 (first (push (list weight nil '()) varying)))))
+      (loop for (weight . matrix) in (lindblad-parts-varying parts)
+            for part = (part-of weight)
+            do (setf (second part) (if (second part) (sparse-of (combination '(1 1) (list (second part) matrix))) matrix)))
+      (loop for (rate operator nil) in (lindblad-parts-jumps parts)
+            do (if (numberp rate)
+                   (push (list (%double rate) operator) jumps)
+                   (push (list 1d0 operator) (third (part-of rate))))))
+    (cons (list nil (lindblad-parts-constant parts) (nreverse jumps))
+          (loop for (weight g own-jumps) in varying
+                collect (let ((weight weight) (value (if own-jumps #'%rate-at #'%coefficient-at)))
+                          (list (lambda (time) (%double (funcall value weight time))) g own-jumps))))))
+
+(defgeneric %sliced-maps (generator)
+  (:documentation "GENERATOR as a list of conses (FUNCTION . MAP) of a function of time, or NIL for 1, and a SLICED-MAP: it is the sum of
+the maps times the values of the functions.  The first has no function.  The value is NIL when GENERATOR isn't in Lindblad form or not
+sparse enough.")
+  (:method ((generator evolution-generator))
+    "None."
+    nil)
+  (:method ((generator lindblad-generator))
+    "From its parts."
+    (loop for (function g jumps) in (%weighted-parts (%lindblad-parts generator nil))
+          for map = (sliced-map (evolution-generator-dimension generator) g jumps)
+          unless map return nil
+          collect (cons function map))))
+
+(defun %sliced-derivative (maps)
+  "The derivative of a state in the form of PLANES under MAPS, as %SLICED-MAPS gives them, as the integrator calls it."
+  (destructuring-bind ((nil . constant) . varying) maps
+    (lambda (clock target state)
+      (map-planes constant target state)
+      (loop for (function . map) in varying
+            do (map-planes map target state (funcall function (aref clock 0)) 0d0 target 1d0)))))
+
 (defun %derivative (action time-dependence)
   "ACTION, a function of a time, a target and a state, as the integrator calls it, with a clock."
   (if (eq time-dependence :constant)
@@ -84,12 +126,19 @@ is its own adjoint.")
 
 (defun %runge-kutta (generator state start times report tolerance step-limit)
   "Call REPORT with the number of each of TIMES and the state then, from STATE at START."
-  (integrate (%derivative (%hermitian-action generator) (evolution-generator-time-dependence generator))
-             state (cons (%double start) times)
-             (lambda (number state)
-               (unless (zerop number) (funcall report (1- number) state)))
-             :breakpoints (mapcar #'%double (%breakpoints generator))
-             :relative tolerance :absolute (* 1d-2 tolerance) :step-limit step-limit))
+  (let ((maps (%sliced-maps generator)))
+    (flet ((follow (derivative state read)
+             (integrate derivative state (cons (%double start) times)
+                        (lambda (number state)
+                          (unless (zerop number) (funcall report (1- number) (funcall read state))))
+                        :breakpoints (mapcar #'%double (%breakpoints generator))
+                        :relative tolerance :absolute (* 1d-2 tolerance) :step-limit step-limit)))
+      (if maps
+          (let ((given (zero-like state)) (padding (reduce #'max maps :key (lambda (part) (sliced-map-padding (cdr part))))))
+            (follow (%sliced-derivative maps)
+                    (copy-into (make-planes (matrix-rows state) padding) state)
+                    (lambda (state) (copy-into given state))))
+          (follow (%derivative (%hermitian-action generator) (evolution-generator-time-dependence generator)) state #'identity)))))
 
 ;;; ------------------------------------------------------------------
 ;;; Exponentials

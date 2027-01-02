@@ -1,6 +1,6 @@
 ;;;; src/tasks.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -37,11 +37,20 @@ caller's thread would have on its own."))
 (defvar *least-work* (ash 1 19)
   "The steps below which a loop stays in the caller's thread, where handing it out would cost more than it saves.  Tests set it to 0.")
 
+(defvar *followed-variables* '()
+  "The special variables whose values in the caller's thread hold for its tasks too.")
+
+(defun following (function)
+  "A function that calls FUNCTION with the values that the variables in *FOLLOWED-VARIABLES* have now, in whatever thread."
+  (let* ((variables *followed-variables*) (values (mapcar #'symbol-value variables)))
+    (lambda (&rest arguments)
+      (progv variables values (apply function arguments)))))
+
 (defun map-tasks (function count work)
   "The values of FUNCTION at the integers from 0 below COUNT, as a simple vector in that order.  Each is about WORK steps.  They are
 computed by *RUNNER* when there is one and all of them are worth it, and otherwise by the caller's thread, one after another."
   (if (and *runner* (> count 1) (>= (* count work) *least-work*))
-      (run-tasks *runner* function count)
+      (run-tasks *runner* (following function) count)
       (let ((values (make-array count)))
         (dotimes (i count values)
           (setf (svref values i) (funcall function i))))))

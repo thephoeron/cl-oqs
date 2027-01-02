@@ -5,6 +5,7 @@ oqs-error is a kind of error
 oqs-error is a kind of oqs-condition
 oqs-warning is a kind of oqs-condition
 oqs-warning is a kind of warning
+no-fused-multiply-add is a kind of oqs-warning
 no-threads is a kind of oqs-warning
 argument-error is a kind of oqs-error
 dimension-mismatch is a kind of oqs-error
@@ -24,7 +25,8 @@ not-converged is a kind of oqs-error
 <polyline points="186,59 290,29" fill="none" stroke="#797979" stroke-width="1.5"/>
 <polyline points="445,59 290,29" fill="none" stroke="#797979" stroke-width="1.5"/>
 <polyline points="445,59 445,29" fill="none" stroke="#797979" stroke-width="1.5"/>
-<polyline points="445,115 445,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="405,115 445,85" fill="none" stroke="#797979" stroke-width="1.5"/>
+<polyline points="445,155 445,85" fill="none" stroke="#797979" stroke-width="1.5"/>
 <polyline points="172,112 186,112 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
 <polyline points="200,112 186,112 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
 <polyline points="172,142 186,142 186,85" fill="none" stroke="#797979" stroke-width="1.5"/>
@@ -48,8 +50,10 @@ not-converged is a kind of oqs-error
 <text x="186" y="76" text-anchor="middle" fill="#797979">oqs-error</text>
 <rect x="397" y="59" width="97" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
 <text x="445" y="76" text-anchor="middle" fill="#797979">oqs-warning</text>
-<rect x="401" y="115" width="89" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
-<text x="445" y="132" text-anchor="middle" fill="#797979">no-threads</text>
+<rect x="320" y="115" width="170" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="405" y="132" text-anchor="middle" fill="#797979">no-fused-multiply-add</text>
+<rect x="401" y="155" width="89" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="445" y="172" text-anchor="middle" fill="#797979">no-threads</text>
 <rect x="53" y="99" width="119" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
 <text x="112" y="116" text-anchor="middle" fill="#797979">argument-error</text>
 <rect x="200" y="99" width="148" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>

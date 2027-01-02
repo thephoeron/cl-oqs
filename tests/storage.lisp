@@ -1,6 +1,6 @@
 ;;;; tests/storage.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -46,7 +46,7 @@
             while line
             do (write-line (string-right-trim '(#\Return) line) out)))))
 
-(defparameter *matrix-files* '("matrices" "factors" "sparse")
+(defparameter *matrix-files* '("matrices" "factors" "sparse" "slices")
   "The files of the matrix package.")
 
 (deftest storage-stays-inside

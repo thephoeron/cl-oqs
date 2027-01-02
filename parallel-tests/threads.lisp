@@ -1,6 +1,6 @@
 ;;;; parallel-tests/threads.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -23,6 +23,16 @@
             (loop for (name . job) in jobs
                   for result in expected
                   do (expect (equalp result (funcall job)) (format nil "~A with ~D workers" name count)))))))))
+
+(deftest threads-use-the-same-loops
+    (:suite threads :claim "Worker threads use the loops that *FUSED-MULTIPLY-ADD* chose for the caller, so results have the bits of one thread with it too")
+  (handler-bind ((no-fused-multiply-add #'muffle-warning))
+    (let* ((*fused-multiply-add* t) (job (rest (first (long-loops 1)))) (expected (funcall job)))
+      (with-workers (3)
+        (with-small-loops
+          (expect (equalp expected (funcall job)))
+          (let* ((own (cl-oqs/matrices::make-loops :name :own)) (cl-oqs/matrices::*loops* own))
+            (expect-equal '(t t t t) (cl-oqs/tasks:mapcar-tasks (lambda (i) (declare (ignore i)) (eq own cl-oqs/matrices::*loops*)) '(0 1 2 3) 1))))))))
 
 (deftest threads-run-at-the-same-time
     (:suite threads :claim "Two tasks can wait for each other: each says that it has begun and then waits until the other has, which one thread could never finish")

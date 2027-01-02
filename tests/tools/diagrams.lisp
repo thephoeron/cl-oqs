@@ -1,6 +1,6 @@
 ;;;; tests/tools/diagrams.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -31,7 +31,7 @@
      (cl-oqs:evolution-generator 250 16) (cl-oqs:lindblad-generator 145 72) (cl-oqs:bloch-redfield-generator 355 72))
     ("conditions" "docs/conditions.md" 310
      (error 100 16) (cl-oqs:oqs-condition 290 16) (warning 445 16)
-     (cl-oqs:oqs-error 186 72) (cl-oqs:oqs-warning 445 72) (cl-oqs:no-threads 445 128)
+     (cl-oqs:oqs-error 186 72) (cl-oqs:oqs-warning 445 72) (cl-oqs:no-fused-multiply-add 405 128) (cl-oqs:no-threads 445 168)
      (cl-oqs:argument-error 186 112 :left) (cl-oqs:dimension-mismatch 186 112 :right)
      (cl-oqs:not-hermitian 186 142 :left) (cl-oqs:negative-rate 186 142 :right)
      (cl-oqs:not-traceless 186 172 :left) (cl-oqs:not-positive 186 172 :right)

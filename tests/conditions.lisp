@@ -1,6 +1,6 @@
 ;;;; tests/conditions.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -38,6 +38,8 @@
      "g2 has to be small, and this is 2/3.")
     (not-converged (:residual 1/2 :tolerance 1/4 :steps 7) (not-converged-residual not-converged-tolerance not-converged-steps)
      "7 steps led to a residual of 1/2 and not to the 1/4 that was asked for.")
+    (no-fused-multiply-add () ()
+     "*FUSED-MULTIPLY-ADD* is true, but there is no such instruction here.  The plain loops do the work.")
     (no-threads (:requested 4) (no-threads-requested)
      "one thread does the work of the 4 that were asked for, since lparallel doesn't load on this Lisp."))
   "For each condition that can be signalled: its type, the arguments that make one, the readers
@@ -73,6 +75,7 @@ that give their values back in order, and its report.")
     (expect-equal '() (set-exclusive-or types (mapcar #'first *condition-examples*)))
     (expect (every (lambda (type) (subtypep type 'oqs-condition)) types) "one root")
     (expect (subtypep 'oqs-error 'error))
+    (expect (subtypep 'no-fused-multiply-add 'warning))
     (expect (subtypep 'no-threads 'warning))
     (expect-equal '() (set-difference (remove-if (lambda (type) (subtypep type 'warning)) types)
                                       (remove-if-not (lambda (type) (subtypep type 'oqs-error)) types)))))
