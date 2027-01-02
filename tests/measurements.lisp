@@ -132,7 +132,7 @@ B = (G E)^1/2 (e^(-i P) N + e^(i P) M).  Its solution is S e^(-G / 2 (N - M)^2 t
           (loop for a in (states-of-record (make-lindblad-generator h jumps) state record :times asked)
                 for b in (states-of-record (hidden-constant h jumps) state record :times asked)
                 do (expect (close-p a b 1d-11))
-                   (expect (same-p a (plain-adjoint a)))))))))
+                   (expect (zerop (distance a (plain-adjoint a))))))))))
 
 (deftest measured-runs-alone-and-together
     (:suite measurements :claim "The means over runs are those of the single runs, whatever the order of the lengths of their steps")
