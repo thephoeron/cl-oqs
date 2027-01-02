@@ -1,6 +1,6 @@
 ;;;; src/factors.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -295,15 +295,25 @@ many columns."
       (let ((here (abs (realpart (%entry matrix i i)))))
         (when (> here size) (setf best i size here))))))
 
-(defun %largest-off-diagonal (matrix)
-  "The row and the column of the largest absolute value above the diagonal of the dense
-MATRIX, and that value, or 0 for all three when there is none."
-  (let ((row 0) (column 0) (size 0))
-    (dotimes (i (matrix-rows matrix) (values row column size))
-      (loop for j from (1+ i) below (matrix-rows matrix)
-            for value = (%entry matrix i j)
-            for here = (+ (abs (realpart value)) (abs (imagpart value)))
-            when (> here size) do (setf row i column j size here)))))
+(defgeneric %largest-off-diagonal (matrix)
+  (:documentation "The row and the column of the largest entry above the diagonal of the dense MATRIX, and the sum of the absolute values of its
+parts, or 0 for all three when there is none.")
+  (:method ((matrix matrix))
+    "For any kind of number."
+    (let ((row 0) (column 0) (size 0))
+      (dotimes (i (matrix-rows matrix) (values row column size))
+        (loop for j from (1+ i) below (matrix-rows matrix)
+              for value = (%entry matrix i j)
+              for here = (+ (abs (realpart value)) (abs (imagpart value)))
+              when (> here size) do (setf row i column j size here)))))
+  (:method ((matrix float-matrix))
+    "In floats."
+    (let ((row 0) (column 0) (size 0d0) (rows (matrix-rows matrix)) (re (float-matrix-re matrix)) (im (float-matrix-im matrix)))
+      (declare (type index row column rows) (type double-float size) (type double-vector re im))
+      (dotimes (i rows (values row column size))
+        (loop for j of-type index from (1+ i) below rows
+              do (let* ((place (+ (the index (* i rows)) j)) (here (+ (abs (aref re place)) (abs (aref im place)))))
+                   (when (> here size) (setf row i column j size here))))))))
 
 ;;; Let Z be a column with D = Z* A Z not 0, and V = A Z / D.  Then A - D V V* takes Z to 0,
 ;;; and everything that A takes to 0, so its rank is one lower, and V isn't a combination of

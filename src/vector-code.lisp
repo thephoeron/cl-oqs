@@ -185,6 +185,46 @@ gives the form for the place of the number of a row in A, and MORE the form arou
                                                                                    from (the index (+ from columns)))))))))))
                                                (setf i (the index (+ i ,rows)))))))))))
 
+(defun %real-products (width count fused rows)
+  "The forms that add to COUNT vectors of each of ROWS rows of real numbers, from COLUMN on, the products of the LENGTH rows of B from FIRST on with
+their numbers of A."
+  (let ((sums (loop for row below rows collect (%names (format nil "SUM~D-" row) count))) (us (%names "U" count)))
+    (flet ((place (row vector) `(the index (+ column ,(* vector width) (the index (+ base (the index (* ,row columns))))))))
+      `((let ,(loop for row below rows
+                    append (loop for vector below count collect `(,(nth vector (nth row sums)) ,(%at width 'target-at (place row vector)))))
+          ,(%declared width (reduce #'append sums))
+          (let ((n (the index (+ first (the index (* i across))))) (from (the index (+ column (the index (* first columns))))))
+            (declare (type index n from))
+            (loop repeat length
+                  do (let ,(loop for vector below count collect `(,(nth vector us) ,(%at width 'b-at `(the index (+ from ,(* vector width))))))
+                       ,(%declared width us)
+                       ,@(loop for row below rows
+                               collect `(let ((x ,(%all width (%at 1 'a-at `(the index (+ n (the index (* ,row across))))))))
+                                          ,(%declared width '(x))
+                                          (setf ,@(loop for vector below count
+                                                        for sum = (nth vector (nth row sums))
+                                                        append `(,sum ,(%plus-product width fused sum 'x (nth vector us)))))))
+                       (setf n (the index (1+ n)) from (the index (+ from columns))))))
+          (setf ,@(loop for row below rows
+                        append (loop for vector below count
+                                     append `(,(%at width 'target-at (place row vector)) ,(nth vector (nth row sums)))))))))))
+
+(defun %real-rows (width fused)
+  "ADD-REAL-ROWS for vectors of WIDTH: four rows at a time, and then one by one."
+  `(lambda (target a b across inner columns low high)
+     (declare (type double-vector target a b) (type index across inner columns low high) ,@*unsafe*)
+     ,(%in-memory '(target a b)
+        `((loop for first of-type index from 0 below inner by +inner-block+
+                do (let ((length (min +inner-block+ (- inner first))) (i low))
+                     (declare (type index length i))
+                     ,@(loop for rows in '(4 1)
+                             collect `(loop while (<= (the index (+ i ,rows)) high)
+                                            do (let ((base (the index (* i columns))) (column 0))
+                                                 (declare (type index base column))
+                                                 ,@(%by-widths 'column 'columns (%widths width (if (= width 8) 4 2))
+                                                     (lambda (width count) (%real-products width count fused rows)))
+                                                 (setf i (the index (+ i ,rows))))))))))))
+
 (defun %slices (width fused)
   "APPLY-SLICES for vectors of WIDTH, four of them at a time."
   (let ((sums (%names "SUM" 4)))

@@ -1,6 +1,6 @@
 ;;;; src/weak-coupling.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -103,6 +103,10 @@ MAKE-SECULAR-GENERATOR makes from the same arguments."
                  (add-product (clear work) 1 a state)
                  (add-product target 1 work (adjoint q)))
         target))))
+
+(defmethod %real-parts ((generator bloch-redfield-generator))
+  "One, from the action on each entry of a state: it takes Hermitian matrices to Hermitian ones."
+  (list (cons nil (real-map-of (%superoperator generator 0 nil) (evolution-generator-dimension generator)))))
 
 (defun make-secular-generator (hamiltonian couplings &key (tolerance 1d-9))
   "The generator in Lindblad form for the arguments of MAKE-BLOCH-REDFIELD-GENERATOR, when all frequencies of the system that

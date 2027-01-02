@@ -64,22 +64,32 @@
   "A drawn generator with a full Hamiltonian and two jumps, for SIZE levels."
   (make-lindblad-generator (drawn-hermitian prng size) (list (cons 1/3 (drawn-array prng size size)) (cons 1/5 (drawn-array prng size size)))))
 
+(defun followed-by-series (generator state times observables)
+  "The states at TIMES that a series gives for the generator, from STATE at the time 0, and the means of OBSERVABLES in them, in a list of lists.  For
+so few levels EVOLVE takes exponentials."
+  (let* ((map (cl-oqs::%map-for-series generator)) (state (dense (in-floats state))) (times (mapcar (lambda (time) (float time 1d0)) times)) (states '()) (means '()))
+    (cl-oqs/matrices:without-underflow
+      (cl-oqs::%states-by-series 'test map state 0 times (lambda (number state) (declare (ignore number)) (push (back state) states)) 1d-8 100000)
+      (funcall (cl-oqs::%means-by-series map (cl-oqs::%check-observables 'test observables (array-dimension (first states) 0)))
+               'test state 0 times 1d-8 100000 (lambda (number values) (declare (ignore number)) (push values means))))
+    (values (nreverse states) (nreverse means))))
+
 (deftest series-and-exponential
     (:suite evolution :trials 20 :claim "The series gives the states of the exponential of the generator, for drawn generators and times, also later than one sum can reach")
   (with-prng (prng)
     (with-factors ((size (integers 1 4)) (end (one-of '(1/7 2 30))))
       (let* ((generator (drawn-decay prng size)) (state (drawn-state prng size)) (times (list 0 (/ end 3) (/ end 3) end)) (b (drawn-array prng size size)) (h (drawn-hermitian prng size))
-             (expected (evolve generator state times :method :exponential)) (states (evolve generator state times :start -1/10 :tolerance 1d-8)))
-        (expect (= 4 (length states)))
-        (let ((states (evolve generator state times :tolerance 1d-8)))
-          (loop for a in expected for b in states
-                do (expect (close-p a b 1d-7))
-                   (expect (equalp b (plain-adjoint b)))))
-        (let ((means (evolve-means generator state times (list b h) :tolerance 1d-8)))
-          (loop for state in expected for i from 0
-                do (expect (close-p (plain-trace (plain-product b state)) (aref means i 0) 1d-6))
-                   (expect (close-p (realpart (plain-trace (plain-product h state))) (aref means i 1) 1d-6))
-                   (expect (typep (aref means i 1) 'double-float))))))))
+             (expected (evolve generator state times :method :exponential)))
+        (when (cl-oqs::%map-for-series generator)
+          (multiple-value-bind (states means) (followed-by-series generator state times (list b h))
+            (expect (= 4 (length states) (length means)))
+            (loop for a in expected for b in states
+                  do (expect (close-p a b 1d-7))
+                     (expect (equalp b (plain-adjoint b))))
+            (loop for state in expected for (first second) in means
+                  do (expect (close-p (plain-trace (plain-product b state)) first 1d-6))
+                     (expect (close-p (realpart (plain-trace (plain-product h state))) second 1d-6))
+                     (expect (typep second 'double-float)))))))))
 
 (deftest a-region-that-is-too-small
     (:suite evolution :claim "When the first ellipse leaves out a part of the spectrum, the series notices that and takes a larger one")
@@ -106,10 +116,30 @@
 
 (deftest series-have-a-limit
     (:suite evolution :claim "A series with more terms than six for each step of the limit is a STEP-LIMIT-REACHED, for states and for means")
-  (let ((generator (driven-atom 50)) (x (pauli-operator :x)))
-    (expect-signals step-limit-reached (evolve generator #(1 0) '(100) :step-limit 10))
-    (expect-signals step-limit-reached (evolve-means generator #(1 0) '(100) (list x) :step-limit 10))
-    (expect (evolve-means generator #(1 0) '(1/10) (list x) :step-limit 10))))
+  (multiple-value-bind (generator space) (fed-cavity 12)
+    (let ((state (basis-vector space 1)) (x (number-operator space)))
+      (expect-signals step-limit-reached (evolve generator state '(100) :step-limit 10))
+      (expect-signals step-limit-reached (evolve-means generator state '(100) (list x) :step-limit 10))
+      (expect (evolve-means generator state '(1/10) (list x) :step-limit 10)))))
+
+(deftest a-few-levels
+    (:suite evolution :trials 20 :claim "The states and means of a few levels are those of short Runge-Kutta steps, for few and for many different times between outputs, for a generator that jumps at breakpoints, and for one of weak coupling")
+  (with-prng (prng)
+    (with-factors ((size (integers 1 4)) (kind (one-of '(:constant :pieces :weak))) (gaps (one-of '(1 3 12))))
+      (let* ((h (drawn-hermitian prng size)) (jump (cons 1/3 (drawn-array prng size size))) (state (drawn-state prng size)) (x (drawn-hermitian prng size))
+             (generator (ecase kind
+                          (:constant (make-lindblad-generator h (list jump)))
+                          (:pieces (make-lindblad-generator (list (cons (lambda (time) (if (< 0.35d0 time 1) 2 -1)) h) (cons 1 x)) (list jump)
+                                                            :breakpoints '(0.35d0 1) :piecewise-constant t))
+                          (:weak (make-bloch-redfield-generator h (list (cons x (lambda (w) (/ 1/10 (1+ (exp (- w)))))))))))
+             (times (loop with time = 0 for k below 14 collect time do (incf time (/ (1+ (mod k gaps)) 60)))))
+        (let ((expected (evolve generator state times :method :runge-kutta :tolerance 1d-12 :start -1/10)) (means (evolve-means generator state times (list x) :start -1/10)))
+          (loop for a in expected
+                for b in (evolve generator state times :start -1/10)
+                for row from 0
+                do (expect (close-p a b 1d-9))
+                   (expect (zerop (distance b (plain-adjoint b))))
+                   (expect (close-p (realpart (plain-trace (plain-product x a))) (aref means row 0) 1d-7))))))))
 
 (deftest methods-agree
     (:suite evolution :claim "Averages at two times are the same by the series, by Runge-Kutta steps and by exponentials")

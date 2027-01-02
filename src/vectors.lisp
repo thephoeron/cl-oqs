@@ -15,6 +15,7 @@
                  `(make-loops :name ,name
                               :sparse-rows ,(%sparse-rows width fused)
                               :dense-rows ,(%dense-rows width fused)
+                              :real-rows ,(%real-rows width fused)
                               :slices ,(%slices width fused)
                               :sum ,(%sum width fused)
                               :turn ,(%turn width fused)

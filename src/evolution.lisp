@@ -300,47 +300,80 @@ rates that aren't negative.")
 negative eigenvalue beyond rounding."
   (notany #'minusp (mapcar #'car (ldl (realigned map size size size size)))))
 
-(defun %step-map (generator time step scheme)
-  "The map of GENERATOR over STEP from the time TIME, by SCHEME.  The second value is true when it is
-the exponential at the middle instead, because the map of SCHEME wouldn't be a channel."
+(defgeneric %real-parts (generator)
+  (:documentation "GENERATOR as a list of conses (FUNCTION . MAP) of a function of time, or NIL for 1, and a REAL-MAP: it is the sum of the maps
+times the values of the functions.  The value is NIL for a generator that may take Hermitian matrices to others.")
+  (:method ((generator evolution-generator))
+    "None."
+    nil)
+  (:method ((generator lindblad-generator))
+    "From its parts."
+    (let* ((levels (evolution-generator-dimension generator)) (one (identity-matrix levels)) (size (* levels levels)))
+      (loop for (function g jumps) in (%weighted-parts (%lindblad-parts generator nil))
+            collect (let ((matrix (zero-matrix size size)))
+                      (when g
+                        (add-kronecker matrix 1 g one)
+                        (add-kronecker matrix 1 one (conjugated g)))
+                      (loop for (rate operator) in jumps do (add-kronecker matrix rate operator (conjugated operator)))
+                      (cons function (real-map-of matrix levels)))))))
+
+(defun %exponential-of-parts (parts times weights)
+  "The exponential of the sum of the generator with the PARTS of %REAL-PARTS at each of TIMES, times its member of WEIGHTS, as a REAL-MAP."
+  (real-exponential (real-combination (loop for (function) in parts
+                                            collect (loop for time in times for weight in weights
+                                                          sum (if function (* weight (funcall function time)) weight)))
+                                      (mapcar #'cdr parts))))
+
+(defun %matrix-of-map (map)
+  "MAP, a REAL-MAP or a dense float matrix, as the latter."
+  (if (typep map 'matrix) map (matrix-of-real-map map)))
+
+(defun %map-after (after before)
+  "The map BEFORE and then AFTER, both of them REAL-MAPs or both dense float matrices."
+  (if (typep after 'matrix) (product after before) (real-product after before)))
+
+(defun %step-map (generator time step scheme &optional parts)
+  "The map of GENERATOR over STEP from the time TIME, by SCHEME, from its PARTS as %REAL-PARTS gives them if there are any.  The second value is
+true when it is the exponential at the middle instead, because the map of SCHEME wouldn't be a channel."
   (destructuring-bind (nodes rows) scheme
     (let* ((times (loop for node in nodes collect (+ time (* step node))))
-           (generators (loop for time in times collect (%superoperator generator time nil)))
-           (map (reduce (lambda (total factor) (product factor total))
+           (generators (unless parts (loop for time in times collect (%superoperator generator time nil))))
+           (map (reduce (lambda (total factor) (%map-after factor total))
                         (loop for row in rows
-                              collect (exponential
-                                       (combination (loop for weight in row collect (%double (* weight step)))
-                                                    generators))))))
+                              for weights = (loop for weight in row collect (%double (* weight step)))
+                              collect (if parts
+                                          (%exponential-of-parts parts times weights)
+                                          (exponential (combination weights generators)))))))
       (if (or (%rates-hold-p generator times rows)
-              (%channel-p map (evolution-generator-dimension generator)))
+              (%channel-p (%matrix-of-map map) (evolution-generator-dimension generator)))
           (values map nil)
-          (values (%step-map generator time step (rest (first *exponential-schemes*))) t)))))
+          (values (%step-map generator time step (rest (first *exponential-schemes*)) parts) t)))))
 
-(defun %map-in-steps (generator low high scheme steps)
+(defun %map-in-steps (generator low high scheme steps &optional parts)
   "The map of GENERATOR from LOW to HIGH in STEPS equal steps of SCHEME, and the number of steps that
-took the exponential at the middle."
+took the exponential at the middle.  PARTS are as in %STEP-MAP."
   (loop with length = (/ (- high low) steps)
         with total = nil
         with substituted = 0
         for i below steps
-        do (multiple-value-bind (map middle) (%step-map generator (+ low (* i length)) length scheme)
+        do (multiple-value-bind (map middle) (%step-map generator (+ low (* i length)) length scheme parts)
              (when middle (incf substituted))
-             (setf total (if total (product map total) map)))
+             (setf total (if total (%map-after map total) map)))
         finally (return (values total substituted))))
 
-(defun %map-between (generator low high scheme steps tolerance step-limit)
+(defun %map-between (generator low high scheme steps tolerance step-limit &optional parts)
   "The map of GENERATOR over the part of time from LOW to HIGH, which no breakpoint divides.  STEPS is
 a number of equal steps, or NIL to double their number until doubling it changes no entry by more
-than TOLERANCE."
-  (cond (steps (values (%map-in-steps generator low high scheme steps)))
+than TOLERANCE.  PARTS are as in %STEP-MAP."
+  (cond (steps (values (%map-in-steps generator low high scheme steps parts)))
         ((not (eq :smooth (evolution-generator-time-dependence generator)))
-         (values (%map-in-steps generator low high scheme 1)))
-        (t (loop with last = (%map-in-steps generator low high scheme 4)
+         (values (%map-in-steps generator low high scheme 1 parts)))
+        (t (loop with last = (%map-in-steps generator low high scheme 4 parts)
                  for count = 8 then (* 2 count)
                  do (when (> count step-limit)
                       (error 'step-limit-reached :time high :steps (/ count 2)))
-                    (let ((map (%map-in-steps generator low high scheme count)))
-                      (when (<= (largest-entry (combination '(1 -1) (list map last))) tolerance)
+                    (let ((map (%map-in-steps generator low high scheme count parts)))
+                      (when (<= (largest-entry (combination '(1 -1) (list (%matrix-of-map map) (%matrix-of-map last)))) tolerance)
                         (return map))
                       (setf last map))))))
 
@@ -354,17 +387,18 @@ than TOLERANCE."
     (loop for (from to) on points
           while to collect (cons from to))))
 
-(defun %total-map (generator low high scheme steps tolerance step-limit)
-  "The map of GENERATOR from LOW to HIGH, across its breakpoints.  STEPS counts for each part."
+(defun %total-map (generator low high scheme steps tolerance step-limit &optional (parts (%real-parts generator)))
+  "The map of GENERATOR from LOW to HIGH, across its breakpoints, as a dense float matrix.  STEPS counts for each part, and PARTS are as in
+%STEP-MAP."
   (let ((maps (loop for (from . to) in (%parts-of-time generator low high)
-                    collect (%map-between generator from to scheme steps tolerance step-limit))))
-    (reduce (lambda (total map) (product map total)) maps)))
+                    collect (%map-between generator from to scheme steps tolerance step-limit parts))))
+    (%matrix-of-map (reduce (lambda (total map) (%map-after map total)) maps))))
 
 (defun %by-exponentials (generator state start times report scheme steps tolerance step-limit)
   "Call REPORT with the number of each of TIMES and the state then, from STATE at START."
   (let* ((size (evolution-generator-dimension generator))
          (column (reshaped state (* size size) 1))
-         (constant (eq :constant (evolution-generator-time-dependence generator)))
+         (constant (eq :constant (evolution-generator-time-dependence generator))) (parts (%real-parts generator))
          (last-length nil)
          (map nil)
          (now (%double start)))
@@ -375,7 +409,7 @@ than TOLERANCE."
                ;; equal steps in a list of times differ by rounding, and need only one map
                (unless (and constant last-length
                             (<= (abs (- length last-length)) (* 8 double-float-epsilon (abs time))))
-                 (setf map (%total-map generator now time scheme steps tolerance step-limit)
+                 (setf map (%total-map generator now time scheme steps tolerance step-limit parts)
                        last-length length))
                (setf column (product map column)
                      now time))
@@ -404,6 +438,59 @@ step of order 4 wouldn't be a channel, because a rate changes fast, it is one of
                     (%total-map generator (%double start) (first times) scheme steps tolerance step-limit))))))
 
 ;;; ------------------------------------------------------------------
+;;; A few levels
+
+(defgeneric %most-levels (generator)
+  (:documentation "For how many levels the exponentials for one or two different times between outputs are faster than any steps for a state under
+GENERATOR.")
+  (:method ((generator evolution-generator))
+    "Steps are slow, since the generator isn't a sparse map."
+    10)
+  (:method ((generator lindblad-generator))
+    "Found by measuring."
+    6))
+
+(defun %gaps (start times)
+  "The times between START and the first of TIMES and between each of TIMES and the next, those that aren't 0 and differ by more than rounding, or
+NIL when there are more than eight."
+  (let ((gaps '()))
+    (loop for last = start then time
+          for time in times
+          for gap = (- time last)
+          do (when (and (plusp gap) (not (find-if (lambda (other) (<= (abs (- gap other)) (* 8 double-float-epsilon (max (abs time) gap)))) gaps)))
+               (push gap gaps))
+             (when (> (length gaps) 8) (return nil))
+          finally (return gaps))))
+
+(defun %exponentials-pay-p (generator start times)
+  "True when a state is followed fastest by exponentials of GENERATOR, from START to each of TIMES."
+  (let ((levels (evolution-generator-dimension generator)) (most (%most-levels generator)))
+    (case (evolution-generator-time-dependence generator)
+      ;; the work of an exponential goes at least as the fourth power of the levels
+      (:constant (and (<= levels most) (<= (* (max 1 (length (%gaps start times))) (expt levels 4)) (* 2 (expt most 4)))))
+      (:piecewise-constant (and (<= levels 4) (%real-parts generator) t)))))
+
+(defun %by-few-numbers (generator parts state start times report)
+  "Call REPORT with the number of each of TIMES and the state then, from the Hermitian float matrix STATE at START, by exponentials of GENERATOR,
+which doesn't change between breakpoints and has the PARTS of %REAL-PARTS.  There is no error but that of rounding."
+  (let ((constant (eq :constant (evolution-generator-time-dependence generator))) (known '()) (levels (matrix-rows state))
+        (row (numbers-of-state state)) (now start))
+    (flet ((map-for (low high)
+             (let ((gap (- high low)))
+               (or (and constant
+                        (cdr (assoc gap known :test (lambda (a b) (<= (abs (- a b)) (* 8 double-float-epsilon (max (abs high) a)))))))
+                   (let ((map (%exponential-of-parts parts (list (/ (+ low high) 2)) (list gap))))
+                     (when constant (push (cons gap map) known))
+                     map)))))
+      (loop for time in times
+            for number from 0
+            do (when (< now time)
+                 (loop for (low . high) in (%parts-of-time generator now time)
+                       do (setf row (real-image (map-for low high) row)))
+                 (setf now time))
+               (funcall report number (state-of-numbers row levels))))))
+
+;;; ------------------------------------------------------------------
 ;;; Evolution of a state
 
 (defun %propagate (operator generator state start times report method steps tolerance step-limit)
@@ -411,10 +498,11 @@ step of order 4 wouldn't be a channel, because a rate changes fast, it is one of
 that it may read until it returns, from the Hermitian float matrix STATE at START.  Exponentials take
 any STATE."
   (cond ((eq method :automatic)
-         (let ((map (%map-for-series generator)))
-           (if map
-               (%states-by-series operator map state start times report tolerance step-limit)
-               (%runge-kutta generator state start times report tolerance step-limit :frame t))))
+         (let* ((parts (and (%exponentials-pay-p generator (%double start) times) (%real-parts generator)))
+                (map (unless parts (%map-for-series generator))))
+           (cond (parts (%by-few-numbers generator parts state (%double start) times report))
+                 (map (%states-by-series operator map state start times report tolerance step-limit))
+                 (t (%runge-kutta generator state start times report tolerance step-limit :frame t)))))
         ((eq method :runge-kutta)
          (%runge-kutta generator state start times report tolerance step-limit))
         ((eq method :exponential-action)
@@ -443,8 +531,10 @@ any STATE."
   "The states at TIMES, a list that never falls, when STATE at the time START evolves under GENERATOR:
 a list of fresh arrays of complex double-floats.  STATE is a density matrix, or a vector V for V V*.
 
-METHOD is :AUTOMATIC by default.  For a generator in Lindblad form with sparse operators that doesn't change in time, that is a series of
-polynomials of the generator, which leaves out weights below a thousandth of TOLERANCE.  For any other it is :RUNGE-KUTTA.
+METHOD is :AUTOMATIC by default.  A generator of a few levels that doesn't change between breakpoints gets one exponential for each
+different time between outputs then, without any error but that of rounding, when that is fastest.  Any other generator in Lindblad form with
+sparse operators that doesn't change in time gets a series of polynomials of the generator, which leaves out weights below a thousandth of
+TOLERANCE, and the rest :RUNGE-KUTTA.
 
 :RUNGE-KUTTA is Dormand and Prince's adaptive steps, with an estimated error below TOLERANCE
 in each step, as a part of each entry.  Such a step keeps the trace, but it can make a state slightly
@@ -460,7 +550,8 @@ two agree to within its share of TOLERANCE, or there are STEPS equal steps betwe
 - :KRAUS, of order 4, and :SECOND-ORDER-KRAUS, for generators in Lindblad form.  Every step is a sum of terms A S A*, so no state gets
   a negative probability beyond rounding, however long the steps.
 
-Signals STEP-LIMIT-REACHED when more than STEP-LIMIT steps would be needed.  Six terms of a series count as a step."
+Signals STEP-LIMIT-REACHED when more than STEP-LIMIT steps would be needed.  Six terms of a series count as a step, and
+the exponentials for a few levels don't count."
   (without-underflow
     (let ((states '()))
       (%follow 'evolve generator state times
@@ -493,17 +584,16 @@ kept, so this takes less memory than EVOLVE."
     (%check-generator 'evolve-means generator)
     (%check-list 'evolve-means 'times times)
     (let* ((observables (%check-observables 'evolve-means observables (evolution-generator-dimension generator)))
-           (means (make-array (list (length times) (length observables)) :initial-element 0d0))
-           (map (and (eq method :automatic) (%map-for-series generator))))
-      (if map
-          (multiple-value-bind (state times)
-              (%check-following 'evolve-means generator state times start steps tolerance step-limit)
-            (funcall (%means-by-series map observables) 'evolve-means state start times tolerance step-limit
-                     (lambda (number values)
-                       (loop for value in values for column from 0 do (setf (aref means number column) value)))))
-          (%follow 'evolve-means generator state times
-                   (lambda (number state) (%set-means means number observables state))
-                   start method steps tolerance step-limit))
+           (means (make-array (list (length times) (length observables)) :initial-element 0d0)))
+      (multiple-value-bind (state times) (%check-following 'evolve-means generator state times start steps tolerance step-limit)
+        (let ((map (and (eq method :automatic) (not (%exponentials-pay-p generator (%double start) times)) (%map-for-series generator))))
+          (if map
+              (funcall (%means-by-series map observables) 'evolve-means state start times tolerance step-limit
+                       (lambda (number values)
+                         (loop for value in values for column from 0 do (setf (aref means number column) value))))
+              (%propagate 'evolve-means generator state start times
+                          (lambda (number state) (%set-means means number observables state))
+                          method steps tolerance step-limit))))
       means)))
 
 ;;; ------------------------------------------------------------------

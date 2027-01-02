@@ -44,6 +44,18 @@ has the numbers of AR and AI from (AREF STARTS I) below (AREF STARTS (1+ I)), in
                                (unless (and (zerop x) (zerop y))
                                  (add-row tr ti (the index (* i columns)) x y br bi (the index (* k columns)) columns)))))))
 
+(defun add-real-rows (target a b across inner columns low high)
+  "Add to the rows from LOW below HIGH of TARGET, each of COLUMNS numbers, those of the product of A, whose rows begin ACROSS numbers apart, and B,
+whose rows have COLUMNS numbers.  All numbers are real, and the common size is INNER."
+  (declare (type double-vector target a b) (type index across inner columns low high) (optimize (speed 3) (safety 0)))
+  (loop for first of-type index from 0 below inner by +inner-block+
+        do (loop for i of-type index from low below high
+                 do (loop for k of-type index from first below (min inner (+ first +inner-block+))
+                          do (let ((x (aref a (the index (+ (the index (* i across)) k)))) (to (the index (* i columns))) (from (the index (* k columns))))
+                               (declare (type index to from))
+                               (dotimes (j columns)
+                                 (setf (aref target (+ to j)) (+ (aref target (+ to j)) (* x (aref b (+ from j)))))))))))
+
 (defconstant +slice+ 32
   "The number of rows in a slice of a SLICED-MAP.")
 
@@ -116,6 +128,7 @@ real parts begin at FROM, and the imaginary ones DISTANCE after them."
   (name :plain :type keyword :read-only t)
   (sparse-rows #'add-sparse-rows :type function :read-only t)
   (dense-rows #'add-dense-rows :type function :read-only t)
+  (real-rows #'add-real-rows :type function :read-only t)
   (slices #'apply-slices :type function :read-only t)
   (sum #'sum-rows :type function :read-only t)
   (turn #'turn-numbers :type function :read-only t)

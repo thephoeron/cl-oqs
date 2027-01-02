@@ -182,6 +182,15 @@
            #:make-numbers
            #:combine-into
            #:error-size
+           ;; maps of small systems
+           #:real-map-of
+           #:matrix-of-real-map
+           #:real-combination
+           #:real-product
+           #:real-exponential
+           #:numbers-of-state
+           #:state-of-numbers
+           #:real-image
            ;; sums of terms A S A*
            #:make-congruences
            #:enter-state

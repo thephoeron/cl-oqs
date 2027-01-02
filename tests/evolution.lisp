@@ -1,6 +1,6 @@
 ;;;; tests/evolution.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -385,7 +385,7 @@ time, whose matrix is FINE."
       (refused cl-oqs::time (steady-state g :time "now")))
     (expect-signals dimension-mismatch (evolve g #(1 0 0) '(1)))
     (expect-signals not-hermitian (evolve g #2A((1 1) (0 0)) '(1)))
-    (expect-signals step-limit-reached (evolve g #(1 0) '(100) :step-limit 5))
+    (expect-signals step-limit-reached (evolve g #(1 0) '(100) :method :runge-kutta :step-limit 5))
     (expect-equal '(1 0) (array-dimensions (evolve-means g #(1 0) '(1) '())))))
 
 (deftest means-are-those-of-the-states
