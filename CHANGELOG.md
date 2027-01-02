@@ -12,6 +12,13 @@ Everything below is for 1.1.0, the release for speed.
 - Arrays that cross the interface are checked and copied by typed loops. An array is refused exactly when it was before, with the same condition.
 - `steady-state-by-iteration` solves directly for the few numbers of a state that matter, where a symmetry leaves most of them at 0. Its third value is 1 then. Where
   a system has several steady states, it may find another one than in 1.0.0. Its documentation promises one of them.
+- A generator in Lindblad form with sparse operators is followed as one sparse real matrix.
+- On SBCL with AVX2 or AVX-512 the innermost loops are vector code, by SBCL's own `sb-simd`. They give the same bits as the plain loops, which every other Lisp runs.
+- `*fused-multiply-add*`, false by default, lets SBCL round once instead of twice. That changes last digits. Where there is no such instruction, the new warning
+  `no-fused-multiply-add` says so.
+- `:method` has the new value `:automatic`, which is the default of `evolve`, `evolve-means` and `two-time-means` now. It takes a series of Faber polynomials for a
+  generator that doesn't change in time, and otherwise Runge-Kutta steps, in a frame that turns with the Hamiltonian's diagonal where that helps. Means come from the
+  numbers of a state that they depend on. `:method :runge-kutta` gives the steps of 1.0.0.
 
 Documents, tests and tools:
 

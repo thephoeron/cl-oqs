@@ -1,6 +1,6 @@
 ;;;; src/integrators.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -58,7 +58,8 @@ arithmetic."
 (defstruct (stepper (:copier nil) (:predicate nil)
                     (:constructor %make-stepper
                         (derivative state trial error output stages
-                         &key times report crossing change step-limit tolerances)))
+                         &key times report crossing change step-limit tolerances turner
+                         &aux (turned (and turner (zero-like state))) (raw (and turner (zero-like state))))))
   "An integration under way: what was asked for, how far it is, and the work space of a step."
   (derivative nil :type function :read-only t)
   (state nil)
@@ -71,6 +72,9 @@ arithmetic."
   (crossing nil :read-only t)
   (change nil :read-only t)
   (step-limit 0 :read-only t)
+  (turner nil :read-only t)
+  (turned nil)                          ; the state of the last stage, and its derivative, outside the frame
+  (raw nil)
   (tolerances nil :read-only t)
   (rows (map 'simple-vector #'%as-numbers *rows*) :type simple-vector :read-only t)
   (difference (%as-numbers (mapcar #'- (append (seventh *rows*) '(0)) *lower-order-weights*))
@@ -102,13 +106,19 @@ INTEGRATE."
     (apply #'%make-stepper derivative (copy-of state) (zero-like state) (zero-like state)
            (zero-like state) stages options)))
 
-(defun %stage (stepper number time state)
-  "Compute the stage NUMBER at TIME and STATE."
-  (declare (type double-float time) (type fixnum number))
-  (let ((stage (svref (stepper-stages stepper) number)))
+(defun %stage (stepper number time state &optional (since 0d0))
+  "Compute the stage NUMBER at TIME and STATE, which is the time SINCE after the beginning of the step.  With a turner, STATE and the
+stage are in the frame that turns from there on."
+  (declare (type double-float time since) (type fixnum number))
+  (let ((stage (svref (stepper-stages stepper) number)) (turner (stepper-turner stepper)))
     (setf (aref (the (simple-array double-float (*)) (stepper-clock stepper)) 0) time)
-    (clear stage)
-    (funcall (stepper-derivative stepper) (stepper-clock stepper) stage state)))
+    (flet ((derive (target state)
+             (clear target)
+             (funcall (stepper-derivative stepper) (stepper-clock stepper) target state)))
+      (cond ((and turner (plusp since))
+             (derive (stepper-raw stepper) (turn-into (stepper-turned stepper) state turner since))
+             (turn-into stage (stepper-raw stepper) turner since t))
+            (t (derive stage state))))))
 
 (defun %weigh (stepper weights step count)
   "The first COUNT of WEIGHTS times STEP, in the work space."
@@ -137,7 +147,7 @@ first stage is there already."
           do (combine-into trial (stepper-state stepper)
                            (%weigh stepper (svref (stepper-rows stepper) number) step number)
                            stages number)
-             (%stage stepper number (%inside (+ time (* step node)) low high) trial))))
+             (%stage stepper number (%inside (+ time (* step node)) low high) trial (* step node)))))
 
 (defun %error-of-step (stepper step)
   "The size of the error of the step just computed, in the work space."
@@ -159,7 +169,10 @@ first stage is there already."
         (loop for power of-type fixnum from 3 downto 0
               do (setf sum (* part (+ sum (aref coefficients (+ place power))))))
         (setf (aref weights stage) (* step sum))))
-    (combine-into (stepper-output stepper) (stepper-state stepper) weights (stepper-stages stepper) 7)))
+    (combine-into (stepper-output stepper) (stepper-state stepper) weights (stepper-stages stepper) 7)
+    (if (and (stepper-turner stepper) (plusp part))
+        (turn-into (stepper-output stepper) (stepper-output stepper) (stepper-turner stepper) (* part step))
+        (stepper-output stepper))))
 
 (defun %first-step (stepper low high)
   "A first step for the part of time from LOW to HIGH, by Hairer's rule: such that the state changes
@@ -175,7 +188,7 @@ by a hundredth of its size, or less when the derivative changes fast."
            (weights (%as-numbers (list first))))
       ;; an Euler step tells how fast the derivative changes
       (combine-into (stepper-trial stepper) (stepper-state stepper) weights (stepper-stages stepper) 1)
-      (%stage stepper 1 (%inside (+ low first) low high) (stepper-trial stepper))
+      (%stage stepper 1 (%inside (+ low first) low high) (stepper-trial stepper) first)
       (combine-into (stepper-error stepper) (svref (stepper-stages stepper) 1) (%as-numbers '(-1))
                     (stepper-stages stepper) 1)
       (let* ((bend (/ (size (stepper-error stepper)) first))
@@ -229,9 +242,15 @@ choose the next step by FACTOR."
          (next (if last high (+ (stepper-time stepper) length))))
     (%report-until stepper next
                    (lambda (time)
-                     (if (= time next) (stepper-trial stepper) (%part-of-step stepper time length))))
-    (rotatef (stepper-state stepper) (stepper-trial stepper))
-    (rotatef (svref (stepper-stages stepper) 0) (svref (stepper-stages stepper) 6))
+                     (cond ((/= time next) (%part-of-step stepper time length))
+                           ((stepper-turner stepper) (stepper-turned stepper))
+                           (t (stepper-trial stepper)))))
+    (cond ((stepper-turner stepper)
+           ;; the next step has its own frame, in which both are what they are outside
+           (rotatef (stepper-state stepper) (stepper-turned stepper))
+           (rotatef (svref (stepper-stages stepper) 0) (stepper-raw stepper)))
+          (t (rotatef (stepper-state stepper) (stepper-trial stepper))
+             (rotatef (svref (stepper-stages stepper) 0) (svref (stepper-stages stepper) 6))))
     (let ((new (* length (if (stepper-rejected-p stepper) (min 1 factor) factor))))
       ;; a step cut short at a breakpoint says little about the next
       (setf (stepper-step stepper) (if last (max new (stepper-step stepper)) new)
@@ -244,6 +263,12 @@ choose the next step by FACTOR."
   (setf (stepper-rejected-p stepper) t
         (stepper-step stepper) (* length (min 0.9d0 factor))))
 
+(defun %step-on-ladder (step)
+  "The largest power of the fourth root of 2 that isn't above STEP, so that steps come again and a turner has their phases."
+  (declare (type double-float step))
+  (let ((fourth (floor (* 4 (log step 2d0)))))
+    (expt 2d0 (/ fourth 4d0))))
+
 (defun %one-step (stepper low high)
   "Try one step in the part of time from LOW to HIGH, and take it when its error is small enough."
   (let ((time (stepper-time stepper)) (step (stepper-step stepper)))
@@ -251,7 +276,9 @@ choose the next step by FACTOR."
               (<= (+ time (/ step 10)) time))
       (%limit-reached stepper))
     (incf (stepper-steps stepper))
-    (let ((length (if (>= (+ time (* 1.01d0 step)) high) (- high time) step)))
+    (let ((length (cond ((>= (+ time (* 1.01d0 step)) high) (- high time))
+                        ((stepper-turner stepper) (%step-on-ladder step))
+                        (t step))))
       (%try-step stepper time length low high)
       (let* ((size (aref (%error-of-step stepper length) 0))
              (factor (max 0.2d0 (min 5d0 (* 0.9d0 (expt (max size 1d-10) -0.2d0))))))
@@ -263,7 +290,7 @@ choose the next step by FACTOR."
               (t (%accept-step stepper length factor high)))))))
 
 (defun integrate (derivative state times report
-                  &key breakpoints (relative 1d-8) (absolute 1d-10) (step-limit 1000000) crossing change)
+                  &key breakpoints (relative 1d-8) (absolute 1d-10) (step-limit 1000000) crossing change turner)
   "Follow STATE, a dense float matrix, from the first of TIMES, a list of double-floats that never
 fall, to the last.  DERIVATIVE is a function of a clock, a target and a state: it adds the derivative at
 the time in the clock, a vector with one double-float, to the target.  REPORT is called with the number
@@ -275,9 +302,13 @@ aren't enough, or when a step would be too short to change the time.
 
 CROSSING, when it is given, is a function of the state whose value is positive to begin with.  At the
 time when it falls to 0 the function CHANGE is called with that time and the state, which it changes in
-place so that CROSSING is positive again, and the integration goes on from there."
+place so that CROSSING is positive again, and the integration goes on from there.
+
+TURNER, when it is given, turns states as TURN-INTO does, and DERIVATIVE must leave out what it does.  Each step is then made in a frame
+that turns with it from the beginning of the step on (Lawson 1967, SIAM J. Numer. Anal. 4, 372), so that fast turning alone doesn't
+make steps short.  It doesn't go with CROSSING."
   (let* ((stepper (make-stepper derivative state
-                                :times times :report report :crossing crossing :change change
+                                :times times :report report :crossing crossing :change change :turner turner
                                 :step-limit step-limit :tolerances (%as-numbers (list absolute relative))))
          (start (first times))
          (end (car (last times)))

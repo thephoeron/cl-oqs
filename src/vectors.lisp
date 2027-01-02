@@ -17,6 +17,7 @@
                               :dense-rows ,(%dense-rows width fused)
                               :slices ,(%slices width fused)
                               :sum ,(%sum width fused)
+                              :turn ,(%turn width fused)
                               :errors ,(%errors width)))))
     (list (list '("AVX512F") nil (loops-of :avx-512 8 nil))
           (list '("AVX2") nil (loops-of :avx2 4 nil))

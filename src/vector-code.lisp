@@ -239,6 +239,31 @@ gives the form for the place of the number of a row in A, and MORE the form arou
                                            ,(%plus-product width fused (%at width 'target-at 'i)
                                                            (%all width 'weight) (%at width 'row-at 'i))))))))))))))))
 
+(defun %turn (width fused)
+  "TURN-NUMBERS for vectors of WIDTH."
+  `(lambda (target source cosines sines from count back)
+     (declare (type double-vector target source cosines sines) (type index from count) ,@*unsafe*)
+     ,(%in-memory '(target source cosines sines)
+        `((flet ((turn (back)
+                   (let ((i 0))
+                     (declare (type index i))
+                     ,@(%by-widths 'i 'count (%widths width 1)
+                         (lambda (width count)
+                           (declare (ignore count))
+                           (let ((re (%each width "*" 'x 'c)) (im (%each width "*" 'y 'c)))
+                             `((let* ((p (the index (+ from i))) (q (the index (+ p count)))
+                                      (x ,(%at width 'source-at 'p)) (y ,(%at width 'source-at 'q))
+                                      (c ,(%at width 'cosines-at 'i)) (s ,(%at width 'sines-at 'i)))
+                                 ,(%declared width '(x y c s))
+                                 (if back
+                                     (setf ,(%at width 'target-at 'p) ,(%plus-product width fused re 'y 's)
+                                           ,(%at width 'target-at 'q) ,(%minus-product width fused im 'x 's))
+                                     (setf ,(%at width 'target-at 'p) ,(%minus-product width fused re 'y 's)
+                                           ,(%at width 'target-at 'q) ,(%plus-product width fused im 'x 's)))))))))))
+            (declare (inline turn))
+            ;; two loops, each without the question
+            (if back (turn t) (turn nil)))))))
+
 (defun %errors (width)
   "SUM-ERRORS for vectors of WIDTH.  The eight sums are in one vector or in two."
   (flet ((square (width re im)

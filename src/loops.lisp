@@ -83,6 +83,18 @@ number in WEIGHTS.  TARGET may be BASE."
                        do (setf (aref target i) (+ (aref target i) (* weight (aref row i)))))))))
   target)
 
+(defun turn-numbers (target source cosines sines from count back)
+  "Set the COUNT complex numbers of TARGET from FROM on, whose imaginary parts come after all of the real ones, to those of SOURCE, each
+times that of COSINES and SINES in its place, or the conjugate of that when BACK is true.  TARGET may be SOURCE."
+  (declare (type double-vector target source cosines sines) (type index from count) (optimize (speed 3) (safety 0)))
+  (dotimes (i count target)
+    (let* ((p (+ from i)) (q (+ p count)) (x (aref source p)) (y (aref source q)) (c (aref cosines i)) (s (aref sines i)))
+      (if back
+          (setf (aref target p) (+ (* x c) (* y s))
+                (aref target q) (- (* y c) (* x s)))
+          (setf (aref target p) (- (* x c) (* y s))
+                (aref target q) (+ (* y c) (* x s)))))))
+
 (defun sum-errors (sums er ei ar ai br bi from distance count absolute relative)
   "Add to the eight numbers SUMS the squares that ERROR-SIZE describes, for COUNT complex numbers, number I to the sum (MOD I 8).  Their
 real parts begin at FROM, and the imaginary ones DISTANCE after them."
@@ -106,6 +118,7 @@ real parts begin at FROM, and the imaginary ones DISTANCE after them."
   (dense-rows #'add-dense-rows :type function :read-only t)
   (slices #'apply-slices :type function :read-only t)
   (sum #'sum-rows :type function :read-only t)
+  (turn #'turn-numbers :type function :read-only t)
   (errors #'sum-errors :type function :read-only t))
 
 (defvar *fused-multiply-add* nil

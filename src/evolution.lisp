@@ -93,19 +93,50 @@ jumps as SLICED-MAP takes them."
                 collect (let ((weight weight) (value (if own-jumps #'%rate-at #'%coefficient-at)))
                           (list (lambda (time) (%double (funcall value weight time))) g own-jumps))))))
 
-(defgeneric %sliced-maps (generator)
+(defun %split-diagonal (matrix)
+  "The frequencies on the diagonal of the sparse G of a generator, a list, and G without them: with G = -i H - K / 2, the diagonal of H,
+and the rest."
+  (let* ((size (matrix-rows matrix)) (rest (dense-of matrix)) (diagonal (make-array (list size size) :initial-element 0)) (array (array-of rest)))
+    (values (loop for i below size
+                  for frequency = (- (imagpart (aref array i i)))
+                  do (setf (aref diagonal i i) (complex 0 frequency))
+                  collect frequency)
+            (sparse-of (add-scaled rest 1 (floating (matrix-of diagonal)))))))
+
+(defgeneric %sliced-maps (generator &optional split)
   (:documentation "GENERATOR as a list of conses (FUNCTION . MAP) of a function of time, or NIL for 1, and a SLICED-MAP: it is the sum of
 the maps times the values of the functions.  The first has no function.  The value is NIL when GENERATOR isn't in Lindblad form or not
-sparse enough.")
-  (:method ((generator evolution-generator))
+sparse enough.  When SPLIT is true, the diagonal of the constant part of the Hamiltonian is left out, and the second value is the list of
+the frequencies on it.")
+  (:method ((generator evolution-generator) &optional split)
     "None."
+    (declare (ignore split))
     nil)
-  (:method ((generator lindblad-generator))
+  (:method ((generator lindblad-generator) &optional split)
     "From its parts."
-    (loop for (function g jumps) in (%weighted-parts (%lindblad-parts generator nil))
-          for map = (sliced-map (evolution-generator-dimension generator) g jumps)
-          unless map return nil
-          collect (cons function map))))
+    (let ((parts (%weighted-parts (%lindblad-parts generator nil))) (frequencies '()))
+      (when split
+        (multiple-value-bind (diagonal rest) (%split-diagonal (second (first parts)))
+          (setf frequencies diagonal (second (first parts)) rest)))
+      (values (loop for (function g jumps) in parts
+                    for map = (sliced-map (evolution-generator-dimension generator) g jumps)
+                    unless map return nil
+                    collect (cons function map))
+              frequencies))))
+
+(defun %maps-in-frame (generator)
+  "The maps of GENERATOR as %SLICED-MAPS gives them without the diagonal of the Hamiltonian, and a turner for that, when its frequencies are
+what makes the steps short, and otherwise all of GENERATOR."
+  (multiple-value-bind (maps frequencies) (%sliced-maps generator t)
+    (if (and maps (%frame-pays-p maps frequencies))
+        (values maps (make-turner frequencies))
+        (%sliced-maps generator))))
+
+(defun %frame-pays-p (maps frequencies)
+  "True when the FREQUENCIES lie so far apart, beside the numbers in MAPS, that a frame which turns with them should make longer steps.  A
+step in the frame costs up to a third more."
+  (>= (- (reduce #'max frequencies) (reduce #'min frequencies))
+      (* 1/4 (reduce #'max maps :key (lambda (part) (sliced-map-size (cdr part)))))))
 
 (defun %sliced-derivative (maps)
   "The derivative of a state in the form of PLANES under MAPS, as %SLICED-MAPS gives them, as the integrator calls it."
@@ -124,21 +155,102 @@ sparse enough.")
       (lambda (clock target state)
         (funcall action (aref clock 0) target state))))
 
-(defun %runge-kutta (generator state start times report tolerance step-limit)
-  "Call REPORT with the number of each of TIMES and the state then, from STATE at START."
-  (let ((maps (%sliced-maps generator)))
+(defun %runge-kutta (generator state start times report tolerance step-limit &key frame)
+  "Call REPORT with the number of each of TIMES and the state then, from STATE at START.  When FRAME is true, the steps may be made in a
+frame that turns with the diagonal of the Hamiltonian."
+  (multiple-value-bind (maps turner) (if frame (%maps-in-frame generator) (%sliced-maps generator))
     (flet ((follow (derivative state read)
              (integrate derivative state (cons (%double start) times)
                         (lambda (number state)
                           (unless (zerop number) (funcall report (1- number) (funcall read state))))
                         :breakpoints (mapcar #'%double (%breakpoints generator))
-                        :relative tolerance :absolute (* 1d-2 tolerance) :step-limit step-limit)))
+                        :relative tolerance :absolute (* 1d-2 tolerance) :step-limit step-limit :turner turner)))
       (if maps
           (let ((given (zero-like state)) (padding (reduce #'max maps :key (lambda (part) (sliced-map-padding (cdr part))))))
             (follow (%sliced-derivative maps)
                     (copy-into (make-planes (matrix-rows state) padding) state)
                     (lambda (state) (copy-into given state))))
           (follow (%derivative (%hermitian-action generator) (evolution-generator-time-dependence generator)) state #'identity)))))
+
+;;; ------------------------------------------------------------------
+;;; A series for generators that don't change
+
+(defun %map-for-series (generator)
+  "GENERATOR as one SLICED-MAP, or NIL when it changes in time or has none."
+  (when (eq :constant (evolution-generator-time-dependence generator))
+    (cdr (first (%sliced-maps generator)))))
+
+(defun %by-series (operator map region state start times rows tolerance step-limit function)
+  "Follow the PLANES STATE under MAP from START to each of TIMES, and call FUNCTION with the number of each time and the sums for ROWS as in
+FOLLOW-BY-SERIES, a vector.  REGION is that of MAP.  Returns the state at the last time, or NIL when ROWS has some, the region in the
+end, and the number of steps.  Six terms count as one of STEP-LIMIT steps."
+  (let* ((steps 0) (number 0) (from start) (last (car (last times))) (row-count (length rows)) (sums (make-numbers row-count)))
+    (loop
+      ;; as far as one series goes, for which the end is the last of its times
+      (let* ((longest (longest-part region)) (parts (max 1 (ceiling (- last from) longest)))
+             (to (if (= parts 1) last (+ from (/ (- last from) parts))))
+             (inside (loop for time in times while (<= time to) collect (- time from))))
+        (multiple-value-bind (means end terms)
+            (follow-by-series map region state (append inside (list (- to from))) rows (* 1d-3 tolerance) :end-p (or (null rows) (< to last)))
+          (cond ((null means)
+                 (setf region (larger-region region)))
+                (t (incf steps (ceiling terms 6))
+                   (when (> steps step-limit)
+                     (error 'step-limit-reached :operator operator :time from :steps step-limit))
+                   (loop for nil in inside
+                         for row from 0
+                         do (dotimes (column row-count) (setf (aref sums column) (aref means row column)))
+                            (funcall function number sums)
+                            (incf number)
+                            (pop times))
+                   (setf state end from to)
+                   (when (= to last) (return (values state region steps))))))))))
+
+(defun %states-by-series (operator map state start times report tolerance step-limit)
+  "Call REPORT with the number of each of TIMES and the state then, from the float matrix STATE at START, under MAP."
+  (let ((given (zero-like state)) (planes (copy-into (make-planes (matrix-rows state) (sliced-map-padding map)) state))
+        (region (map-region map)) (now (%double start)) (left step-limit))
+    (loop for time in times
+          for number from 0
+          do (when (> time now)
+               (multiple-value-bind (end larger steps)
+                   (%by-series operator map region planes now (list time) '() tolerance left (constantly nil))
+                 (setf planes end region larger now time)
+                 (decf left steps)))
+             (funcall report number (copy-into given planes)))))
+
+(defun %observable-rows (observables)
+  "What a series needs of OBSERVABLES, as %CHECK-OBSERVABLES gives them: a list of rows for the real and the imaginary parts, the latter
+only for those that aren't their own adjoint."
+  (loop for (matrix . real) in observables
+        append (multiple-value-bind (re im) (mean-rows matrix)
+                 (if real (list re) (list re im)))))
+
+(defun %means-by-series (map observables)
+  "A function that follows means of OBSERVABLES, as %CHECK-OBSERVABLES gives them, under MAP.  Its arguments are the name of an operator, a
+float matrix, which needn't be its own adjoint, the time at which that is the state, times, a tolerance, a limit to the steps, and a
+function, which it calls with the number of each time and the list of the means then.
+
+When the means depend on no more than half of the numbers of a state, it follows only those."
+  (let* ((rows (%observable-rows observables)) (whole map) (region nil)
+         (places (needed-numbers map (mapcar #'car (reduce #'append rows :from-end t)) (floor (sliced-map-count map) 2))))
+    (when (and places (plusp (length places)))
+      (setf map (restricted-map map places)
+            rows (loop for row in rows collect (new-places row places))))
+    (setf region (map-region map))
+    (lambda (operator matrix start times tolerance step-limit function)
+      (let ((planes (copy-into (make-planes (matrix-rows matrix) (sliced-map-padding whole)) matrix)))
+        (setf region (nth-value 1 (%by-series operator map region
+                                              (if (eq map whole) planes (some-numbers planes places (sliced-map-padding map)))
+                                              (%double start) times rows tolerance step-limit
+                                              (lambda (number sums)
+                                                (funcall function number
+                                                         (loop with column = 0
+                                                               for (nil . real) in observables
+                                                               collect (if real
+                                                                           (aref sums column)
+                                                                           (complex (aref sums column) (aref sums (1+ column))))
+                                                               do (incf column (if real 1 2))))))))))))
 
 ;;; ------------------------------------------------------------------
 ;;; Exponentials
@@ -165,7 +277,7 @@ is all that a generator needs that doesn't change between breakpoints."
               (%refuse operator 'method method
                        (format nil "one of ~{~S~^, ~}"
                                (append (cons :exponential (mapcar #'first *exponential-schemes*))
-                                       (and (member operator '(evolve evolve-means two-time-means)) '(:exponential-action :runge-kutta))
+                                       (and (member operator '(evolve evolve-means two-time-means)) '(:automatic :exponential-action :runge-kutta))
                                        (and (member operator '(evolve evolve-means)) '(:kraus :second-order-kraus)))))))))
 
 (defgeneric %rates-hold-p (generator times rows)
@@ -298,7 +410,12 @@ step of order 4 wouldn't be a channel, because a rate changes fast, it is one of
   "Call REPORT with the number of each of TIMES, double-floats, and the state then, a dense float matrix
 that it may read until it returns, from the Hermitian float matrix STATE at START.  Exponentials take
 any STATE."
-  (cond ((eq method :runge-kutta)
+  (cond ((eq method :automatic)
+         (let ((map (%map-for-series generator)))
+           (if map
+               (%states-by-series operator map state start times report tolerance step-limit)
+               (%runge-kutta generator state start times report tolerance step-limit :frame t))))
+        ((eq method :runge-kutta)
          (%runge-kutta generator state start times report tolerance step-limit))
         ((eq method :exponential-action)
          (%by-actions operator generator state start times report steps tolerance step-limit))
@@ -309,20 +426,27 @@ any STATE."
                              (%scheme operator method (evolution-generator-time-dependence generator))
                              steps tolerance step-limit))))
 
-(defun %follow (operator generator state times report start method steps tolerance step-limit)
-  "Check the arguments of OPERATOR and call REPORT as %PROPAGATE does."
+(defun %check-following (operator generator state times start steps tolerance step-limit)
+  "Check the arguments of OPERATOR.  Returns STATE as a Hermitian float matrix, and TIMES in double-floats."
   (%check-generator operator generator)
   (%check-options operator :tolerance tolerance :steps steps :step-limit step-limit)
-  (%propagate operator generator
-              (floating (%state-matrix operator 'state state :dimension (evolution-generator-dimension generator)))
-              start (%check-times operator times start) report method steps tolerance step-limit))
+  (values (floating (%state-matrix operator 'state state :dimension (evolution-generator-dimension generator)))
+          (%check-times operator times start)))
 
-(defun evolve (generator state times &key (start 0) (method :runge-kutta) steps (tolerance 1d-8)
+(defun %follow (operator generator state times report start method steps tolerance step-limit)
+  "Check the arguments of OPERATOR and call REPORT as %PROPAGATE does."
+  (multiple-value-bind (state times) (%check-following operator generator state times start steps tolerance step-limit)
+    (%propagate operator generator state start times report method steps tolerance step-limit)))
+
+(defun evolve (generator state times &key (start 0) (method :automatic) steps (tolerance 1d-8)
                                        (step-limit 1000000))
   "The states at TIMES, a list that never falls, when STATE at the time START evolves under GENERATOR:
 a list of fresh arrays of complex double-floats.  STATE is a density matrix, or a vector V for V V*.
 
-METHOD is :RUNGE-KUTTA, Dormand and Prince's adaptive steps, with an estimated error below TOLERANCE
+METHOD is :AUTOMATIC by default.  For a generator in Lindblad form with sparse operators that doesn't change in time, that is a series of
+polynomials of the generator, which leaves out weights below a thousandth of TOLERANCE.  For any other it is :RUNGE-KUTTA.
+
+:RUNGE-KUTTA is Dormand and Prince's adaptive steps, with an estimated error below TOLERANCE
 in each step, as a part of each entry.  Such a step keeps the trace, but it can make a state slightly
 negative.  Or METHOD is one of those of EVOLUTION-MATRIX, which also says what STEPS and TOLERANCE
 mean then.  Those keep states positive, and don't mind rates of very different sizes, but the matrix
@@ -336,7 +460,7 @@ two agree to within its share of TOLERANCE, or there are STEPS equal steps betwe
 - :KRAUS, of order 4, and :SECOND-ORDER-KRAUS, for generators in Lindblad form.  Every step is a sum of terms A S A*, so no state gets
   a negative probability beyond rounding, however long the steps.
 
-Signals STEP-LIMIT-REACHED when more than STEP-LIMIT steps would be needed."
+Signals STEP-LIMIT-REACHED when more than STEP-LIMIT steps would be needed.  Six terms of a series count as a step."
   (without-underflow
     (let ((states '()))
       (%follow 'evolve generator state times
@@ -360,7 +484,7 @@ for one that is its own adjoint."
         do (setf (aref means row column) (if real (realpart mean) mean))))
 
 (defun evolve-means (generator state times observables
-                     &key (start 0) (method :runge-kutta) steps (tolerance 1d-8) (step-limit 1000000))
+                     &key (start 0) (method :automatic) steps (tolerance 1d-8) (step-limit 1000000))
   "The means of the arrays in the list OBSERVABLES at TIMES, for the evolution that EVOLVE follows with
 the same arguments: a fresh array with a row for each time and a column for each observable.  A
 Hermitian observable has double-floats in its column, and any other complex double-floats.  No state is
@@ -369,10 +493,17 @@ kept, so this takes less memory than EVOLVE."
     (%check-generator 'evolve-means generator)
     (%check-list 'evolve-means 'times times)
     (let* ((observables (%check-observables 'evolve-means observables (evolution-generator-dimension generator)))
-           (means (make-array (list (length times) (length observables)) :initial-element 0d0)))
-      (%follow 'evolve-means generator state times
-               (lambda (number state) (%set-means means number observables state))
-               start method steps tolerance step-limit)
+           (means (make-array (list (length times) (length observables)) :initial-element 0d0))
+           (map (and (eq method :automatic) (%map-for-series generator))))
+      (if map
+          (multiple-value-bind (state times)
+              (%check-following 'evolve-means generator state times start steps tolerance step-limit)
+            (funcall (%means-by-series map observables) 'evolve-means state start times tolerance step-limit
+                     (lambda (number values)
+                       (loop for value in values for column from 0 do (setf (aref means number column) value)))))
+          (%follow 'evolve-means generator state times
+                   (lambda (number state) (%set-means means number observables state))
+                   start method steps tolerance step-limit))
       means)))
 
 ;;; ------------------------------------------------------------------

@@ -160,7 +160,20 @@
            #:make-planes
            #:sliced-map
            #:sliced-map-padding
+           #:sliced-map-count
+           #:sliced-map-size
            #:map-planes
+           #:needed-numbers
+           #:restricted-map
+           #:some-numbers
+           #:make-turner
+           #:turn-into
+           #:mean-rows
+           #:new-places
+           #:map-region
+           #:larger-region
+           #:longest-part
+           #:follow-by-series
            ;; steps without garbage
            #:make-numbers
            #:combine-into
@@ -193,7 +206,8 @@ nothing outside this package sees.  Internal to the library.")
                 #:clear
                 #:make-numbers
                 #:combine-into
-                #:error-size)
+                #:error-size
+                #:turn-into)
   (:export #:integrate))
 (setf (documentation (find-package '#:cl-oqs/integrators) t)
       "Runge-Kutta steps with step control.  Internal to the library.")

@@ -1,6 +1,6 @@
 ;;;; src/correlations.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -13,10 +13,10 @@
 
 (in-package #:cl-oqs)
 
-(defun %means-after (operator generator matrix observable time delays method steps tolerance step-limit)
+(defun %means-after (operator generator series matrix observable time delays method steps tolerance step-limit)
   "The traces of OBSERVABLE and what MATRIX, any float matrix at TIME, has become after each of DELAYS: a
-vector.  Runge-Kutta steps follow the two Hermitian parts of MATRIX one after the other, since rounding
-errors in a matrix that isn't Hermitian can grow."
+vector.  SERIES is a function for that, as %MEANS-BY-SERIES makes it, or NIL.  Without it, Runge-Kutta steps follow the two Hermitian
+parts of MATRIX one after the other, since rounding errors in a matrix that isn't Hermitian can grow."
   (let ((row (make-array (length delays) :initial-element 0))
         (times (loop for delay in delays collect (+ time delay))))
     (flet ((follow (matrix factor)
@@ -24,15 +24,18 @@ errors in a matrix that isn't Hermitian can grow."
                          (lambda (number state)
                            (incf (aref row number) (* factor (trace-of-product observable state))))
                          method steps tolerance step-limit)))
-      (if (eq method :runge-kutta)
-          (loop for (weight factor) in '((1/2 1) (#C(0 -1/2) #C(0 1)))
-                for part = (add-adjoint (scaled weight matrix))
-                unless (zerop (largest-entry part)) do (follow part factor))
-          (follow matrix 1)))
+      (cond (series
+             (funcall series operator matrix time times tolerance step-limit
+                      (lambda (number means) (setf (aref row number) (first means)))))
+            ((member method '(:automatic :runge-kutta))
+             (loop for (weight factor) in '((1/2 1) (#C(0 -1/2) #C(0 1)))
+                   for part = (add-adjoint (scaled weight matrix))
+                   unless (zerop (largest-entry part)) do (follow part factor)))
+            (t (follow matrix 1))))
     row))
 
 (defun two-time-means (generator state times delays a b c
-                       &key (start 0) (method :runge-kutta) steps (tolerance 1d-8) (step-limit 1000000))
+                       &key (start 0) (method :automatic) steps (tolerance 1d-8) (step-limit 1000000))
   "The means <A(t) B(t + s) C(t)> for each t of TIMES and each s of DELAYS, lists that never fall, the
 second without a negative member, when STATE at the time START evolves under GENERATOR: a fresh array of
 complex numbers with a row for each time and a column for each delay.
@@ -50,12 +53,14 @@ that from t on, which starts from C S(t) A for the state S(t)."
            (operators (loop for (name . array) in (list (cons 'a a) (cons 'b b) (cons 'c c))
                             collect (sparse-of (floating (%matrix 'two-time-means name array :dimension size)))))
            (delays (%check-delays 'two-time-means delays))
-           (means (make-array (list (length times) (length delays)) :initial-element 0)))
+           (means (make-array (list (length times) (length delays)) :initial-element 0))
+           (map (and (eq method :automatic) (%map-for-series generator)))
+           (series (and map (%means-by-series map (list (cons (second operators) nil))))))
       (destructuring-bind (a b c) operators
         (%follow 'two-time-means generator state times
                  (let ((times (%check-times 'two-time-means times start)))
                    (lambda (number state)
-                     (let ((row (%means-after 'two-time-means generator (product c state a) b (nth number times)
+                     (let ((row (%means-after 'two-time-means generator series (product c state a) b (nth number times)
                                               delays method steps tolerance step-limit)))
                        (dotimes (column (length row))
                          (setf (aref means number column) (coerce (aref row column) '(complex double-float)))))))
