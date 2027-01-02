@@ -1,6 +1,6 @@
 ;;;; tests/measurements.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -41,7 +41,8 @@
                  (dotimes (row (length times))
                    ;; six standard errors, and the error of the steps
                    (expect (close-p (aref exact row 0) (aref means row 0) (+ (* 6 (aref errors row 0)) 0.03d0)))
-                   (when (null detectors) (expect (close-p 0 (aref errors row 0) 1d-9)))))))))
+                   ;; the runs are all the same, and the root of a rounding error is left
+                   (when (null detectors) (expect (close-p 0 (aref errors row 0) 1d-8)))))))))
 
 (defun watched-dephasing (state rate time shown)
   "The STATE, an array, of a ladder of levels without a Hamiltonian whose jump is the number of the level at RATE, after TIME.  SHOWN has a
@@ -109,6 +110,40 @@ B = (G E)^1/2 (e^(-i P) N + e^(i P) M).  Its solution is S e^(-G / 2 (N - M)^2 t
                    (expect (state-positive-p state :tolerance 1d-12))
                    (expect (close-p 1 (plain-trace state) 1d-12))))))))
 
+(defun hidden-constant (hamiltonian jumps)
+  "The generator of HAMILTONIAN and JUMPS that doesn't tell that it is constant, so that no method for constant ones takes it."
+  (make-lindblad-generator (cons (constantly 1) hamiltonian) jumps))
+
+(deftest matrices-of-a-step-made-once
+    (:suite measurements :trials 20 :claim "The states of a record are the same when the matrices of a step are made once for each length and when they are made in every step, for several detectors and for steps of few or many different lengths")
+  (with-prng (prng)
+    (with-factors ((size (integers 2 5)) (lengths (one-of '(1 3 12))) (clicks (booleans)))
+      (let* ((h (drawn-hermitian prng size)) (jumps (loop for rate in '(1/2 1 2 1/3) collect (cons rate (drawn-array prng size size))))
+             (state (drawn-state prng size)) (count 30)
+             (times (loop with time = 0 repeat (1+ count) for k from 0 collect time do (incf time (/ (1+ (mod k lengths)) 400))))
+             (detectors (list (make-detector :homodyne 1 :efficiency 3/4 :phase 1/3) (make-detector :counter 3 :efficiency 1/2)
+                              (make-detector :heterodyne 0 :efficiency 1)))
+             (numbers (make-array (list count 4)))
+             (asked (list (nth 7 times) (nth 7 times) (nth 20 times) (nth count times))))
+        (dotimes (row count)
+          (dotimes (column 4)
+            (setf (aref numbers row column) (if (= column 1) (if (and clicks (= row 11)) 1 0) (/ (realpart (drawn-number prng)) 40)))))
+        (let ((record (make-measurement-record detectors times numbers)))
+          (loop for a in (states-of-record (make-lindblad-generator h jumps) state record :times asked)
+                for b in (states-of-record (hidden-constant h jumps) state record :times asked)
+                do (expect (close-p a b 1d-11))
+                   (expect (same-p a (plain-adjoint a)))))))))
+
+(deftest measured-runs-alone-and-together
+    (:suite measurements :claim "The means over runs are those of the single runs, whatever the order of the lengths of their steps")
+  (let* ((g (driven-atom 1)) (times '(1/3 1/2 1)) (runs 5) (detectors (list (make-detector :homodyne 0 :efficiency 1/2)))
+         (means (measurement-means g #(1 0) times (list *upper*) detectors :runs runs :step 1/50 :seed 4))
+         (single (loop for run below runs collect (measured-run-states (run-measurement g #(1 0) times detectors :step 1/50 :seed 4 :run run)))))
+    (dotimes (row (length times))
+      (expect (close-p (aref means row 0)
+                       (/ (loop for states in single sum (realpart (expectation *upper* (nth row states)))) runs)
+                       1d-15)))))
+
 (deftest pure-states-stay-pure
     (:suite measurements :claim "Detectors that miss nothing keep a pure state pure, and those that miss some don't")
   (let ((g (driven-atom 2)))
@@ -128,7 +163,7 @@ B = (G E)^1/2 (e^(-i P) N + e^(i P) M).  Its solution is S e^(-G / 2 (N - M)^2 t
                         collect (loop for run below runs
                                       collect (let* ((source (cl-oqs/random:make-source 11 run)) (part (/ finest count)) (result nil)
                                                      (noise (coerce (loop repeat finest collect (/ (cl-oqs/random:normal-deviate source) (sqrt (float finest 1d0)))) 'vector)))
-                                                (cl-oqs::%walk (cl-oqs::%measuring-steps g detectors) state
+                                                (cl-oqs::%walk (cl-oqs::%measuring-steps g detectors) state '(1d0)
                                                                (loop for k to count collect (/ k (float count 1d0)))
                                                                (lambda (step length place kind mean)
                                                                  (declare (ignore length place kind))

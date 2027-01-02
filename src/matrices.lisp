@@ -878,6 +878,34 @@ ERROR: the root of the mean over its entries of (|E| / (ABSOLUTE + RELATIVE M))^
 larger absolute value of the entries of A and B in that place.  TOLERANCES holds ABSOLUTE and
 RELATIVE.  Returns RESULT."))
 
+(defun aligned (matrices)
+  "Sparse float matrices with the entries of MATRICES, a list of sparse ones of one size, that all keep the same places, so that COMBINE-INTO
+takes them.  Some of the entries that they keep are 0."
+  (let* ((rows (matrix-rows (first matrices))) (columns (matrix-columns (first matrices))) (all (zero-matrix rows columns)))
+    (dolist (matrix matrices)
+      (dotimes (i rows)
+        (loop for n from (aref (sparse-matrix-starts matrix) i) below (aref (sparse-matrix-starts matrix) (1+ i))
+              do (setf (aref (float-matrix-re all) (+ (* i columns) (aref (sparse-matrix-places matrix) n))) 1d0))))
+    (let* ((pattern (sparse-of all)) (starts (sparse-matrix-starts pattern)) (places (sparse-matrix-places pattern)))
+      (loop for matrix in matrices
+            collect (let* ((dense (dense-of matrix)) (re (%doubles (length places))) (im (%doubles (length places))))
+                      (dotimes (i rows)
+                        (loop for n from (aref starts i) below (aref starts (1+ i))
+                              for place = (+ (* i columns) (aref places n))
+                              do (setf (aref re n) (aref (float-matrix-re dense) place)
+                                       (aref im n) (aref (float-matrix-im dense) place))))
+                      (%float-sparse rows columns starts places re im))))))
+
+(defmethod combine-into ((target float-sparse) (base float-sparse) weights matrices count)
+  "Of matrices that ALIGNED made together."
+  (let ((sum (loops-sum (loops-in-use))) (rows (make-array count)) (size (length (float-sparse-re target))))
+    (declare (dynamic-extent rows))
+    (dotimes (k count) (setf (svref rows k) (float-sparse-re (svref matrices k))))
+    (funcall sum (float-sparse-re target) (float-sparse-re base) weights rows count 0 size)
+    (dotimes (k count) (setf (svref rows k) (float-sparse-im (svref matrices k))))
+    (funcall sum (float-sparse-im target) (float-sparse-im base) weights rows count 0 size)
+    target))
+
 (defmethod error-size (result (error float-matrix) (a float-matrix) (b float-matrix) tolerances)
   "Of dense matrices."
   (let ((count (length (float-matrix-re error))) (sums (%doubles 8)))

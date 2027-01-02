@@ -1,6 +1,6 @@
 ;;;; src/trajectories.lisp
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -12,6 +12,9 @@
 ;;;; yet.  So a jump comes when it falls to a number drawn from 0 to 1.  Then the jump K is
 ;;;; taken with a probability proportional to R_K |L_K V|^2, V becomes L_K V with norm 1, and a
 ;;;; new number is drawn.
+;;;;
+;;;; When nothing changes in time, the runs go by exp(H G), made once for each time H between outputs and for a half, a quarter and so on
+;;;; of it (src/runs.lisp), and otherwise by Runge-Kutta steps.
 ;;;;
 ;;;; A run draws, in this order: the number for its first jump, and at each jump the number that
 ;;;; picks it and the number for the next.  Means over runs are added up in groups of a fixed
@@ -101,6 +104,24 @@ jump."
                            (setf mark (random-part source))
                            (when place (funcall on-jump time (svref numbers place))))))))
 
+(defun %make-run-maps (generator start times)
+  "The RUN-MAPS for GENERATOR from START at TIMES, or NIL when it changes in time, or when MAKE-RUN-MAPS has none."
+  (when (eq :constant (evolution-generator-time-dependence generator))
+    (let ((parts (%lindblad-parts generator nil)))
+      (make-run-maps (lindblad-parts-constant parts)
+                   (loop for (rate operator nil) in (lindblad-parts-jumps parts) collect (list (%double rate) operator))
+                   (%double start) times))))
+
+(defun %follow-runs (operator maps generator column start times seed first count report on-jump step-limit)
+  "Follow COUNT runs from the number FIRST on by MAPS.  REPORT and ON-JUMP are as in FOLLOW-RUNS, with the jumps numbered as in GENERATOR."
+  (let* ((numbers (%jump-numbers generator)) (sources (map 'simple-vector (lambda (run) (make-source seed (+ first run))) (loop for run below count collect run)))
+         (stop (follow-runs maps column (%double start) times count
+                            (lambda (run) (random-part (svref sources run)))
+                            report
+                            (lambda (run time number) (funcall on-jump run time (svref numbers number)))
+                            step-limit)))
+    (when stop (error 'step-limit-reached :operator operator :time stop :steps step-limit))))
+
 (defun %check-run (operator generator vector times start seed run tolerance step-limit)
   "Check the arguments of a run.  Returns the initial state as a column of norm 1, and TIMES in
 double-floats."
@@ -121,18 +142,24 @@ double-floats."
 TRAJECTORY with the state at TIMES, a list that never falls, and the jumps.  VECTOR is scaled to norm 1.
 
 SEED and RUN are integers that aren't negative.  The same pair always gives the same trajectory, and
-other pairs give independent ones, so any run of TRAJECTORY-MEANS can be made again alone.  TOLERANCE
-and STEP-LIMIT are as in EVOLVE.  Without jumps this solves Schrodinger's equation."
+other pairs give independent ones, so any run of TRAJECTORY-MEANS can be made again alone.  For a
+generator that doesn't change in time there is no error but that of rounding, TOLERANCE has no effect, and
+STEP-LIMIT is the most products of a matrix and the state.  For another one, or for more than 200 levels or
+more than eight different times between outputs, both are as in EVOLVE.  Without jumps this solves Schrodinger's equation."
   (without-underflow
     (multiple-value-bind (column times)
         (%check-run 'run-trajectory generator vector times start seed run tolerance step-limit)
-      (let ((vectors '()) (jumps '()))
-        (%run generator column start times (make-source seed run)
-              (lambda (number state square)
-                (declare (ignore number))
-                (push (%column-vector (scaled (/ (sqrt square)) state)) vectors))
-              (lambda (time number) (push (cons time number) jumps))
-              tolerance step-limit)
+      (let ((vectors '()) (jumps '()) (maps (%make-run-maps generator start times)))
+        (flet ((keep (state square) (push (%column-vector (scaled (/ (sqrt square)) state)) vectors))
+               (jump (time number) (push (cons time number) jumps)))
+          (if maps
+              (%follow-runs 'run-trajectory maps generator column start times seed run 1
+                            (lambda (number states squares) (declare (ignore number)) (keep (transposed states) (aref squares 0)))
+                            (lambda (run time number) (declare (ignore run)) (jump time number))
+                            step-limit)
+              (%run generator column start times (make-source seed run)
+                    (lambda (number state square) (declare (ignore number)) (keep state square))
+                    #'jump tolerance step-limit)))
         (make-instance 'trajectory :times times :vectors (nreverse vectors) :jumps (nreverse jumps))))))
 
 ;;; ------------------------------------------------------------------
@@ -168,19 +195,28 @@ and STEP-LIMIT are as in EVOLVE.  Without jumps this solves Schrodinger's equati
   (incf (aref (sums-values sums) row place) value)
   (incf (aref (sums-squares sums) row place) (expt (abs value) 2)))
 
-(defun %sums-of-group (generator column start times observables seed first count tolerance step-limit)
-  "The sums over COUNT runs from the number FIRST on."
+(defun %sums-of-group (generator maps column start times observables seed first count tolerance step-limit)
+  "The sums over COUNT runs from the number FIRST on, by MAPS when there is one."
   (let ((sums (make-sums (length times) (length observables) (length (%jumps generator)))))
-    (loop for run from first below (+ first count)
-          do (%run generator column start times (make-source seed run)
-                   (lambda (row state square)
-                     (loop for (matrix . real) in observables
-                           for place from 0
-                           for mean = (/ (inner-product state (product matrix state)) square)
-                           for value = (if real (realpart mean) mean)
-                           do (%count-value sums row place value)))
-                   (lambda (time number) (declare (ignore time)) (incf (aref (sums-jumps sums) number)))
-                   tolerance step-limit))
+    (if maps
+        (%follow-runs 'trajectory-means maps generator column start times seed first count
+                      (lambda (row states squares)
+                        (loop for (matrix . real) in observables
+                              for place from 0
+                              do (loop for mean across (row-means matrix states squares)
+                                       do (%count-value sums row place (if real (realpart mean) mean)))))
+                      (lambda (run time number) (declare (ignore run time)) (incf (aref (sums-jumps sums) number)))
+                      step-limit)
+        (loop for run from first below (+ first count)
+              do (%run generator column start times (make-source seed run)
+                       (lambda (row state square)
+                         (loop for (matrix . real) in observables
+                               for place from 0
+                               for mean = (/ (inner-product state (product matrix state)) square)
+                               for value = (if real (realpart mean) mean)
+                               do (%count-value sums row place value)))
+                       (lambda (time number) (declare (ignore time)) (incf (aref (sums-jumps sums) number)))
+                       tolerance step-limit)))
     sums))
 
 (defun %standard-error (sum squares runs)
@@ -206,17 +242,17 @@ gives, with vectors in place of matrices.
 Returns three fresh arrays: the means, with a row for each time and a column for each observable; their
 standard errors, in the same places; and the mean number of times that each of the generator's jumps came
 up to the last time.  The errors are estimated from the same runs, so they are too small when only a few
-of the runs have jumped."
+of the runs have jumped.  TOLERANCE and STEP-LIMIT are as in RUN-TRAJECTORY."
   (without-underflow
     (%check-lindblad 'trajectory-means generator)
     (%check-count 'trajectory-means 'runs runs 2)
     (let ((observables (%check-observables 'trajectory-means observables (evolution-generator-dimension generator))))
       (multiple-value-bind (column times)
           (%check-run 'trajectory-means generator vector times start seed 0 tolerance step-limit)
-        (let ((total (make-sums (length times) (length observables) (length (%jumps generator)))))
+        (let ((total (make-sums (length times) (length observables) (length (%jumps generator)))) (maps (%make-run-maps generator start times)))
           (loop for sums across (map-tasks (lambda (group)
                                              (let ((first (* group +group-size+)))
-                                               (%sums-of-group generator column start times observables seed first
+                                               (%sums-of-group generator maps column start times observables seed first
                                                                (min +group-size+ (- runs first)) tolerance step-limit)))
                                            (ceiling runs +group-size+)
                                            ;; a run takes hundreds of applications of the generator at least

@@ -103,8 +103,9 @@ which SBCL may move with older instructions."
                                  (setf ,variable (the index (+ ,variable ,step)))))))
 
 (defun %widths (width first)
-  "The steps along a row for vectors of WIDTH, where FIRST vectors go together as long as there are enough."
-  (append (when (> first 1) `((,width ,first))) `((,width 1)) (when (= width 8) '((4 1))) '((1 1))))
+  "The steps along a row for vectors of WIDTH, where FIRST vectors, a power of 2, go together as long as there are enough, and
+then 2."
+  (append (when (> first 2) `((,width ,first))) (when (> first 1) `((,width 2))) `((,width 1)) (when (= width 8) '((4 1))) '((1 1))))
 
 ;;; ------------------------------------------------------------------
 ;;; The loops
@@ -169,7 +170,7 @@ gives the form for the place of the number of a row in A, and MORE the form arou
                              collect `(loop while (<= (the index (+ i ,rows)) high)
                                             do (let ((base (the index (* i columns))) (column 0))
                                                  (declare (type index base column))
-                                                 ,@(%by-widths 'column 'columns (%widths width (if (= width 8) 2 1))
+                                                 ,@(%by-widths 'column 'columns (%widths width (* (if (= width 8) 2 1) (if (= rows 1) 2 1)))
                                                      (lambda (width count)
                                                        (%products-in-registers
                                                         width count fused rows

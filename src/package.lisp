@@ -174,10 +174,21 @@
            #:larger-region
            #:longest-part
            #:follow-by-series
+           ;; runs with jumps
+           #:make-run-maps
+           #:follow-runs
+           #:row-means
            ;; steps without garbage
            #:make-numbers
            #:combine-into
-           #:error-size))
+           #:error-size
+           ;; sums of terms A S A*
+           #:make-congruences
+           #:enter-state
+           #:leave-state
+           #:mean-now
+           #:take-congruences
+           #:congruence-of))
 (setf (documentation (find-package '#:cl-oqs/matrices) t)
       "The linear algebra of CL-OQS: whole operations on matrices whose storage
 nothing outside this package sees.  Internal to the library.")

@@ -46,7 +46,7 @@
             while line
             do (write-line (string-right-trim '(#\Return) line) out)))))
 
-(defparameter *matrix-files* '("matrices" "factors" "sparse" "slices")
+(defparameter *matrix-files* '("matrices" "factors" "sparse" "slices" "runs" "congruences")
   "The files of the matrix package.")
 
 (deftest storage-stays-inside
