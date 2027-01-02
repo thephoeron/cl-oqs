@@ -137,10 +137,17 @@ be a fault of the library."
 ;;; ------------------------------------------------------------------
 ;;; From arrays to matrices, and back
 
+(defparameter *complex-arrays-p* (not (eq t (upgraded-array-element-type '(complex double-float))))
+  "True when this Lisp has arrays that hold nothing but complex double-floats.  Where it has none, a general array is of their type too, so
+no loop may take the type for a promise about the entries.")
+
 (defun %exact-number-p (value)
   "True when VALUE is a rational or a complex rational.  The parts are checked themselves: a Lisp
 may upgrade (COMPLEX RATIONAL) so far that every complex number is of that type."
-  (and (numberp value) (rationalp (realpart value)) (rationalp (imagpart value))))
+  (typecase value
+    (fixnum t)
+    (float nil)
+    (t (and (numberp value) (rationalp (realpart value)) (rationalp (imagpart value))))))
 
 (defun %finite-double (value)
   "VALUE, a real, as a double-float, or NIL when it isn't a finite one.  Lisps differ
@@ -150,11 +157,36 @@ on overflow: some signal an error, and others return an infinity."
         (and (<= (- most-positive-double-float) x most-positive-double-float) x))
     (error () nil)))
 
+(defun %plainly-finite-p (array)
+  "True when the two-dimensional ARRAY is of a usual kind and a quick look finds only finite numbers in it.  NIL doesn't say that anything
+is wrong: there may be ratios, large integers, or a kind of array that isn't looked at here."
+  (flet ((fits (x)
+           (declare (type double-float x))
+           (<= (abs x) most-positive-double-float)))
+    (declare (inline fits))
+    ;; a Lisp may signal an error for a comparison with a NaN
+    (handler-case
+        (cond ((and *complex-arrays-p* (typep array '(simple-array (complex double-float) (* *))))
+               (locally (declare (type (simple-array (complex double-float) (* *)) array) (optimize speed))
+                 (dotimes (i (array-total-size array) t)
+                   (let ((value (row-major-aref array i)))
+                     (unless (and (fits (realpart value)) (fits (imagpart value))) (return nil))))))
+              ((typep array '(simple-array t (* *)))
+               (locally (declare (type (simple-array t (* *)) array) (optimize speed))
+                 (dotimes (i (array-total-size array) t)
+                   (let ((value (row-major-aref array i)))
+                     (unless (typecase value
+                               (fixnum t)
+                               (double-float (fits value)))
+                       (return nil)))))))
+      (error () nil))))
+
 (defun %array-problem (array)
   "NIL when ARRAY is a two-dimensional array of numbers with at least one row and column,
 all finite in double-floats, or else a string that says what it should be."
   (cond ((not (and (arrayp array) (= 2 (array-rank array)) (plusp (array-total-size array))))
          "a two-dimensional array with at least one row and column")
+        ((%plainly-finite-p array) nil)
         ((loop for i below (array-total-size array)
                for value = (row-major-aref array i)
                thereis (not (and (numberp value)
@@ -180,10 +212,21 @@ Signals ARGUMENT-ERROR for anything else, about the argument NAME of OPERATOR."
     (if (exact-p result)
         (dotimes (i (* rows columns) result)
           (setf (svref (exact-matrix-entries result) i) (row-major-aref array i)))
-        (dotimes (i (* rows columns) result)
-          (let ((value (row-major-aref array i)))
-            (setf (aref (float-matrix-re result) i) (%finite-double (realpart value))
-                  (aref (float-matrix-im result) i) (%finite-double (imagpart value))))))))
+        (let ((re (float-matrix-re result)) (im (float-matrix-im result)))
+          (declare (type double-vector re im))
+          (if (and *complex-arrays-p* (typep array '(simple-array (complex double-float) (* *))))
+              (locally (declare (type (simple-array (complex double-float) (* *)) array) (optimize speed))
+                (dotimes (i (length re) result)
+                  (let ((value (row-major-aref array i)))
+                    (setf (aref re i) (realpart value)
+                          (aref im i) (imagpart value)))))
+              (dotimes (i (length re) result)
+                (let ((value (row-major-aref array i)))
+                  (typecase value
+                    (fixnum (setf (aref re i) (coerce value 'double-float)))
+                    (double-float (setf (aref re i) value))
+                    (t (setf (aref re i) (%finite-double (realpart value))
+                             (aref im i) (%finite-double (imagpart value))))))))))))
 
 (defun array-of (matrix)
   "A fresh two-dimensional array with the entries of MATRIX: complex double-floats, or
@@ -195,26 +238,33 @@ rationals and complex rationals."
           (dotimes (i (array-total-size array) array)
             (setf (row-major-aref array i) (svref (exact-matrix-entries dense) i))))
         (let ((array (make-array dimensions :element-type '(complex double-float)
-                                            :initial-element #C(0d0 0d0))))
-          (dotimes (i (array-total-size array) array)
-            (setf (row-major-aref array i)
-                  (complex (aref (float-matrix-re dense) i)
-                           (aref (float-matrix-im dense) i))))))))
+                                            :initial-element #C(0d0 0d0)))
+              (re (float-matrix-re dense))
+              (im (float-matrix-im dense)))
+          (declare (type (simple-array (complex double-float) (* *)) array) (type double-vector re im) (optimize speed))
+          (dotimes (i (length re) array)
+            (setf (row-major-aref array i) (complex (aref re i) (aref im i))))))))
 
 (defun %sparse-pattern (rows columns nonzero-p)
   "The starts and the places of a sparse matrix of ROWS and COLUMNS whose entry at a place in
 row-major order is kept when NONZERO-P is true of that place."
-  (let ((starts (make-array (1+ rows) :element-type 'fixnum :initial-element 0))
-        (places '())
-        (count 0))
+  (declare (type function nonzero-p) (type index rows columns))
+  (let ((starts (make-array (1+ rows) :element-type 'fixnum :initial-element 0)) (count 0) (place 0))
+    (declare (type index count place))
     (dotimes (i rows)
       (dotimes (j columns)
-        (when (funcall nonzero-p (+ (* i columns) j))
-          (push j places)
-          (incf count)))
+        (when (funcall nonzero-p place) (incf count))
+        (incf place))
       (setf (aref starts (1+ i)) count))
-    (values starts (make-array count :element-type 'fixnum
-                                     :initial-contents (nreverse places)))))
+    (let ((places (make-array count :element-type 'fixnum)))
+      (setf count 0
+            place 0)
+      (dotimes (i rows (values starts places))
+        (dotimes (j columns)
+          (when (funcall nonzero-p place)
+            (setf (aref places count) j)
+            (incf count))
+          (incf place))))))
 
 (defgeneric sparse-of (matrix)
   (:documentation "MATRIX as a sparse matrix of the same kind of number.")
@@ -227,9 +277,12 @@ row-major order is kept when NONZERO-P is true of that place."
            (columns (matrix-columns matrix))
            (re (float-matrix-re matrix))
            (im (float-matrix-im matrix)))
+      (declare (type double-vector re im))
       (multiple-value-bind (starts places)
           (%sparse-pattern rows columns
-                           (lambda (i) (not (and (zerop (aref re i)) (zerop (aref im i))))))
+                           (lambda (i)
+                             (declare (type index i))
+                             (not (and (zerop (aref re i)) (zerop (aref im i))))))
         (let ((new-re (%doubles (length places)))
               (new-im (%doubles (length places))))
           (dotimes (i rows)
@@ -244,7 +297,7 @@ row-major order is kept when NONZERO-P is true of that place."
            (columns (matrix-columns matrix))
            (entries (exact-matrix-entries matrix)))
       (multiple-value-bind (starts places)
-          (%sparse-pattern rows columns (lambda (i) (not (zerop (svref entries i)))))
+          (%sparse-pattern rows columns (lambda (i) (not (or (eql 0 (svref entries i)) (zerop (svref entries i))))))
         (let ((new (make-array (length places) :initial-element 0)))
           (dotimes (i rows)
             (loop for n from (aref starts i) below (aref starts (1+ i))
@@ -273,6 +326,7 @@ itself, so the caller must not change it.")
     (let ((result (zero-matrix (matrix-rows matrix) (matrix-columns matrix))))
       (loop for value across (exact-matrix-entries matrix)
             for i from 0
+            unless (eql 0 value)
             do (setf (aref (float-matrix-re result) i) (coerce (realpart value) 'double-float)
                      (aref (float-matrix-im result) i) (coerce (imagpart value) 'double-float)))
       result))

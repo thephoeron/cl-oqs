@@ -271,13 +271,15 @@ up to twice of what it holds.  A number on the way to the matrix has 40."
   "A steady state of GENERATOR, in Lindblad form, for systems that are too large for STEADY-STATE: a density matrix as a fresh array, in
 floats.  The second value is the Frobenius norm of the rate at which it still changes, and the third how often the generator was applied.
 
-The memory is that of about DIMENSION + 30 states.  When sparse factors of the generator fit into that, with their small numbers
+The memory is that of about DIMENSION + 30 states.  A symmetry can leave few numbers of a state for which the state with everything in the
+first level matters.  Then a steady state comes from these alone, by a direct solution.  Otherwise, when sparse factors of the generator fit into that, with their small numbers
 left out, a few applications are enough.  Otherwise, as for a chain of six spins, it starts from what the losses alone do to a state,
 which takes more of them.
 
 It stops when the second value is
 TOLERANCE times the largest column sum of the Hamiltonian and the losses, or signals a NOT-CONVERGED when LIMIT applications didn't lead
-there, or when they make no more progress.  A larger DIMENSION helps then.  It doesn't check whether this is the only steady state.
+there, or when they make no more progress.  A larger DIMENSION helps then.  It doesn't check whether this is the only steady state,
+and where there are several, which one it finds may differ between versions.
 A generator that changes in time is taken as it is at TIME."
   (without-underflow
     (%check-generator 'steady-state-by-iteration generator)
@@ -288,7 +290,8 @@ A generator that changes in time is taken as it is at TIME."
     (let* ((time (or time 0)) (loss (%loss-matrix generator time)) (size (matrix-rows loss))
            (action (%action generator nil)) (goal (* tolerance (one-norm loss))) (steps 0) (rate nil))
       (flet ((changed (state) (funcall action time (zero-matrix size size) state)))
-        (dolist (way (list (lambda () (%iterate-from-factors generator time goal dimension limit))
+        (dolist (way (list (lambda () (values (reached-steady-matrix loss (%jumps-at generator time)) 1))
+                           (lambda () (%iterate-from-factors generator time goal dimension limit))
                            (lambda () (%iterate-from-losses generator loss #'changed goal dimension (max 1 (- limit steps)))))
                      (error 'not-converged :operator 'steady-state-by-iteration :residual rate :tolerance goal :steps steps))
           (multiple-value-bind (state count) (funcall way)

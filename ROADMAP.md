@@ -297,7 +297,8 @@ library would stay behind the Julia libraries on most problems where it follows 
 
 **D17, the same bits, and an option.** A fused multiply-add rounds once where a product and a sum round twice, so its last bits differ. By default it isn't
 used, and a result doesn't depend on which loops ran. In a trial that cost a quarter of the speed of a dense product. Colin asked for an
-option that turns it on, with its effect on results documented. M23's plan settles how it is set. Whatever that is:
+option that turns it on, with its effect on results documented, and chose a variable for it, `*fused-multiply-add*`. It is one new exported name, can be set for a session or
+around one call, and lets one image compare both. The other choices were an argument of each solver and a feature at compile time.
 
 - It is off unless it is asked for.
 - Where the processor or the Lisp has no such instruction, the plain loops run and the caller is told.

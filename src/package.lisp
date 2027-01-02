@@ -147,6 +147,7 @@
            #:map-image
            #:map-norm
            #:traced-map
+           #:reached-steady-matrix
            #:approximate-inverse
            #:steady-directions
            #:resolvent

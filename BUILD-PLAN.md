@@ -663,8 +663,8 @@ Assumptions, for Colin to correct:
 - Products of a sparse and a dense matrix in slices of rows, and dense products in blocks. Portable first, as the reference.
 - The same in vector code through `sb-simd`, in files that only SBCL loads (D16). They ask the processor which width it has.
 - The same bits in every form (D17), tested at each width.
-- The option for fused multiply-add. Its plan settles how it is set: a variable, which Claude recommends, an argument of each solver, or a feature when the library is compiled. It also says what the
-  caller hears where there is no such instruction, how the setting reaches worker threads, and within what tolerance the results are tested.
+- The option for fused multiply-add, by the exported variable `*fused-multiply-add*`, which is false at first (D17). A public call reads it once, and hands it to its worker threads. Where
+  there is no such instruction, the plain loops run, with a warning. Results with it are tested within a stated tolerance.
 - The manual gives the measured effect on results, by kind of problem, beside the gain.
 
 ## M24. Series and turning frame (1.1.0)

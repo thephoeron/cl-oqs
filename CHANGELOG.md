@@ -7,7 +7,13 @@ Versions follow [Semantic Versioning 2.0.0](https://semver.org/). From 1.0.0 on,
 
 CL-OQS is in [Ultralisp](https://ultralisp.org/) now, and the README and the manual say how to [install it](README.md#installing) from there.
 
-Only documents, one test and the tools change, and the library's code is that of 1.0.0.
+Everything below is for 1.1.0, the release for speed.
+
+- Arrays that cross the interface are checked and copied by typed loops. An array is refused exactly when it was before, with the same condition.
+- `steady-state-by-iteration` solves directly for the few numbers of a state that matter, where a symmetry leaves most of them at 0. Its third value is 1 then. Where
+  a system has several steady states, it may find another one than in 1.0.0. Its documentation promises one of them.
+
+Documents, tests and tools:
 
 - [The manual](https://thephoeron.github.io/cl-oqs/) is in the Minimal theme, begins with the titles of the README, and has no more links that lead nowhere.
 - [Benchmarks](docs/benchmarks.md) is a page of the manual now, with charts that [charts.lisp](benchmarks/charts.lisp) draws from [the numbers](benchmarks/figures/measurements.sexp).

@@ -120,10 +120,11 @@
             (expect (< (apart (back state) (back other)) 1d-9))
             (expect (< 1 count (min 15 others))))
           (expect (< (apart (back state) (steady-state generator)) 1d-9))
-          (expect-equal count (nth-value 2 (steady-state-by-iteration generator :tolerance 1d-11))))
+          ;; the symmetry of the atom in a cavity makes the iteration needless
+          (expect-equal (if (= 10 d) 1 count) (nth-value 2 (steady-state-by-iteration generator :tolerance 1d-11))))
         ;; the way to the matrix of the generator needs more than 20 states
         (expect-equal nil (by-factors 20))
-        (expect (< 15 (nth-value 2 (steady-state-by-iteration generator :tolerance 1d-11 :dimension 20)))))
+        (unless (= 10 d) (expect (< 15 (nth-value 2 (steady-state-by-iteration generator :tolerance 1d-11 :dimension 20))))))
       (expect-equal (* d d) (array-total-size (steady-state-by-iteration generator)))))
   ;; with two steady states there are no factors, or bad ones, and any of the states will do
   (multiple-value-bind (state rate) (steady-state-by-iteration (make-lindblad-generator (plain-sum 0.3d0 (pauli-operator :z)) (list (cons 1 (pauli-operator :z)))))
@@ -131,6 +132,46 @@
     (expect (< rate 1d-9)))
   ;; and when nothing happens at all, any state is steady
   (expect-values (list (plain-sum 0.5d0 (plain-identity 2)) 0d0 0) (steady-state-by-iteration (make-lindblad-generator #2A((0 0) (0 0)) '())) :test #'equalp))
+
+(defun warm-cavity-and-atom (levels drive)
+  "An atom in a warm cavity of LEVELS levels, which keeps their number of excitations but for the jumps, and with a DRIVE that doesn't."
+  (let* ((cavity (make-oscillator levels)) (space (make-product-space cavity (qubit))) (a (operator-on space 0 (lowering-operator cavity)))
+         (lower (operator-on space 1 (lowering-operator (qubit)))) (up (operator-adjoint a)))
+    (make-lindblad-generator (operator-combination (list 3/10 1 1 drive drive)
+                                                   (list (operator-on space 0 (number-operator cavity)) (operator-product up lower)
+                                                         (operator-product a (operator-adjoint lower)) a up))
+                             (list (cons 0.7d0 a) (cons 0.2d0 up) (cons 0.1d0 lower)))))
+
+(deftest needed-numbers
+    (:suite large-steps :trials 12 :claim "Where a symmetry leaves most numbers of a state at 0, the steady state comes from the others, and is that of the other ways")
+  (with-factors ((levels (integers 3 7)) (drive (one-of '(0 1/5))))
+    (let* ((generator (warm-cavity-and-atom levels drive)) (loss (cl-oqs::%loss-matrix generator 0))
+           (reached (cl-oqs/matrices:reached-steady-matrix loss (cl-oqs::%jumps-at generator 0))) (exact (steady-state generator)))
+      (if (zerop drive)
+          (expect (close-p (back reached) exact 1d-12))
+          (expect-equal nil reached))
+      (multiple-value-bind (state rate count) (steady-state-by-iteration generator :tolerance 1d-11)
+        (expect (close-p state exact 1d-9))
+        (expect (<= rate (* 1d-11 (cl-oqs/matrices:one-norm loss))))
+        (expect-equal (zerop drive) (= 1 count))))))
+
+(deftest needed-numbers-that-are-not-enough
+    (:suite large-steps :claim "The short way isn't taken when a level can't be reached from the first, when nothing happens, or when there are several steady states")
+  (flet ((reached (hamiltonian &rest jumps)
+           (let ((generator (make-lindblad-generator hamiltonian jumps)))
+             (cl-oqs/matrices:reached-steady-matrix (cl-oqs::%loss-matrix generator 0) (cl-oqs::%jumps-at generator 0))))
+         (hop (to from) (table 4 4 (lambda (i j) (if (and (= i to) (= j from)) 1 0)))))
+    (let ((none (table 4 4 (constantly 0))))
+      ;; four levels in a ring, one way round: only the diagonal is needed, and each has a quarter
+      (expect (close-p (back (apply #'reached none (loop for k below 4 collect (cons 1 (hop (mod (1+ k) 4) k))))) (plain-sum 1/4 (plain-identity 4)) 1d-14))
+      (expect-equal nil (reached none (cons 1 (hop 0 1)) (cons 1 (hop 1 2)) (cons 1 (hop 2 3))))
+      (expect-equal nil (reached none))
+      ;; from level 0 to 1 and then to 2 or 3, which both stay
+      (let ((jumps (list (cons 1 (hop 1 0)) (cons 1 (hop 2 1)) (cons 2 (hop 3 1)))))
+        (expect-equal nil (apply #'reached none jumps))
+        (multiple-value-bind (state rate) (steady-state-by-iteration (make-lindblad-generator none jumps))
+          (expect (close-p 1 (plain-trace state) 1d-9))
+          (expect (< rate 1d-9)))))))
 
 (deftest iterations-that-fail
     (:suite large-steps :claim "An iteration that isn't done says how far it came, and steps have a limit")

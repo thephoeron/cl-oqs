@@ -505,7 +505,8 @@ of column J are those of VALUES from (AREF STARTS J) below (AREF STARTS (1+ J)),
 hermitian-map left jumps &key (most most-positive-fixnum)
 
 The map that takes a Hermitian S to K S + S K* and the sum of R L S L*, for the square matrix K = LEFT and the lists (R L) of a
-real number and a matrix in JUMPS.  It works in floats.  The value is NIL when more than MOST numbers would have to be kept on the way.
+real number and a matrix in JUMPS.  It works in floats.  The value is NIL when its terms, before those at one place are added, are more
+than MOST numbers.
 ```
 
 ### Function `map-image`
@@ -531,6 +532,17 @@ traced-map map size
 
 The Hermitian MAP, but with SIZE times the trace of a matrix as the first entry of its image.  When MAP keeps the trace and takes
 only one matrix, whose trace isn't 0, to 0, this map has an inverse.
+```
+
+### Function `reached-steady-matrix`
+
+```text
+reached-steady-matrix left jumps
+
+A Hermitian matrix of the trace 1 that the map of HERMITIAN-MAP for LEFT and JUMPS takes to about 0, when the map keeps the trace: a
+dense matrix.  It is looked for among those with zeros where the map can't lead to from the matrix with a 1 in its first place alone.  A
+symmetry leaves many such zeros.  The value is NIL when it leaves fewer than half of all numbers 0, when one of them is on the diagonal,
+or when there isn't exactly one such matrix.
 ```
 
 ### Function `approximate-inverse`

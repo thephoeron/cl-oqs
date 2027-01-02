@@ -78,6 +78,61 @@ otherwise."
     (expect-equal '(expectation state 3)
                   (list (oqs-condition-operator c) (argument-error-name c) (argument-error-value c)))))
 
+(defun careful-array-problem (array)
+  "What the library says of ARRAY, found by a look at each entry with an error handler of its own, and no quick look first."
+  (cond ((not (and (arrayp array) (= 2 (array-rank array)) (plusp (array-total-size array)))) "a two-dimensional array with at least one row and column")
+        ((loop for i below (array-total-size array)
+               for value = (row-major-aref array i)
+               thereis (not (and (numberp value) (cl-oqs/matrices::%finite-double (realpart value)) (cl-oqs/matrices::%finite-double (imagpart value)))))
+         "an array of finite numbers")))
+
+(defun infinities ()
+  "An infinity of each sign and a NaN, where this Lisp makes them without an error."
+  (loop for make in (list (lambda () (* 10 most-positive-double-float)) (lambda () (* -10 most-positive-double-float))
+                          (lambda () (let ((x (* 10 most-positive-double-float))) (- x x))))
+        for x = (ignore-errors #+sbcl (sb-int:with-float-traps-masked (:overflow :invalid :inexact) (funcall make)) #-sbcl (funcall make))
+        when (floatp x) collect x))
+
+(deftest quick-looks-refuse-nothing-new
+    (:suite contract :trials 60 :claim "An array is refused exactly when one of its entries isn't a finite number, wherever it stands, with the condition and the words that it always had")
+  (with-prng (prng)
+    (with-factors ((rows (integers 1 4)) (columns (integers 1 4)) (kind (one-of '(:general :complex :double :adjustable))) (bad (booleans)))
+      (let* ((array (let ((values (drawn-array prng rows columns :floats (not (eq kind :general)))))
+                      (ecase kind
+                        ((:general :complex) values)
+                        (:double (make-array (list rows columns) :element-type 'double-float :initial-element 0.5d0))
+                        (:adjustable (make-array (list rows columns) :adjustable t :initial-contents
+                                                 (loop for i below rows collect (loop for j below columns collect (aref values i j))))))))
+             (place (prng-below prng (* rows columns)))
+             (wrong (append (list :one nil #\1 (expt 10 400) (complex 0 (- (expt 10 400))) (/ (expt 10 700) 3)) (infinities)
+                            (loop for x in (infinities) collect (complex 0d0 x))))
+             (value (elt wrong (prng-below prng (length wrong)))))
+        (when (and bad (typep value (array-element-type array)))
+          (setf (row-major-aref array place) value))
+        (let ((problem (careful-array-problem array)))
+          (handler-case (let ((matrix (call 'matrix-of array :operator 'evolve :name 'state)))
+                          (expect-equal nil problem)
+                          (expect (equalp (if (call 'exact-p matrix) array (in-floats array)) (back matrix))))
+            (argument-error (condition)
+              (expect-equal (list 'evolve 'state problem)
+                            (list (oqs-condition-operator condition) (argument-error-name condition) (argument-error-expected condition)))
+              (expect (eq array (argument-error-value condition))))))))))
+
+(deftest rationals-of-any-size
+    (:suite contract :claim "Rationals stay what they are, beyond fixnums too, and one that no double-float can hold is refused as before")
+  (let* ((large (1+ (* 4 (abs most-negative-fixnum)))) (array (make-array '(2 2) :initial-contents (list (list large (/ 1 large)) (list (- large) (complex large 1/3)))))
+         (matrix (dense array)))
+    (expect (call 'exact-p matrix))
+    (expect-equal array (back matrix) :test #'equalp)
+    (expect-equal (list (+ large (complex large 1/3))) (list (call 'matrix-trace matrix)))
+    (expect (equalp (plain-product array array) (back (call 'product matrix matrix))))
+    (expect (equalp (in-floats array) (back (call 'matrix-of array :kind :float))))
+    (dolist (value (list (expt 10 309) (- (expt 10 309)) (complex 1 (expt 10 309))))
+      (let ((bad (make-array '(1 1) :initial-element value)))
+        (handler-case (progn (dense bad) (expect nil))
+          (argument-error (condition)
+            (expect-equal "an array of finite numbers" (argument-error-expected condition))))))))
+
 (deftest fresh-matrices
     (:suite contract :claim "Matrices of zeros, identities, unit columns and copies hold what they should, and a copy shares nothing")
   (dolist (exact '(t nil))

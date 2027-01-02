@@ -78,53 +78,131 @@ that are 0 then are left out."
     (dotimes (i (matrix-rows sparse) rows)
       (fill rows i :start (aref starts i) :end (aref starts (1+ i))))))
 
+(defun %columns-of (matrix)
+  "The sparse float MATRIX with its entries by columns, as the sparse transpose, which is not conjugated."
+  (let* ((rows (matrix-rows matrix)) (columns (matrix-columns matrix)) (starts (sparse-matrix-starts matrix)) (places (sparse-matrix-places matrix))
+         (re (float-sparse-re matrix)) (im (float-sparse-im matrix)) (count (length places))
+         (new-starts (make-array (1+ columns) :element-type 'fixnum :initial-element 0)) (new-places (make-array count :element-type 'fixnum))
+         (new-re (%doubles count)) (new-im (%doubles count)))
+    (declare (type index-vector starts places new-starts new-places) (type double-vector re im new-re new-im))
+    (loop for place across places do (incf (aref new-starts (1+ place))))
+    (dotimes (j columns) (incf (aref new-starts (1+ j)) (aref new-starts j)))
+    (let ((next (copy-seq new-starts)))
+      (declare (type index-vector next))
+      (dotimes (i rows (%float-sparse columns rows new-starts new-places new-re new-im))
+        (loop for n from (aref starts i) below (aref starts (1+ i))
+              do (let ((to (aref next (aref places n))))
+                   (setf (aref new-places to) i
+                         (aref new-re to) (aref re n)
+                         (aref new-im to) (aref im n)
+                         (aref next (aref places n)) (1+ to))))))))
+
+(defun %make-columns (left jumps d queue count limit)
+  "The columns of the map that HERMITIAN-MAP describes, for LEFT and the conses (RATE . MATRIX) in JUMPS as %COLUMNS-OF gives them, which
+are square with D rows.  Column K is the one of the number whose place is (AREF QUEUE K).
+
+COUNT places are in the vector QUEUE of D^2 places to begin with.  Each number that a column leads to is put behind them unless it is
+there, and gets a column in its turn.  Returns where each column starts, the places in QUEUE of its rows in rising order of the
+rows, the numbers, and how many columns there are.  It returns NIL when there would be more than LIMIT of them."
+  (declare (type place-vector queue) (type index d count limit))
+  (let* ((size (* d d)) (starts (%places (1+ size))) (room (* 8 size)) (places (%places room)) (values (%doubles room)) (filled 0)
+         (sums (%doubles size)) (marks (%places size -1)) (touched (%places size)) (found 0) (position (%places size -1)) (column 0))
+    (declare (type index size room filled found column) (type place-vector starts places marks touched position)
+             (type double-vector values sums))
+    (dotimes (k count) (setf (aref position (aref queue k)) k))
+    (labels ((add (place value)
+               (declare (type index place) (type double-float value))
+               (cond ((= column (aref marks place)) (incf (aref sums place) value))
+                     (t (setf (aref marks place) column
+                              (aref sums place) value
+                              (aref touched found) place)
+                        (incf found)))
+               nil)
+             (put (i j x y)
+               ;; the image has the term X + i Y at I, J, and its conjugate at J, I, which isn't counted
+               (declare (type index i j) (type double-float x y))
+               (when (<= i j)
+                 (add (+ (the index (* i d)) j) x)
+                 (when (< i j) (add (+ (the index (* j d)) i) y)))
+               nil)
+             (image (k l x y)
+               ;; of the matrix with X + i Y at K, L and nothing else
+               (declare (type index k l) (type double-float x y))
+               (let ((starts (sparse-matrix-starts left)) (places (sparse-matrix-places left)) (re (float-sparse-re left)) (im (float-sparse-im left)))
+                 (loop for n from (aref starts k) below (aref starts (1+ k))
+                       do (let ((u (aref re n)) (v (aref im n)))
+                            (put (aref places n) l (- (* u x) (* v y)) (+ (* u y) (* v x)))))
+                 (loop for n from (aref starts l) below (aref starts (1+ l))
+                       do (let ((u (aref re n)) (v (aref im n)))
+                            (put k (aref places n) (+ (* u x) (* v y)) (- (* u y) (* v x))))))
+               (loop for (rate . matrix) in jumps
+                     do (let ((starts (sparse-matrix-starts matrix)) (places (sparse-matrix-places matrix)) (re (float-sparse-re matrix))
+                              (im (float-sparse-im matrix)))
+                          (declare (type double-float rate))
+                          (loop for n from (aref starts k) below (aref starts (1+ k))
+                                do (let* ((u (aref re n)) (v (aref im n)) (row (aref places n)) (a (* rate (- (* u x) (* v y))))
+                                          (b (* rate (+ (* u y) (* v x)))))
+                                     (loop for m from (aref starts l) below (aref starts (1+ l))
+                                           do (let ((u (aref re m)) (v (aref im m)))
+                                                (put row (aref places m) (+ (* u a) (* v b)) (- (* u b) (* v a)))))))))
+               nil)
+             (in-order ()
+               ;; few numbers, and nearly in order as they come
+               (loop for n of-type index from 1 below found
+                     do (let ((place (aref touched n)) (to n))
+                          (declare (type index to))
+                          (loop while (and (plusp to) (> (aref touched (1- to)) place))
+                                do (setf (aref touched to) (aref touched (1- to)))
+                                   (decf to))
+                          (setf (aref touched to) place)))))
+      (loop while (< column count)
+            do (multiple-value-bind (i j) (floor (aref queue column) d)
+                 (declare (type index i j))
+                 (setf found 0)
+                 (cond ((= i j) (image i i 1d0 0d0))
+                       ((< i j) (image i j 1d0 0d0) (image j i 1d0 0d0))
+                       (t (image j i 0d0 1d0) (image i j 0d0 -1d0)))
+                 (in-order)
+                 (when (> (+ filled found) room)
+                   (setf room (* 2 (+ room found))
+                         places (%larger-copy places room)
+                         values (%larger-copy values room)))
+                 (dotimes (n found)
+                   (let* ((place (aref touched n)) (value (aref sums place)))
+                     (unless (zerop value)
+                       (when (minusp (aref position place))
+                         (when (>= count limit) (return-from %make-columns nil))
+                         (setf (aref position place) count
+                               (aref queue count) place)
+                         (incf count))
+                       (setf (aref places filled) (aref position place)
+                             (aref values filled) value)
+                       (incf filled))))
+                 (incf column)
+                 (setf (aref starts column) filled)))
+      (values starts (subseq places 0 filled) (subseq values 0 filled) count))))
+
+(defun %map-parts (left jumps)
+  "LEFT and JUMPS, as HERMITIAN-MAP takes them, in the form that %MAKE-COLUMNS takes."
+  (let ((d (%check-square left)))
+    (values (%columns-of (sparse-of (floating left)))
+            (loop for (rate matrix) in jumps
+                  do (%check-size matrix d d)
+                  collect (cons (float rate 1d0) (%columns-of (sparse-of (floating matrix))))))))
+
 (defun hermitian-map (left jumps &key (most most-positive-fixnum))
   "The map that takes a Hermitian S to K S + S K* and the sum of R L S L*, for the square matrix K = LEFT and the lists (R L) of a
-real number and a matrix in JUMPS.  It works in floats.  The value is NIL when more than MOST numbers would have to be kept on the way."
-  (let* ((d (%check-square left)) (left (sparse-of (floating left)))
-         (jumps (loop for (rate matrix) in jumps
-                      do (%check-size matrix d d)
-                      collect (cons (float rate 1d0) (sparse-of (floating matrix)))))
-         (room (+ (* 4 d (length (sparse-matrix-places left)))
-                  (loop for (nil . matrix) in jumps sum (* 2 (expt (length (sparse-matrix-places matrix)) 2))))))
-    (when (<= room most)
-      (let ((rows (%places room)) (columns (%places room)) (values (%doubles room)) (count 0))
-        (declare (type index d count) (type double-vector values))
-        (labels ((put (row column value)
-                   (declare (type index row column) (type double-float value))
-                   (unless (zerop value)
-                     (setf (aref rows count) row
-                           (aref columns count) column
-                           (aref values count) value)
-                     (incf count)))
-                 (add (i j k l x y)
-                   ;; the entry I, J of the image, with I <= J, has the term (X + i Y) S[K, L]
-                   (declare (type index i j k l) (type double-float x y))
-                   (let ((re (+ (* i d) j)) (im (+ (* j d) i)) (from (+ (* (min k l) d) (max k l))))
-                     (put re from x)
-                     (when (< i j) (put im from y))
-                     (unless (= k l)
-                       (let ((from (+ (* (max k l) d) (min k l))) (sign (if (< k l) 1d0 -1d0)))
-                         (put re from (- (* sign y)))
-                         (when (< i j) (put im from (* sign x))))))))
-          (declare (inline put))
-          (loop for k across (float-sparse-places left)
-                for i across (%row-numbers left)
-                for x of-type double-float across (float-sparse-re left)
-                for y of-type double-float across (float-sparse-im left)
-                do (loop for j from i below d do (add i j k j x y))
-                   (loop for h from 0 to i do (add h i h k x (- y))))
-          (loop for (rate . matrix) in jumps
-                do (let ((places (float-sparse-places matrix)) (origins (%row-numbers matrix))
-                         (re (float-sparse-re matrix)) (im (float-sparse-im matrix)))
-                     (declare (type double-vector re im) (type double-float rate))
-                     (dotimes (a (length places))
-                       (dotimes (b (length places))
-                         (when (<= (aref origins a) (aref origins b))
-                           (let ((x (aref re a)) (y (aref im a)) (u (aref re b)) (v (aref im b)))
-                             (add (aref origins a) (aref origins b) (aref places a) (aref places b)
-                                  (* rate (+ (* x u) (* y v))) (* rate (- (* y u) (* x v))))))))))
-          (%collected-map (* d d) count rows columns values))))))
+real number and a matrix in JUMPS.  It works in floats.  The value is NIL when its terms, before those at one place are added, are more
+than MOST numbers."
+  (multiple-value-bind (left jumps) (%map-parts left jumps)
+    (let* ((d (matrix-rows left)) (size (* d d))
+           (terms (+ (* 4 d (length (sparse-matrix-places left)))
+                     (loop for (nil . matrix) in jumps sum (* 2 (expt (length (sparse-matrix-places matrix)) 2))))))
+      (when (<= terms most)
+        (let ((queue (%places size)))
+          (dotimes (place size) (setf (aref queue place) place))
+          (multiple-value-bind (starts places values) (%make-columns left jumps d queue size size)
+            (%hermitian-map size size starts places values)))))))
 
 ;;; ------------------------------------------------------------------
 ;;; Hermitian matrices as real numbers
@@ -635,18 +713,30 @@ the fourth the largest that did, or 0."
 ;;; Such a map A has no inverse, since the numbers on the diagonal of an image add up to 0.  So one of those rows says nothing
 ;;; that the others don't, and it can say instead what the trace of the solution is.  The row is full then, and goes last.
 
+(defun %with-trace-row (map size diagonal)
+  "The square MAP with SIZE in each column of the list DIAGONAL as its first row, and nothing else there."
+  (let* ((count (matrix-rows map)) (starts (hermitian-map-starts map)) (places (hermitian-map-places map)) (values (hermitian-map-values map))
+         (room (+ (length places) (length diagonal))) (new-starts (%places (1+ count))) (new-places (%places room)) (new-values (%doubles room))
+         (full (%places count)) (filled 0))
+    (declare (type index filled))
+    (dolist (j diagonal) (setf (aref full j) 1))
+    (flet ((put (row value)
+             (setf (aref new-places filled) row
+                   (aref new-values filled) value)
+             (incf filled)))
+      (dotimes (j count)
+        (when (= 1 (aref full j)) (put 0 (float size 1d0)))
+        (loop for n from (aref starts j) below (aref starts (1+ j))
+              do (let ((row (aref places n)))
+                   (unless (zerop row) (put row (aref values n)))))
+        (setf (aref new-starts (1+ j)) filled)))
+    (%hermitian-map count count new-starts (subseq new-places 0 filled) (subseq new-values 0 filled))))
+
 (defun traced-map (map size)
   "The Hermitian MAP, but with SIZE times the trace of a matrix as the first entry of its image.  When MAP keeps the trace and takes
 only one matrix, whose trace isn't 0, to 0, this map has an inverse."
-  (let* ((count (matrix-rows map)) (d (isqrt count)) (starts (hermitian-map-starts map)) (places (hermitian-map-places map))
-         (kept (length places)) (rows (%larger-copy places (+ kept d))) (columns (%places (+ kept d)))
-         (values (%larger-copy (hermitian-map-values map) (+ kept d))))
-    (dotimes (j count) (fill columns j :start (aref starts j) :end (aref starts (1+ j))))
-    (dotimes (n kept) (when (zerop (aref rows n)) (setf (aref values n) 0d0)))
-    (dotimes (i d (%collected-map count (+ kept d) rows columns values))
-      (setf (aref rows (+ kept i)) 0
-            (aref columns (+ kept i)) (* i (1+ d))
-            (aref values (+ kept i)) (float size 1d0)))))
+  (let ((d (isqrt (matrix-rows map))))
+    (%with-trace-row map size (loop for i below d collect (* i (1+ d))))))
 
 (defun %paired-map (map frequency)
   "MAP + i FREQUENCY on pairs of real numbers, which are the parts of complex ones: the square map with [MAP, -FREQUENCY; FREQUENCY,
@@ -679,6 +769,27 @@ MAP] on them.  The first row stays that of MAP."
   "The vector X with MAP X = RIGHT by its FACTORS, with one step of refinement."
   (let* ((x (%solve-columns factors right)) (rest (map 'double-vector #'- right (%image map x))))
     (map 'double-vector #'+ x (%solve-columns factors rest))))
+
+(defun reached-steady-matrix (left jumps)
+  "A Hermitian matrix of the trace 1 that the map of HERMITIAN-MAP for LEFT and JUMPS takes to about 0, when the map keeps the trace: a
+dense matrix.  It is looked for among those with zeros where the map can't lead to from the matrix with a 1 in its first place alone.  A
+symmetry leaves many such zeros.  The value is NIL when it leaves fewer than half of all numbers 0, when one of them is on the diagonal,
+or when there isn't exactly one such matrix."
+  (multiple-value-bind (left jumps) (%map-parts left jumps)
+    (let* ((d (matrix-rows left)) (queue (%places (* d d))))
+      (multiple-value-bind (starts places values count) (%make-columns left jumps d queue 1 (ceiling (* d d) 2))
+        (when starts
+          (let* ((map (%hermitian-map count count starts places values)) (size (map-norm map))
+                 (diagonal (loop for k below count when (zerop (mod (aref queue k) (1+ d))) collect k)))
+            (when (and (= d (length diagonal)) (plusp size))
+              (let* ((traced (%with-trace-row map size diagonal)) (factors (%factorise-columns traced (%column-order traced '(0)) :late '(0)))
+                     (right (%doubles count)))
+                (setf (aref right 0) size)
+                (when (and factors (> (column-factors-smallest factors) (* 32 count double-float-epsilon size)))
+                  (let ((solution (%refined-solution traced factors right)) (numbers (%doubles (* d d))))
+                    (declare (type double-vector solution numbers))
+                    (dotimes (k count (%matrix-of-numbers numbers d))
+                      (setf (aref numbers (aref queue k)) (aref solution k)))))))))))))
 
 (defun approximate-inverse (map &key (drop 1d-3) (most most-positive-fixnum))
   "A function that takes a Hermitian matrix to about the one that MAP makes it from, or NIL when there are no such factors.  In them
