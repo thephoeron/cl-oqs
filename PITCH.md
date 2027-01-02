@@ -11,7 +11,7 @@
 Open quantum systems in continuous time for Common Lisp: master equations, quantum trajectories, steady states, and the exact noise channel of a driven gate.
 
 Date: 2026-12-27 · Status: **approved by Colin 2026-12-27 as CL-OQS (repository thephoeron/cl-oqs), with every pick below; pitch only, written on request; novelty survey done: novel in its core, as far as a metadata-only survey can tell. No Common Lisp code that integrates a Lindblad master equation, runs quantum trajectories in continuous time, solves for a steady state or shapes control pulses was found in the Quicklisp dist (2026-12-26), Ultralisp (20261227100500), GitHub code search or the web. What does exist is discrete: qvm (Quicklisp) and OPEN-BLACKFIRE (the maintainer's) apply noise between gates, as Kraus matrices, and neither has a Hamiltonian, a rate equation or a clock inside a gate. See "Prior art" and [SURVEY.md](SURVEY.md). Verdicts: its own library, with no dependency on the maintainer's other quantum libraries in either direction; its best single feature feeds OPEN-BLACKFIRE directly. The advice was to approve it if noise in OPEN-BLACKFIRE should come from a device's physics, and to set it aside if not, since the audience beyond that is small.**
-Author: Claude (written on request, not by the scheduled run) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
+Author: Claude (written on request, not by the scheduled run) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@me.com>
 Revised: 2026-12-27, after two original papers were read (Lindblad; Khaneja and others), and again after the library got its name
 
 ## Three things to know first

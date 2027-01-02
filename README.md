@@ -127,13 +127,13 @@ for LispWorks too.
 - [tests/](tests/README.md): what is tested, how to run it, and the tools.
 - [benchmarks/](benchmarks/README.md): the problems, and how to repeat the comparison. The results and times are [in the manual](docs/benchmarks.md).
 - [CHANGELOG.md](CHANGELOG.md): what changed in each release.
-- [ROADMAP.md](ROADMAP.md) and [BUILD-PLAN.md](BUILD-PLAN.md): every release up to 1.0.0, and the work in it.
+- [ROADMAP.md](ROADMAP.md) and [BUILD-PLAN.md](BUILD-PLAN.md): every release up to 1.0.0, the six planned after it, and the work in them.
 - [PITCH.md](PITCH.md) and [SURVEY.md](SURVEY.md): the first design, and the prior art.
 
 ## About this library
 
 Written by Claude (Anthropic): the pitch, survey, roadmap and build plan, the code, the tests and the documentation.
-"the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com> chose the idea, named the library, made the decisions listed in
+"the Phoeron" Colin J.E. Lupton <thephoeron@me.com> chose the idea, named the library, made the decisions listed in
 the roadmap, and orchestrates and maintains the project.
 
 ## License

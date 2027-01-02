@@ -13,7 +13,8 @@ Colin approved the whole plan on 2026-12-27, and M1 to M21 are built, in one pas
 pull request, which holds each milestone's list and the choices made on the
 way. M20 and M21 were added on 2026-12-29 and came before M19. LispWorks was tested at the end, in M19. The novelty survey is done; see
 [SURVEY.md](SURVEY.md). [ROADMAP.md](ROADMAP.md) says what each release is for,
-what it risks and when it counts as done; this plan has the work. M1 to M6 make
+what it risks and when it counts as done; this plan has the work. M22 to M27 were added on 2027-01-02, for
+speed after 1.0.0. M22's plan waits for Colin's approval, and the other five are a first cut. M1 to M6 make
 up v0.1. M7 to M21 lead to 1.0.0, and are a first cut that each milestone's own
 plan may change.
 
@@ -47,6 +48,12 @@ Floating-point results are compared by tolerance, exact ones by equality.
 | M20, sparse factors | M18 |
 | M21, a faster iteration and 0.9.0 | M20 |
 | M19, full code review and 1.0.0 | M21 |
+| M22, arrays and needed numbers | M19 |
+| M23, faster loops | M19 |
+| M24, series and turning frame | M22 and M23 |
+| M25, trajectories, sources and small systems | M24 |
+| M26, sparse factors with dense blocks | M22 and M23 |
+| M27, dense systems | M25 |
 | ME, the move to EigenLisp's linear algebra | EigenLisp's libraries; no milestone waits for ME |
 
 M6 stands for the release of 0.1.0. One pull request is open at a time, so
@@ -567,6 +574,128 @@ below don't repeat that.
 
 - Go through [the gate](ROADMAP.md#100-review-and-freeze) point by point.
 - Set the version to 1.0.0. Colin makes the tag.
+
+## M22. Arrays and needed numbers (1.1.0)
+
+**Status: a plan, waiting for Colin's approval.** No library code of it exists.
+
+It makes two things faster on every Lisp, with no vector code, no new exported name and no new dependency:
+
+1. **Arrays that cross the interface.** Each call with an array tests every entry twice through a condition handler, and then again in the copy. For
+   the atom in a cavity of 50 levels, building the problem takes longer than everything that QuantumToolbox.jl does to solve it.
+2. **Steady states by iteration.** They carry all D² numbers of a state, although a symmetry often leaves most of them at 0. For that atom 149 of 10,000 are needed.
+
+### What a trial showed
+
+On SBCL 2.7.0, one thread, least of several means, with portable code only. It isn't part of this repository.
+
+| | 1.0.0 | Trial | Faster Julia library |
+| --- | ---: | ---: | ---: |
+| Build the atom in a cavity, 50 levels | 13 to 20 ms | 5.0 ms | |
+| Build the oscillator, 100 levels | 15 to 17 ms | 2.6 ms | |
+| Build the chain of 6 spins | 11 to 17 ms | 5.5 ms | |
+| `jaynes-cummings-iterated` 5 | 0.40 ms | 0.18 ms | 0.12 ms |
+| `jaynes-cummings-iterated` 10 | 1.78 ms | 0.40 ms | 0.56 ms |
+| `jaynes-cummings-iterated` 25 | 11.3 ms | 1.99 ms | 2.96 ms |
+| `jaynes-cummings-iterated` 50 | 47.2 ms | 6.3 ms | 9.9 ms |
+| `jaynes-cummings-steady` 10 | 1.55 ms | 1.10 ms | 0.72 ms |
+| `oscillator-steady` 20 | 1.96 ms | 1.55 ms | 1.35 ms |
+
+- The last two rows have the new arrays only.
+- With the new arrays alone, 23 timings of the benchmark gave exactly the numbers of 1.0.0. They took up to 30 percent less time.
+- The states by iteration are within 2e-15 of a run at a tolerance of 1e-12.
+
+### F22.1 Arrays, in `cl-oqs/matrices`
+
+- **A quick look first.** A loop over an array of complex double-floats, or over a general array of fixnums and double-floats, says either that all entries are
+  finite numbers, or that it isn't sure. It never refuses anything.
+- **When it isn't sure, the careful check of 1.0.0 decides,** with the same code as now. That covers other kinds of array, ratios, large integers, single-floats, infinities, NaNs and entries that aren't
+  numbers. So an invalid array signals the same condition as in 1.0.0, with the same operator, argument name, value and text.
+- **One handler for the whole quick look.** On a Lisp that traps it, comparing with a NaN is an error. That counts as not sure. In the trial, 15 arrays had the same outcome as in 1.0.0. Nine of
+  them are refused, among them ones with infinities and NaNs.
+- **The portable form.** The first trial took an array's storage from SBCL with `sb-ext:array-storage-vector`. The library will use `row-major-aref` on an array whose type is declared, which is standard.
+  Three problems took 5.0, 2.6 and 5.5 ms to build that way, against 4.2, 2.4 and 5.1 ms with SBCL's call.
+- **Lisps without arrays of complex double-floats.** Where `upgraded-array-element-type` gives `t` for them, the loop for that kind is left out. There a general array would match its type, and the
+  loop would read entries as what they aren't.
+- The copy into the library's storage and the copy back, as typed loops in the same way.
+- Tests: the quick look never passes what the careful check refuses, on drawn arrays with every kind of bad entry at every place. Each condition has the slots that it had. A deliberate break
+  for each.
+
+### F22.2 The matrix of a generator
+
+- Assemble it column by column, in place of a list of all terms that is sorted three times.
+- Test it against the map of 1.0.0, which goes to the tests. The order of the sums changes, so the last bits may, and the two agree within the rounding of their terms.
+
+### F22.3 Needed numbers
+
+- Start at the state with everything in the first level, and make the columns that its numbers lead to, then those that these lead to. The evolution never leaves that set, so it holds a steady state.
+- Put the trace in place of the first row, factorise the small matrix with the sparse LU that is there, and solve, with one step of refinement.
+- **Fall back to the way of 1.0.0** when the set holds more than half of all numbers, when the factors are too near to singular, or when the rate that is left misses the goal. So a
+  driven oscillator, where all numbers are needed, costs a little more than now, which the target below limits.
+- `steady-state-by-iteration` still returns the state, the rate that is left, and how often the generator was applied, which is once then.
+- `steady-state` keeps its way. It has to look at every block, since it counts the steady states and returns rates. It gains from F22.1 and F22.2 only.
+- Tests: against `steady-state` on drawn systems with and without a symmetry. Systems with two steady states, dark states, levels that nothing leads to. The old way, when forced, gives the same state.
+
+### F22.4 The release
+
+- Times of all problems, of 1.0.0 and of both Julia libraries and QuTiP, on one machine in one session, in every table and chart. Results as well.
+- A timing of building the problems joins the measuring tool, since this release is about that.
+- The manual: what `steady-state-by-iteration` does now. The reference, the changelog, the list of breaks, a review of the new code, and all seven Lisps.
+- The version is 1.1.0: nothing in the interface changes, and SemVer 2 allows a minor version for substantial improvements inside.
+
+### Target, and point to stop
+
+- **Target on SBCL:** building each of the three problems above takes at most half as long. `jaynes-cummings-iterated` 10, 25 and 50 take at most a third. No problem of the benchmark takes more than 6 percent longer.
+- **Point to stop:** if the symmetric problems don't get twice as fast, F22.3 stays out, and the release has the arrays alone.
+
+### Premises and assumptions
+
+| Premise | Whose | Status |
+| --- | --- | --- |
+| Building a problem takes a large part of the time of small and sparse problems | Claude's | **Verified** by a profile. For the atom at 50 levels, 13 to 20 of 47 ms |
+| The cheap gains help every Lisp | Claude's, in the plan that Colin approved | **Unverified.** Standard code, tried on SBCL only. CI shows that it works on seven Lisps, not that it is faster there |
+| The interface stays frozen | Colin's | **Kept.** No name, argument, value or condition changes |
+| Every refused array is refused as before | asked for with this plan | **Verified for 15 arrays in the trial,** and by construction, since the old check decides |
+| The set of needed numbers holds a steady state | Claude's | **Argued, and tested in the trial** on the atom. A generator in Lindblad form takes states to states, and the set is closed |
+
+Assumptions, for Colin to correct:
+
+1. **Following a state from the needed numbers alone moves to M24.** The plan that he approved had it in this release. It needs the generator as a real matrix for the series of M24, and would be written twice.
+2. When a system has several steady states, `steady-state-by-iteration` may return another one than 1.0.0 does. Its documentation promises one, and says that it doesn't check for others.
+3. A run on LispWorks is welcome before the tag, for the tests and the time to build the problems. The release doesn't wait for it.
+
+## M23. Faster loops (1.2.0)
+
+- Products of a sparse and a dense matrix in slices of rows, and dense products in blocks. Portable first, as the reference.
+- The same in vector code through `sb-simd`, in files that only SBCL loads (D16). They ask the processor which width it has.
+- The same bits in every form (D17), tested at each width.
+- The option for fused multiply-add. Its plan settles how it is set: a variable, which Claude recommends, an argument of each solver, or a feature when the library is compiled. It also says what the
+  caller hears where there is no such instruction, how the setting reaches worker threads, and within what tolerance the results are tested.
+- The manual gives the measured effect on results, by kind of problem, beside the gain.
+
+## M24. Series and turning frame (1.3.0)
+
+- Faber polynomials for generators that are constant in time, on a region that holds the generator's numerical range, with a check that notices when it doesn't.
+- A turning frame for generators with a fast diagonal part, such as driven systems (Lawson 1967).
+- Means from only the numbers that they need.
+- `:automatic` as the new default of `:method`, with `:runge-kutta` as it is (D18).
+
+## M25. Trajectories, sources and small systems (1.4.0)
+
+- Jumps and homodyne steps from maps that are made once, with the same runs for the same seeds up to rounding.
+- The figures of a pulse from step maps with weights of higher order.
+- Steady states of chains by an iteration that needs no factors. Short pulses and weak coupling without the matrix on states, or with a small one.
+
+## M26. Sparse factors with dense blocks (1.5.0)
+
+- An order by nested dissection for any system, and an LU over dense fronts.
+- Stop here if a general order loses the gain that the trial had with one made by hand.
+
+## M27. Dense systems (1.6.0)
+
+- Dense products without padding, and half of them where the result is Hermitian.
+- Several trajectories side by side.
+- Stop here if neither comes near the Julia libraries.
 
 ## ME. The move to EigenLisp's linear algebra (no fixed release)
 
