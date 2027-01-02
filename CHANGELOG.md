@@ -16,6 +16,8 @@ Only documents, one test and the tools change, and the library's code is that of
 - `charts.lisp` stops when the page or a table of times lacks the current version.
 - The four diagrams of the classes are images, which [diagrams.lisp](tests/tools/diagrams.lisp) draws from the classes, since the site shows Mermaid as text. The test that
   holds them against the classes reads the images now.
+- The [roadmap](ROADMAP.md#110-to-160-speed-again) and the [build plan](BUILD-PLAN.md#m22-arrays-and-needed-numbers-110) have six releases for speed after 1.0.0.
+- The maintainer's e-mail address is a new one.
 - The table of the [benchmark's problems](benchmarks/README.md#the-problems) was broken in two by an empty line.
 
 ## 1.0.0

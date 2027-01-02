@@ -1,6 +1,6 @@
 ;;;; cl-oqs.asd
 
-;;;; Copyright (c) 2026 the cl-oqs authors: Claude (Anthropic), author, and
+;;;; Copyright (c) 2026-2027 the cl-oqs authors: Claude (Anthropic), author, and
 ;;;; "the Phoeron" Colin J.E. Lupton, maintainer.
 ;;;; Released under the MIT License. See cl-oqs/LICENSE for more information.
 
@@ -8,7 +8,7 @@
   :description "Open quantum systems in continuous time: master equations, quantum trajectories, steady states and exact noise channels."
   :version "1.0.0"
   :author "Claude (Anthropic)"
-  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@me.com>"
   :license "MIT"
   :homepage "https://github.com/thephoeron/cl-oqs"
   :source-control (:git "https://github.com/thephoeron/cl-oqs.git")
@@ -46,7 +46,7 @@
   :description "The problems on which CL-OQS is timed and compared with other libraries."
   :version "1.0.0"
   :author "Claude (Anthropic)"
-  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@me.com>"
   :license "MIT"
   :depends-on ("cl-oqs")
   :pathname "benchmarks/"
@@ -58,7 +58,7 @@
   :description "The cl-falsify test suite of CL-OQS."
   :version "1.0.0"
   :author "Claude (Anthropic)"
-  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@me.com>"
   :license "MIT"
   :depends-on ("cl-oqs" "cl-oqs/benchmark" "cl-falsify")
   :pathname "tests/"
@@ -98,7 +98,7 @@
   :description "The long loops of CL-OQS on several threads, by lparallel, with the same results to the last bit."
   :version "1.0.0"
   :author "Claude (Anthropic)"
-  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@me.com>"
   :license "MIT"
   :depends-on ("cl-oqs"
                (:feature (:not (:or :cmucl (:and :clisp (:not :mt)) (:and :ecl (:not :threads)) (:and :sbcl (:not :sb-thread))))
@@ -117,7 +117,7 @@
   :description "The cl-falsify test suite of cl-oqs/parallel."
   :version "1.0.0"
   :author "Claude (Anthropic)"
-  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@me.com>"
   :license "MIT"
   :depends-on ("cl-oqs/parallel" "cl-oqs/tests")
   :pathname "parallel-tests/"
@@ -135,7 +135,7 @@
   :description "Tests of what CL-OQS hands to OPEN-BLACKFIRE and HYPERLATTICES."
   :version "1.0.0"
   :author "Claude (Anthropic)"
-  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@me.com>"
   :license "MIT"
   :depends-on ("cl-oqs/tests" "hyperlattices" "open-blackfire")
   :pathname "tests/"
@@ -149,7 +149,7 @@
   :description "Tests of what CL-OQS hands to CL-PHOTONIC."
   :version "1.0.0"
   :author "Claude (Anthropic)"
-  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@me.com>"
   :license "MIT"
   :depends-on ("cl-oqs/tests" "cl-photonic")
   :pathname "tests/"

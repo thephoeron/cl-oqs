@@ -1,15 +1,18 @@
 # CL-OQS roadmap
 
-This page plans every release of CL-OQS, from the first to a stable 1.0.0: what
-each adds, what it waits for, how it is checked, what could go wrong, and what
+This page plans every release of CL-OQS, from the first to a stable 1.0.0, and six for
+speed after it: what each adds, what it waits for, how it is checked, what could go wrong, and what
 must be true before it counts as done. [PITCH.md](PITCH.md) is the approved
 pitch, and stays as it was approved. [BUILD-PLAN.md](BUILD-PLAN.md) breaks the
 same releases into milestones, features and tasks.
 
 **Status: built, up to 1.0.0.** Colin approved the whole plan on 2026-12-27, and it was built in
 one pass on one pull request, whose text holds the choices made on the way and the
-commit of each release. The [changelog](CHANGELOG.md) says what each one has. What is left is
-[the move to EigenLisp's linear algebra](#linear-algebra-now-and-later), which waits for its libraries.
+commit of each release. The [changelog](CHANGELOG.md) says what each one has.
+
+**Planned: six releases for speed,** [1.1.0 to 1.6.0](#110-to-160-speed-again). Colin settled their order and main choices on 2027-01-02.
+Each starts with a plan of its own, and no code comes before he approves that. [The move to EigenLisp's linear
+algebra](#linear-algebra-now-and-later) waits for its libraries.
 
 - [The releases](#the-releases)
 - [What this page corrects](#what-this-page-corrects)
@@ -38,6 +41,12 @@ commit of each release. The [changelog](CHANGELOG.md) says what each one has. Wh
 | **0.8.0** | One consistent interface, and no new feature | M18 | all of the above |
 | **0.9.0** | A sparse solver for steady states and spectra | M20, M21 | 0.8.0 |
 | **1.0.0** | The full code review, LispWorks, and a frozen interface | M19 | 0.9.0 |
+| **1.1.0** | Speed: arrays that cross the interface, and the numbers that a steady state needs | M22 | 1.0.0 |
+| **1.2.0** | Speed: faster loops, in vector code on SBCL, with fused multiply-add as an option | M23 | 1.0.0 |
+| **1.3.0** | Speed: constant generators without small steps, and driven ones in a turning frame | M24 | 1.1.0, 1.2.0 |
+| **1.4.0** | Speed: trajectories, photon sources, weak coupling, chains and short pulses | M25 | 1.3.0 |
+| **1.5.0** | Speed: sparse factors made of dense blocks | M26 | 1.1.0, 1.2.0 |
+| **1.6.0** | Speed: dense systems, and trajectories of larger ones | M27 | 1.4.0 |
 
 What waits for what is a partial order. This is its Hasse diagram, with later
 releases higher up:
@@ -57,6 +66,14 @@ graph BT
   r7 --> r8
   r8 --> r9["0.9.0 sparse solver"]
   r9 --> r10["1.0.0 review and freeze"]
+  r10 --> r11["1.1.0 arrays, needed numbers"]
+  r10 --> r12["1.2.0 vector loops"]
+  r11 --> r13["1.3.0 series, turning frame"]
+  r12 --> r13
+  r13 --> r14["1.4.0 trajectories, sources"]
+  r11 --> r15["1.5.0 dense blocks"]
+  r12 --> r15
+  r14 --> r16["1.6.0 dense systems"]
 ```
 
 Two releases can change places, with their numbers, when no upward path leads from
@@ -167,7 +184,7 @@ two exponentials, 0.02 for three and 0.05 for Dormand–Prince.
 
 ## Decisions
 
-Colin settled all of these on 2026-12-27, but for D15 of 2026-12-29, and none is left open. D1 was open in the first
+Colin settled all of these on 2026-12-27, but for D15 of 2026-12-29 and D16 to D19 of 2027-01-02, and none is left open. D1 was open in the first
 build plan, and the others came up in this one.
 
 | | Decision | First needed in |
@@ -187,6 +204,10 @@ build plan, and the others came up in this one.
 | **D13** | Every release is compared with QuTiP, QuantumOptics.jl and QuantumToolbox.jl | M6 |
 | **D14** | Threads use lparallel wherever it loads | M14 |
 | **D15** | A sparse solver comes before 1.0.0, chosen by the library, and `steady-state` returns rates in place of pivots | M20 |
+| **D16** | Vector code may go into the library, in files that only SBCL loads | M23 |
+| **D17** | Results have the same bits with and without vector code. Fused multiply-add, which changes them, is an option that is off by default | M23 |
+| **D18** | `evolve` and `evolve-means` choose their method themselves by default | M24 |
+| **D19** | The releases for speed come in the order of [the releases](#the-releases), the cheapest gains for every Lisp first | M22 |
 
 **D1, leakage.** open-blackfire's operations act on qubits, so the third level of
 a transmon has to go somewhere. With P the projection on the qubit, each Kraus
@@ -281,6 +302,29 @@ more for the iteration. A trial outside the repository found the same states 5 t
 - *The iteration too.* `steady-state-by-iteration` gets incomplete factors when they fit into the memory that it promises, and keeps its old way
   for systems whose factors fill up, such as chains of spins.
 
+**D16, vector code.** SBCL comes with `sb-simd`, which reaches a processor's vector instructions from Lisp. Code that uses it is
+Common Lisp, and no C or foreign library comes in. It stands in files that only SBCL loads. The portable loops stay,
+run everywhere else, and are the reference for the tests. The cost is about 400 lines that one Lisp alone runs. Without them the
+library would stay behind the Julia libraries on most problems where it follows a state.
+
+**D17, the same bits, and an option.** A fused multiply-add rounds once where a product and a sum round twice, so its last bits differ. By default it isn't
+used, and a result doesn't depend on which loops ran. In a trial that cost a quarter of the speed of a dense product. Colin asked for an
+option that turns it on, with its effect on results documented. M23's plan settles how it is set. Whatever that is:
+
+- It is off unless it is asked for.
+- Where the processor or the Lisp has no such instruction, the plain loops run and the caller is told.
+- One call uses one setting, in worker threads too.
+- With the option on, the tests compare with the plain loops within a stated tolerance. With it off they compare bits.
+- The manual gives the differences that were measured, beside the gain. The benchmark says which setting it used.
+
+**D18, the default method.** The default of `:method` is `:runge-kutta` now. It becomes `:automatic`, which takes the series of 1.3.0 when
+the generator is constant in time. Whoever names `:runge-kutta` keeps it. Results by default change within the tolerance, and the interface
+changes by one new value and one default, so this is a minor version. The other choice was a new method by name alone, whose
+gain nobody would get without asking.
+
+**D19, the order.** The first release helps every Lisp and is the cheapest. The largest gains follow in 1.2.0 and 1.3.0. The two
+hardest parts come last, and [each can be left out](#110-to-160-speed-again).
+
 ## How results are checked
 
 No formula is taken on trust. Each new result is checked against at least one of
@@ -316,6 +360,9 @@ Each release also states what it does *not* guarantee, next to what it does.
 - **Every release after 0.1.0.** The benchmark runs again, with the release before it on the same machine
   in the same session. Any slowdown is explained before the tag. Solvers that come after M13 are
   profiled in their own milestones.
+
+- **M22 to M27, after 1.0.0.** The aim is to be faster than both Julia libraries on as many problems of the benchmark as possible, on SBCL and with one thread
+  on each side. [1.1.0 to 1.6.0](#110-to-160-speed-again) says what a trial reached.
 
 The solvers come before the matrix code, since EigenLisp's linear algebra is to replace that. It still gets
 some work, because its speed is the mark that EigenLisp's has to reach.
@@ -669,6 +716,48 @@ not in the gate either: 1.0.0 is complete with the linear algebra written here.
    the versions named there. The [times](docs/benchmarks.md#times-of-100) of this version were measured only after its release, on the same day.
 6. The optional tests pass with open-blackfire at c6dc835, hyperlattices at c5cd73b and cl-photonic at 43acae6.
 
+### 1.1.0 to 1.6.0, speed again
+
+*Why.* On one thread 1.0.0 is slower than the faster of the two Julia libraries in 41 of the 42 times on [the benchmark's page](docs/benchmarks.md#times-of-100)
+that have one of theirs beside them. Both sides evaluate the generator about as often, so each evaluation here costs more. Small and sparse problems
+lose most of their time before any solver starts.
+
+*What a trial found,* outside this repository, on SBCL 2.7.0 and a processor with AVX-512. It compared the 40 times in which both sides do the same job.
+
+| | Times | Which |
+| --- | ---: | --- |
+| Faster than both Julia libraries | 31 | 30 in the trial, and `jaynes-cummings-spectrum` 8 in 1.0.0 |
+| Likely to be | 5 | `weak-coupling` 8 and 16, `jaynes-cummings-spectrum` 3, `chain-iterated` 3, `oscillator-steady` 100 |
+| Doubtful | 4 | `particle` 20 and 40, `oscillator-trajectories` 50, `oscillator-iterated` 100 |
+
+Trial code isn't a library. These releases have to show the figures again, and **none of them is promised**.
+On other Lisps only the gains that need no vector code are to be expected. They haven't been measured there.
+
+| Release | What changes | What the trial gained over 1.0.0 |
+| --- | --- | --- |
+| **1.1.0** | Checks and copies of arrays by typed loops. Iterated steady states from the numbers alone that they need | Building a problem: 2 to 7 times. Iterated steady states of the atom in a cavity: 2 to 7 times |
+| **1.2.0** | Products in slices and blocks, portable and in vector code. The option of D17 | One evaluation: 4 to 7 times |
+| **1.3.0** | A series of Faber polynomials for constant generators. A turning frame for driven ones. Only the numbers that the means need. The default of D18 | Following a state, with 1.2.0: 4 to 9 times |
+| **1.4.0** | Jumps by maps made once. A photon source by steps of higher order. Chains by an iteration without factors. Small systems as one matrix | 2 to 100 times, by problem |
+| **1.5.0** | Sparse factors made of dense blocks, in an order by nested dissection | `oscillator-steady` 100: 3 times |
+| **1.6.0** | Dense products without waste, and several trajectories side by side | `particle` 40: 4 times, and not yet enough |
+
+*Milestones.* M22 to M27, one for each release. Each has its own plan, which Colin approves before any code.
+
+*Checked by.* The tests that there are, and the new code against the old: equal in rationals, and equal in floats bit by bit where the order of the operations
+stays the same. Elsewhere they agree within the tolerance. Results and times against both Julia libraries and QuTiP, as for every release.
+
+*Risks.*
+
+- The series of 1.3.0 grows without bound when the region it is made for is too small. Its terms show that, so a check has to catch it and start again with a larger one.
+- The dissection in the trial was made for a grid by hand. One for any system may be slower or cut less well.
+- Vector code can be wrong on one processor only. The tests run it at each width that the machine has.
+
+*Points to stop.* 1.5.0 and 1.6.0 stay out when their plans find no gain that is worth their code. The times that they aim at then stay behind the Julia
+libraries, and the benchmark shows it.
+
+*Done when* each release has published its times beside those of 1.0.0 and of the other libraries, whatever they are.
+
 ## Linear algebra, now and later
 
 The library writes the linear algebra it needs, in portable Common Lisp. When EigenLisp, another
@@ -768,6 +857,9 @@ drive can be run like any other.
 | QuTiP and the Julia libraries can check every release | implied by Colin's request | **Disputed in part.** None of the three has exact mode or exact channels, and only QuTiP has channels in Choi form or pulse shaping. |
 | Steady states are slow because they work on full matrices | Claude's | **Disputed in part.** For the elimination that is 95 percent of the time. For the iteration it is 31 percent on the atom in a cavity with 100 levels, and most of the rest comes from taking 102 steps where 4 are enough. |
 | A sparse solver can't tell whether a steady state is the only one | a question before D15 | **Disputed.** In the trial it counted as many as the elimination for 281 of 281 drawn systems. |
+| The Julia libraries are faster than 1.0.0 | Colin's request to overtake them | **Verified.** 41 of 42 published times, and a new run of all of them on 2027-01-02. |
+| The gap comes from more steps | a natural guess | **Disputed.** Counted on both sides, the evaluations differ by a fifth or less. |
+| Fused multiply-add is worth an option | implied by Colin's request for one | **Verified in part.** A dense product is 1.3 times as fast with it, a whole run of the dense particle 1.1 times. |
 | The later releases are independent enough to reorder | Claude's | **Partly verified.** It follows from what each milestone uses in this plan. No code exists to confirm it. |
 
 Assumptions, for Colin to correct:
@@ -782,6 +874,9 @@ Assumptions, for Colin to correct:
    EigenLisp is for ME's own plan.
 
 ## Not verified
+
+- **1.1.0 to 1.6.0:** the trial ran on one machine and one Lisp. That LispWorks gains from the portable parts is inferred. LispWorks 8.1's manuals name no vector instructions, and
+  nothing was run there. Three sources of the trial were checked for their titles only: Lawson (1967), George (1973), and Duff and Reid (1983).
 
 - **Gorini, Kossakowski and Sudarshan (1976):** still unread. The publisher's check for bots
   stops an automated browser. M2 needs the theorem, and rests for now on a later account of it.
@@ -825,6 +920,9 @@ changed: arXiv now names a journal for the paper on large open systems by A. San
 | Leakage | C. J. Wood and J. M. Gambetta, *Quantification and characterization of leakage errors* | [arXiv:1704.03081v1](https://arxiv.org/abs/1704.03081v1), Phys. Rev. A 97, 032306 (2018). One version, posted before publication, so changes in review wouldn't show. Abstract and passages read |
 | Iterative steady states | P. D. Nation, *Steady-state solution methods for open quantum optical systems* | [arXiv:1504.06768v1](https://arxiv.org/abs/1504.06768v1). No journal named on arXiv. Abstract read |
 | Sparse factors | J. R. Gilbert and T. Peierls, *Sparse partial pivoting in time proportional to arithmetic operations*; P. R. Amestoy, T. A. Davis and I. S. Duff, *An approximate minimum degree ordering algorithm*; Y. Saad, *ILUT: a dual threshold incomplete LU factorization* | No preprint. SIAM J. Sci. Stat. Comput. 9, 862 (1988); SIAM J. Matrix Anal. Appl. 17, 886 (1996); Numer. Linear Algebra Appl. 1, 387 (1994). The journal details were checked on 2026-12-28; the papers weren't read again |
+| A series for open systems in time | W. Huisinga, L. Pesce, R. Kosloff and P. Saalfrank, *Faber and Newton polynomial integrators for open-system density matrix propagation* | Also a report of the Zuse Institute Berlin, SC 98-29, not compared with print. [J. Chem. Phys. 110, 5538 (1999)](https://doi.org/10.1063/1.478451) |
+| A turning frame for driven systems | J. D. Lawson, *Generalized Runge-Kutta processes for stable systems with large Lipschitz constants* | No preprint. [SIAM J. Numer. Anal. 4, 372 (1967)](https://epubs.siam.org/doi/10.1137/0704033). Not read |
+| Sparse factors with dense blocks | A. George, *Nested dissection of a regular finite element mesh*; I. S. Duff and J. K. Reid, *The multifrontal solution of indefinite sparse symmetric linear equations* | No preprint. SIAM J. Numer. Anal. 10, 345 (1973); ACM Trans. Math. Softw. 9, 302 (1983). Not read |
 | Diffusive trajectories with imperfect detectors | P. Rouchon and J. F. Ralph, *Efficient quantum filtering for quantum feedback control* | [arXiv:1410.5345v2](https://arxiv.org/abs/1410.5345v2), Phys. Rev. A 91, 012118 (2015). Passages read; match not determined |
 | Bloch–Redfield equations and positivity | R. Hartmann and W. T. Strunz, *Accuracy assessment of perturbative master equations* | [arXiv:1906.02583v3](https://arxiv.org/abs/1906.02583v3), Phys. Rev. A 101, 012103 (2020). Abstract read; match not determined |
 | Steppers in Kraus form | Y. Cao and J. Lu, as in the pitch | Table of methods read as well |
